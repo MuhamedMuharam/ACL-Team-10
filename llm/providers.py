@@ -1,0 +1,73 @@
+"""LLM calls through Groq's OpenAI-compatible API (free tier).
+
+Key: environment variable GROQ_API_KEY, or a line GROQ_API_KEY=... in the git-ignored llm_config.txt at the
+repo root. Models: llm_config.txt may also hold MODELS=id1,id2,id3; otherwise DEFAULT_MODELS.
+
+call(model, messages) -> {"text", "model", "latency_ms", "input_tokens", "output_tokens", "error"}
+On any failure "error" is "API connection error" and "text" is None (the caller shows the direct reading).
+"""
+import os
+import time
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG = os.path.join(REPO, "llm_config.txt")
+BASE_URL = "https://api.groq.com/openai/v1"
+DEFAULT_MODELS = ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "qwen/qwen3-32b"]
+API_ERROR = "API connection error"
+
+
+def _config():
+    cfg = {}
+    if os.path.exists(CONFIG):
+        for line in open(CONFIG):
+            if "=" in line and not line.strip().startswith("#"):
+                k, v = line.strip().split("=", 1)
+                cfg[k.strip()] = v.strip()
+    return cfg
+
+
+def api_key():
+    return os.environ.get("GROQ_API_KEY") or _config().get("GROQ_API_KEY")
+
+
+def models():
+    m = os.environ.get("LLM_MODELS") or _config().get("MODELS")
+    return [x.strip() for x in m.split(",")] if m else list(DEFAULT_MODELS)
+
+
+_client = None
+
+
+def client():
+    global _client
+    if _client is None:
+        from openai import OpenAI
+        key = api_key()
+        if not key:
+            return None
+        _client = OpenAI(api_key=key, base_url=BASE_URL, timeout=60, max_retries=2)
+    return _client
+
+
+def call(model, messages, temperature=0.0, max_tokens=400):
+    t0 = time.perf_counter()
+    c = client()
+    if c is None:
+        return {"text": None, "model": model, "latency_ms": None, "input_tokens": None, "output_tokens": None,
+                "error": API_ERROR, "detail": "no GROQ_API_KEY"}
+    try:
+        kw = {}
+        if model.startswith("qwen/qwen3"):
+            kw["extra_body"] = {"reasoning_effort": "none"}          # answer directly, no visible <think> block
+        if model.startswith("openai/gpt-oss"):
+            kw["extra_body"] = {"reasoning_effort": "low"}
+        r = c.chat.completions.create(model=model, messages=messages, temperature=temperature, max_tokens=max_tokens, **kw)
+        text = (r.choices[0].message.content or "").strip()
+        if "</think>" in text:
+            text = text.split("</think>")[-1].strip()
+        return {"text": text, "model": model, "latency_ms": round((time.perf_counter() - t0) * 1000),
+                "input_tokens": r.usage.prompt_tokens if r.usage else None,
+                "output_tokens": r.usage.completion_tokens if r.usage else None, "error": None}
+    except Exception as e:                                    # network, auth, rate limit, unknown model ...
+        return {"text": None, "model": model, "latency_ms": round((time.perf_counter() - t0) * 1000),
+                "input_tokens": None, "output_tokens": None, "error": API_ERROR, "detail": f"{type(e).__name__}: {e}"[:300]}

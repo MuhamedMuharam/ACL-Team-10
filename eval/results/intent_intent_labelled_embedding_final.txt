@@ -1,0 +1,38 @@
+embedding classifier on intent_labelled (final)
+n = 60 | accuracy = 0.867 | asked to rephrase = 0.117
+
+confusion matrix (rows = true intent, columns = predicted; ASK = asked the user to rephrase)
+      DP  CP  H2H  RF  QG  PS  SH  PROF  PRED  OOS  ASK
+DP     6   0    0   0   0   0   0     0     0    0    0
+CP     0   5    0   0   0   1   0     0     0    0    0
+H2H    0   0    6   0   0   0   0     0     0    0    0
+RF     0   0    0   5   0   0   0     0     0    0    1
+QG     0   0    0   0   4   0   0     0     0    0    2
+PS     0   0    0   0   0   5   0     0     0    0    1
+SH     0   0    0   0   0   0   5     0     0    0    1
+PROF   0   0    0   0   0   0   0     4     0    0    2
+PRED   0   0    0   0   0   0   0     0     6    0    0
+OOS    0   0    0   0   0   0   0     0     0    6    0
+
+per-intent accuracy
+intent
+driver_performance         1.000
+constructor_performance    0.833
+head_to_head               1.000
+race_facts                 0.833
+qualifying_grid            0.667
+pit_stops                  0.833
+season_history             0.833
+driver_profile             0.667
+podium_prediction          1.000
+out_of_scope               1.000
+
+errors:
+  [constructor_performance -> pit_stops] What usually ended Haas's races early between 2018 and 2022?
+  [race_facts -> nan] Which three drivers stood on the podium of the 2008 Brazilian Grand Prix?
+  [qualifying_grid -> nan] How many times did Ayrton Senna start from P1 in qualifying in 1988?
+  [qualifying_grid -> nan] Biggest improvement from starting slot to finish at the 2016 Brazilian Grand Prix
+  [pit_stops -> nan] How many times did each driver come in at the 2022 Monaco Grand Prix?
+  [season_history -> nan] How large was the driver line-up in 1985?
+  [driver_profile -> nan] What were the usual reasons Pierre Gasly failed to finish?
+  [driver_profile -> nan] What is Lando Norris's race number?

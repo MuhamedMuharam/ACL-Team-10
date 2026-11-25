@@ -49,6 +49,10 @@ def run(sets, tag, only=None):
         from preprocessing.intent_embed import EmbeddingIntentClassifier
         emb = EmbeddingIntentClassifier()
         clfs["embedding"] = lambda q: emb.classify(q, x.extract(q))["intent"]
+    if only in (None, "hybrid"):
+        from preprocessing.intent import IntentClassifier
+        hyb = IntentClassifier(x, "hybrid", embedder=emb if only is None else None)
+        clfs["hybrid (deployed)"] = lambda q: hyb.classify(q, x.extract(q))["intent"]
     summary = []
     for s in sets:
         df = pd.read_csv(os.path.join(HERE, "testsets", f"{s}.csv"))
@@ -56,8 +60,9 @@ def run(sets, tag, only=None):
             d = df.assign(pred=[f(q) for q in df["question"]])
             text, acc = report(d, f"{name} classifier on {s} ({tag})")
             print(text, "\n")
-            open(os.path.join(out_dir, f"intent_{s}_{name}_{tag}.txt"), "w").write(text + "\n")
-            d.to_csv(os.path.join(out_dir, f"intent_{s}_{name}_{tag}.csv"), index=False)
+            fn = name.split()[0]
+            open(os.path.join(out_dir, f"intent_{s}_{fn}_{tag}.txt"), "w").write(text + "\n")
+            d.to_csv(os.path.join(out_dir, f"intent_{s}_{fn}_{tag}.csv"), index=False)
             summary.append({"set": s, "classifier": name, "tag": tag, "n": len(d), "accuracy": round(acc, 3),
                             "asked_to_rephrase": round(d["pred"].isna().mean(), 3)})
     print(pd.DataFrame(summary).to_string(index=False))

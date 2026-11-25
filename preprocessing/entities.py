@@ -83,6 +83,7 @@ class Entities:
     ambiguous: list = field(default_factory=list)          # Mention objects with >1 candidate left
     notes: list = field(default_factory=list)              # assumptions shown in the trace
     pronoun: bool = False                                  # he / his / him / they ...
+    unknown_race: str = None                               # "martian grand prix": a GP name that is not in the data
 
     def named_slots(self):
         s = set()
@@ -196,6 +197,26 @@ class EntityExtractor:
                 i += 1
         return out
 
+    def mask(self, text):
+        """Text with entity mentions replaced by type placeholders: 'who won the 2019 german grand prix' ->
+        'who won the YEAR RACE'. Used by the embedding classifier so names do not drive the similarity."""
+        toks = norm(text).split()
+        tag = {"driver": "DRIVER", "constructor": "TEAM", "circuit": "CIRCUIT", "race_name": "RACE"}
+        spans = {}
+        for p, cands, pos in self.mentions(text):
+            types = {t for t, _ in cands}
+            t = "race_name" if "race_name" in types else ("circuit" if "circuit" in types and len(p.split()) > 1 else
+                 "constructor" if "constructor" in types else "circuit" if "circuit" in types else "driver")
+            spans[pos] = (len(p.split()), tag[t])
+        out, i = [], 0
+        while i < len(toks):
+            if i in spans:
+                n, tg = spans[i]
+                out.append(tg); i += n
+            else:
+                out.append("YEAR" if re.fullmatch(r"(19|20)\d{2}", toks[i]) else toks[i]); i += 1
+        return " ".join(out)
+
     def _resolve_driver(self, p, ids, yf, yt, notes):
         ids = sorted(ids)
         if len(ids) > 1 and yf is not None:
@@ -250,6 +271,15 @@ class EntityExtractor:
                 else:
                     e.ambiguous.append(Mention(p, "driver", ids, pos))
         e.drivers = seen_drivers
+        if not e.race_name:
+            m = re.search(r"\b([a-z]+(?: [a-z]+)?) grand prix\b", norm(text))
+            if m:
+                words = [w for w in m.group(1).split() if w not in {"the", "a", "at", "in", "of", "for", "this", "that", "next", "last",
+                                                         "how", "many", "which", "what", "every", "each", "first", "any", "all",
+                                                         "his", "her", "their", "most", "won", "win", "wins", "one", "two",
+                                                         "three", "races", "race", "same", "previous", "home", "each", "a"}]
+                if words:
+                    e.unknown_race = " ".join(words) + " grand prix"
         return e
 
     # ------------------------------------------------------------------ races
