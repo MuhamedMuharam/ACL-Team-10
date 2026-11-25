@@ -181,7 +181,13 @@ class Assistant:
         if not rows:
             return self._finish(turn, session, "no_data", NO_DATA, t0)
         turn["fallback"] = direct_reading(rows, tpl.scope)
-        prompt = build_answer_prompt(message, intent, turn["entities"], rows, tpl.scope, few_shot=few_shot)
+        question = message
+        prev = getattr(session, "last_question", None)
+        if turn.get("followup") and prev:           # "And in 2018?" alone does not say what is asked
+            question = f'{message} (follow-up to the previous question: "{prev}")'
+        session.last_question = question if not turn.get("followup") else prev
+        turn["llm_question"] = question
+        prompt = build_answer_prompt(question, intent, turn["entities"], rows, tpl.scope, few_shot=few_shot)
         turn["prompt"] = prompt
         turn["answers"] = []
         for mdl in (models or []):

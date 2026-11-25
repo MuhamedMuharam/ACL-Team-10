@@ -63,7 +63,7 @@ def pipeline_pass(a, items, kg):
         rec = {"id": it["id"], "type": it["type"], "question": it["turns"][-1], "turns": it["turns"],
                "kind": last["kind"], "intent": last.get("intent"), "template": last.get("template"),
                "params": last.get("params"), "rows": last.get("rows", []), "scope": last.get("scope", ""),
-               "entities": last.get("entities", {}), "text": last["text"], "gold": g, "gold_rows": gold_rows,
+               "entities": last.get("entities", {}), "text": last["text"], "llm_question": last.get("llm_question"), "gold": g, "gold_rows": gold_rows,
                "clarify_turns": sum(t["kind"] == "clarify" for t in turns[:-1])}
         # stage checks
         if it["type"] == "out_of_scope":
@@ -94,7 +94,7 @@ def stage_of(rec):
     return None
 
 
-def run(tag, models, styles, no_llm=False):
+def run(tag, models, styles, no_llm=False, ids=None):
     os.makedirs(RES, exist_ok=True)
     kg = KG()
     a = Assistant(kg, log_path=None)
@@ -128,11 +128,11 @@ def run(tag, models, styles, no_llm=False):
                        "intent": T[tpl].intent, "entities": {}, "gold": None, "gold_rows": []})
     for style in styles:
         for mdl in models:
-            for r in answerable + probes:
+            for r in [x for x in answerable + probes if not ids or x["id"] in ids]:
                 key = (r["id"], mdl, style)
                 if key in done:
                     continue
-                prompt = build_answer_prompt(r["question"], r["intent"], r["entities"], r["rows"], r["scope"], few_shot=(style == "few"))
+                prompt = build_answer_prompt(r.get("llm_question") or r["question"], r["intent"], r["entities"], r["rows"], r["scope"], few_shot=(style == "few"))
                 ans = providers.call(mdl, prompt, rate_limit_retries=8)
                 text = ans["text"] or ""
                 g = r["gold"]
@@ -209,10 +209,11 @@ if __name__ == "__main__":
     ap.add_argument("--no-llm", action="store_true")
     ap.add_argument("--summarize", action="store_true")
     ap.add_argument("--rescore", action="store_true")
+    ap.add_argument("--ids", default="", help="only these item ids (comma-separated)")
     a = ap.parse_args()
     if a.rescore:
         rescore(a.tag)
     elif a.summarize:
         summarize(a.tag)
     else:
-        run(a.tag, a.models.split(","), a.styles.split(","), a.no_llm)
+        run(a.tag, a.models.split(","), a.styles.split(","), a.no_llm, [i for i in a.ids.split(",") if i])

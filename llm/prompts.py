@@ -14,7 +14,9 @@ TASK = """Task:
 2. Quote every number exactly as it appears in the rows (same digits, no rounding, no unit changes).
 3. Do not add any count, name, team, year or comparison that is not in the rows. If you are unsure, leave it out.
 4. State the scope of the figures in one short clause, using the "scope" line (what the data covers and excludes).
-5. If the rows do not answer the question, say "The knowledge graph does not have the data to answer that." and stop.
+5. Before answering, check that a column in the rows measures exactly what the question asks for. A related
+   figure of a different kind is not an answer. If no column matches, say "The knowledge graph does not have the
+   data to answer that." and stop; do not offer the related figure as if it answered the question.
 6. Answer in 1-3 conversational sentences. No lists, no headings, no preamble."""
 
 FEW_SHOT = [

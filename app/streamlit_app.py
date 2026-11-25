@@ -181,7 +181,7 @@ with st.sidebar:
     st.subheader("Models (side by side)")
     m_a = st.selectbox("Model A", all_models, index=all_models.index("qwen/qwen3.8-27b") if "qwen/qwen3.8-27b" in all_models else 0)
     m_b = st.selectbox("Model B", all_models, index=all_models.index("openai/gpt-oss-120b") if "openai/gpt-oss-120b" in all_models else min(1, len(all_models) - 1))
-    few = st.toggle("Few-shot prompt", value=True, help="Adds three worked examples to the prompt.")
+    few = st.toggle("Few-shot prompt", value=False, help="Adds three worked examples to the prompt. Off by default: zero-shot was as good or better after the prompt fix (eval/results/before_after_refusal.txt) at half the input tokens.")
     if not providers.api_key():
         st.warning("No GROQ_API_KEY: answers fall back to a direct reading of the rows.")
     st.subheader("Entity cache")
