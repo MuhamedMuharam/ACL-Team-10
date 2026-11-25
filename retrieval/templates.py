@@ -455,3 +455,90 @@ def defaults(params):
     p.setdefault("yearTo", p["yearFrom"] if "yearFrom" in params and "yearTo" not in params else YEAR_MAX)
     p.setdefault("constructorId", None)
     return p
+
+
+# Evidence subgraphs for the retrieval trace (a small, LIMITed sample of the paths each answer was read from).
+YR = "s.year >= $yearFrom AND s.year <= $yearTo"
+_EVIDENCE = {
+    "driver_by_season": f"""
+MATCH p = (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(ra:Race)-[:IN_SEASON]->(s:Season)
+WHERE {YR}
+RETURN p ORDER BY r.points DESC, ra.date LIMIT 10""",
+    "constructor_summary": f"""
+MATCH p = (c:Constructor {{constructorId: $constructorId}})<-[:FOR_CONSTRUCTOR]-(r:Result)-[:FOR_RACE]->(ra:Race)-[:IN_SEASON]->(s:Season)
+WHERE {YR}
+RETURN p ORDER BY r.points DESC, ra.date LIMIT 10""",
+    "constructor_reliability": """
+MATCH p = (c:Constructor {constructorId: $constructorId})<-[:FOR_CONSTRUCTOR]-(r:Result)-[:FOR_RACE]->(ra:Race),
+      q = (r)-[:HAS_STATUS]->(st:Status)
+WHERE ra.year >= $yearFrom AND ra.year <= $yearTo
+RETURN p, q ORDER BY ra.date DESC LIMIT 8""",
+    "h2h_qualifying": """
+MATCH p1 = (a:Driver {driverId: $driverId})<-[:BY_DRIVER]-(qa:Qualifying)-[:FOR_RACE]->(race:Race),
+      p2 = (race)<-[:FOR_RACE]-(qb:Qualifying)-[:BY_DRIVER]->(b:Driver {driverId: $driverId2}),
+      p3 = (qa)-[:FOR_CONSTRUCTOR]->(c:Constructor)<-[:FOR_CONSTRUCTOR]-(qb)
+WHERE race.year >= $yearFrom AND race.year <= $yearTo AND ($constructorId IS NULL OR c.constructorId = $constructorId)
+RETURN p1, p2, p3 ORDER BY race.date DESC LIMIT 4""",
+    "circuit_races": f"""
+MATCH p = (c:Circuit {{circuitId: $circuitId}})<-[:AT_CIRCUIT]-(ra:Race)-[:IN_SEASON]->(s:Season)
+WHERE {YR}
+RETURN p ORDER BY ra.date DESC LIMIT 10""",
+    "circuit_info": """
+MATCH p = (c:Circuit {circuitId: $circuitId})<-[:AT_CIRCUIT]-(ra:Race)
+RETURN p ORDER BY ra.date DESC LIMIT 3""",
+    "circuit_winners": """
+MATCH p = (c:Circuit {circuitId: $circuitId})<-[:AT_CIRCUIT]-(ra:Race)<-[:FOR_RACE]-(r:Result)-[:BY_DRIVER]->(d:Driver)
+WHERE r.position = 1 AND ra.year >= $yearFrom AND ra.year <= $yearTo
+RETURN p ORDER BY ra.date DESC LIMIT 8""",
+    "season_poles": f"""
+MATCH p = (s:Season)<-[:IN_SEASON]-(ra:Race)<-[:FOR_RACE]-(q:Qualifying)-[:BY_DRIVER]->(d:Driver)
+WHERE {YR} AND q.position = 1
+RETURN p ORDER BY ra.date LIMIT 10""",
+    "race_stop_counts": """
+MATCH p = (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(ps:PitStop)-[:BY_DRIVER]->(d:Driver)
+RETURN p ORDER BY ps.stop, ps.lap LIMIT 10""",
+    "driver_pit_summary": f"""
+MATCH p = (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(ps:PitStop)-[:FOR_RACE]->(ra:Race)-[:IN_SEASON]->(s:Season)
+WHERE {YR}
+RETURN p ORDER BY ra.date, ps.stop LIMIT 10""",
+    "season_points_table": """
+MATCH p = (s:Season {year: $yearFrom})<-[:IN_SEASON]-(ra:Race)<-[:FOR_RACE]-(r:Result)-[:BY_DRIVER]->(d:Driver)
+WHERE r.position = 1
+RETURN p ORDER BY ra.date LIMIT 10""",
+    "season_constructor_table": """
+MATCH p = (s:Season {year: $yearFrom})<-[:IN_SEASON]-(ra:Race)<-[:FOR_RACE]-(r:Result)-[:FOR_CONSTRUCTOR]->(c:Constructor)
+WHERE r.position = 1
+RETURN p ORDER BY ra.date LIMIT 10""",
+    "season_overview": """
+MATCH p = (s:Season {year: $yearFrom})<-[:IN_SEASON]-(ra:Race)<-[:FOR_RACE]-(r:Result)-[:BY_DRIVER]->(d:Driver),
+      q = (r)-[:FOR_CONSTRUCTOR]->(c:Constructor)
+WHERE r.position = 1
+RETURN p, q ORDER BY ra.date LIMIT 8""",
+    "team_changes": """
+MATCH p = (s1:Season {year: $yearFrom})<-[:IN_SEASON]-(ra1:Race)<-[:FOR_RACE]-(r1:Result)-[:BY_DRIVER]->(d:Driver)
+          <-[:BY_DRIVER]-(r2:Result)-[:FOR_RACE]->(ra2:Race)-[:IN_SEASON]->(s2:Season {year: $yearTo}),
+      q1 = (r1)-[:FOR_CONSTRUCTOR]->(c1:Constructor), q2 = (r2)-[:FOR_CONSTRUCTOR]->(c2:Constructor)
+WHERE ra1.round = 1 AND ra2.round = 1 AND c1 <> c2
+RETURN p, q1, q2 LIMIT 4""",
+    "driver_retirements": """
+MATCH p = (d:Driver {driverId: $driverId})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(ra:Race),
+      q = (r)-[:HAS_STATUS]->(st:Status)
+WHERE ra.year >= $yearFrom AND ra.year <= $yearTo AND NOT (st.status = 'Finished' OR st.status STARTS WITH '+')
+RETURN p, q ORDER BY ra.date DESC LIMIT 8""",
+    "ctx_driver_at_circuit_before": """
+MATCH p = (d:Driver {driverId: $driverId})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(ra:Race)-[:AT_CIRCUIT]->(c:Circuit {circuitId: $circuitId})
+WHERE ra.date < date($beforeDate)
+RETURN p ORDER BY ra.date DESC LIMIT 8""",
+    "ctx_constructor_reliability_before": """
+MATCH p = (c:Constructor {constructorId: $constructorId})<-[:FOR_CONSTRUCTOR]-(r:Result)-[:FOR_RACE]->(ra:Race),
+      q = (r)-[:HAS_STATUS]->(st:Status)
+WHERE ra.date < date($beforeDate) AND ra.year >= $yearFrom
+RETURN p, q ORDER BY ra.date DESC LIMIT 8""",
+    "ctx_driver_season_before": """
+MATCH p = (d:Driver {driverId: $driverId})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(ra:Race)-[:IN_SEASON]->(s:Season {year: $yearFrom})
+WHERE ra.date < date($beforeDate)
+RETURN p ORDER BY ra.date LIMIT 11""",
+}
+for _n, _q in _EVIDENCE.items():
+    if not T[_n].evidence:
+        T[_n].evidence = _q
