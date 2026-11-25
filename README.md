@@ -180,7 +180,8 @@ models stayed at 1.000 except ALLaM (0.500); ALLaM few-shot got worse (0.375 →
 dropped by one or two partial answers. Full table: `before_after_refusal.txt`.
 
 **Deployed:** qwen3.8-27b and gpt-oss-120b side by side, zero-shot (as good or better than few-shot for both after
-the fix, at less than half the input tokens). Few-shot can be switched on in the sidebar.
+the fix, at less than half the input tokens). Few-shot can be switched on in the sidebar. On the free Groq tier each model has a daily token limit (200,000 for
+qwen3.8-27b); once it is used up that column shows "API connection error" and the direct reading of the rows.
 
 **Prediction explanations** (6 cases from 2023–24: 2 predicted podiums, one of them wrong; 4 predicted non-podiums,
 two of them wrong; one debutant with unknown form):

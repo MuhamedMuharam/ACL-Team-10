@@ -19,3 +19,4 @@ llm_config.txt
 logs/
 __pycache__/
 .pytest_cache/
+!eval/results/qualitative_sheet.csv

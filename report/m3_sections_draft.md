@@ -50,6 +50,8 @@ All numbers below come from the files in `eval/results/` (the file is named afte
   written without a number (for example "his best season") is not caught; the qualitative sheet is there for that.
 * gpt-oss output token counts include its hidden reasoning tokens, so they are not comparable with qwen and ALLaM.
 * The number check counts list numbering ("4.", "5.") in ALLaM's answers as extra numbers.
+* The free Groq tier also limits tokens per day (200,000 for qwen3.8-27b, reached while generating the qualitative
+  sheet); after that the app shows "API connection error" for that model until the window frees up.
 * The free Groq tier limits tokens per minute, so the evaluation needs retries; the app does not retry and shows
   "API connection error" with the direct reading instead.
 * Pit-stop data starts in 2011 and qualifying in 1994; questions outside those years get "no data".

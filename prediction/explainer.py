@@ -183,7 +183,7 @@ class PodiumModel:
 
 
 # ---------------------------------------------------------------------- explanation checks (used by eval too)
-CAUSAL = re.compile(r"\b(caus\w*|guarantee\w*|leads? to (a |the )?podium|led to (a |the )?podium|ensur\w*|"
+CAUSAL = re.compile(r"\b((?<!not )(?<!not the )caus\w*|guarantee\w*|leads? to (a |the )?podium|led to (a |the )?podium|ensur\w*|"
                     r"results? in (a |the )?podium|makes? (him|her|them|it) (win|finish)|because (he|she) (started|qualified))\b", re.I)
 
 

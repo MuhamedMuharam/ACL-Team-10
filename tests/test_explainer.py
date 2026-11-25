@@ -79,3 +79,9 @@ def test_fidelity_and_causal_flag(svc, ver):
     assert explanation_fidelity(good, out)["probability_stated"]
     assert not explanation_fidelity(good, out)["causal_language"]
     assert explanation_fidelity(bad, out)["causal_language"]
+
+
+def test_causal_flag_ignores_negation():
+    from prediction.explainer import CAUSAL
+    assert not CAUSAL.search("These are what the model relies on, not causes.")
+    assert CAUSAL.search("His grid slot caused the podium.")
