@@ -12,7 +12,9 @@ import time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(REPO, "llm_config.txt")
 BASE_URL = "https://api.groq.com/openai/v1"
-DEFAULT_MODELS = ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "qwen/qwen3-32b"]
+# Chat models on the Groq free tier for this key (checked with client.models.list(), 2026-11-25):
+# three families (SDAIA ALLaM, Alibaba Qwen, OpenAI gpt-oss) and sizes from 7B to 120B.
+DEFAULT_MODELS = ["allam-2-7b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"]
 API_ERROR = "API connection error"
 
 
@@ -45,11 +47,22 @@ def client():
         key = api_key()
         if not key:
             return None
-        _client = OpenAI(api_key=key, base_url=BASE_URL, timeout=60, max_retries=2)
+        _client = OpenAI(api_key=key, base_url=BASE_URL, timeout=60, max_retries=0)
     return _client
 
 
-def call(model, messages, temperature=0.0, max_tokens=400):
+def call(model, messages, temperature=0.0, max_tokens=700, rate_limit_retries=0):
+    """rate_limit_retries > 0 (evaluation scripts only): wait and retry on HTTP 429; latency is measured on the
+    successful attempt only. The app uses 0, so a failure shows "API connection error" at once."""
+    for attempt in range(rate_limit_retries + 1):
+        r = _call(model, messages, temperature, max_tokens)
+        if r["error"] and "RateLimit" in r.get("detail", "") and attempt < rate_limit_retries:
+            time.sleep(min(60, 8 * (attempt + 1)))
+            continue
+        return r
+
+
+def _call(model, messages, temperature, max_tokens):
     t0 = time.perf_counter()
     c = client()
     if c is None:

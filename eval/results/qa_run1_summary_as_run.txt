@@ -1,0 +1,27 @@
+QA evaluation run1: 42 items
+
+pipeline routing (same for every model)
+              sum  count
+type                    
+ambiguous       4      4
+empty           4      4
+followup        5      5
+out_of_scope    4      4
+standard       25     25
+
+routing accuracy: 1.000
+out-of-scope refusal (pipeline): 1.000
+empty-result handling: 1.000
+stage errors: {}
+
+LLM comparison (same prompts, same retrieved rows)
+                           answers  api_errors  correctness  correctness_routed_ok  faithfulness  insufficient_refusal  false_refusal  mean_latency_ms  mean_input_tokens  mean_output_tokens
+style model                                                                                                                                                                                  
+few   allam-2-7b                34           0        0.873                  0.873         0.971                 0.333            0.0            504.0             1354.0                60.0
+      openai/gpt-oss-120b       34           0        0.926                  0.926         1.000                 0.667            0.0            816.0             1138.0                81.0
+      openai/gpt-oss-20b        34           0        0.941                  0.941         1.000                 0.667            0.0            585.0             1138.0                82.0
+      qwen/qwen3.8-27b          34           0        0.971                  0.971         1.000                 1.000            0.0            702.0             1197.0                59.0
+zero  allam-2-7b                34           0        0.912                  0.912         0.941                 0.333            0.0            339.0              507.0                59.0
+      openai/gpt-oss-120b       34           0        0.897                  0.897         1.000                 1.000            0.0            608.0              480.0                95.0
+      openai/gpt-oss-20b        34           0        0.941                  0.941         1.000                 1.000            0.0            484.0              480.0                86.0
+      qwen/qwen3.8-27b          34           0        0.971                  0.971         1.000                 1.000            0.0            561.0              461.0                48.0
