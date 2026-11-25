@@ -1,0 +1,33 @@
+rules classifier on intent_labelled (v2)
+n = 60 | accuracy = 0.950 | asked to rephrase = 0.000
+
+confusion matrix (rows = true intent, columns = predicted; ASK = asked the user to rephrase)
+      DP  CP  H2H  RF  QG  PS  SH  PROF  PRED  OOS  ASK
+DP     6   0    0   0   0   0   0     0     0    0    0
+CP     0   5    0   0   0   0   1     0     0    0    0
+H2H    0   0    6   0   0   0   0     0     0    0    0
+RF     0   0    0   6   0   0   0     0     0    0    0
+QG     0   0    0   0   6   0   0     0     0    0    0
+PS     0   0    0   1   0   5   0     0     0    0    0
+SH     0   0    0   0   0   0   6     0     0    0    0
+PROF   0   0    0   0   0   0   0     6     0    0    0
+PRED   0   0    0   1   0   0   0     0     5    0    0
+OOS    0   0    0   0   0   0   0     0     0    6    0
+
+per-intent accuracy
+intent
+driver_performance         1.000
+constructor_performance    0.833
+head_to_head               1.000
+race_facts                 1.000
+qualifying_grid            1.000
+pit_stops                  0.833
+season_history             1.000
+driver_profile             1.000
+podium_prediction          0.833
+out_of_scope               1.000
+
+errors:
+  [constructor_performance -> season_history] How many races did Mercedes win in 2016?
+  [pit_stops -> race_facts] How many times did each driver come in at the 2022 Monaco Grand Prix?
+  [podium_prediction -> race_facts] Run the podium model for Hamilton at the 2024 British Grand Prix
