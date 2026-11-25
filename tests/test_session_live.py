@@ -75,3 +75,12 @@ def test_prediction_routes_to_prediction_view(assistant):
     assert t[0]["kind"] == "predict"
     req = t[0]["prediction_request"]
     assert req["driverId"] == 846 and req["given"]["grid_pos"] == 3
+
+
+def test_team_narrows_ambiguous_driver():
+    from preprocessing.entities import EntityExtractor
+    x = EntityExtractor()
+    e = x.extract("Ricciardo against Verstappen at Red Bull: who beat whom?")
+    assert e.drivers == [817, 830] and not e.ambiguous and e.notes
+    e = x.extract("Schumacher at Jordan")             # Michael (1991) and Ralf both drove for Jordan: still ask
+    assert e.ambiguous and not e.drivers

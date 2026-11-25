@@ -108,6 +108,7 @@ class EntityExtractor:
         self.constructor_entries = ry.groupby("constructorId").size().to_dict()
         span = ry.groupby("driverId")["year"].agg(["min", "max"])
         self.driver_years = {i: (int(r["min"]), int(r["max"])) for i, r in span.iterrows()}
+        self.driver_teams = ry.groupby("driverId")["constructorId"].agg(set).to_dict()
         cspan = ry.groupby("constructorId")["year"].agg(["min", "max"])
         self.constructor_years = {i: (int(r["min"]), int(r["max"])) for i, r in cspan.iterrows()}
         self.driver_name = {r.driverId: f"{r.forename} {r.surname}" for r in d.itertuples()}
@@ -234,7 +235,7 @@ class EntityExtractor:
         e = Entities()
         e.year_from, e.year_to, e.years = self.years(text)
         e.pronoun = bool(re.search(r"\b(he|his|him|himself|she|her|they|their|them)\b", text.lower()))
-        seen_drivers = []
+        seen_drivers, seen_pos = [], {}
         for p, cands, pos in self.mentions(text):
             types = {t for t, _ in cands}
             if "race_name" in types:
@@ -267,9 +268,20 @@ class EntityExtractor:
                 ids = self._resolve_driver(p, {i for t, i in cands if t == "driver"}, e.year_from, e.year_to, e.notes)
                 if len(ids) == 1:
                     if ids[0] not in seen_drivers:
-                        seen_drivers.append(ids[0])
+                        seen_drivers.append(ids[0]); seen_pos[ids[0]] = pos
                 else:
                     e.ambiguous.append(Mention(p, "driver", ids, pos))
+        if e.constructor is not None:
+            # second narrowing: a named team keeps only the candidates who drove for it ("Verstappen at Red Bull" = Max)
+            for m in [m for m in e.ambiguous if m.type == "driver"]:
+                left = [i for i in m.candidates if e.constructor in self.driver_teams.get(i, set())]
+                if len(left) == 1:
+                    e.ambiguous.remove(m)
+                    if left[0] not in seen_drivers:
+                        seen_drivers.append(left[0]); seen_pos[left[0]] = m.start
+                    e.notes.append(f"'{m.text}' taken as {self.driver_name[left[0]]}, the only one who drove for "
+                                   f"{self.constructor_name[e.constructor]}.")
+            seen_drivers.sort(key=lambda i: seen_pos[i])
         e.drivers = seen_drivers
         if not e.race_name:
             m = re.search(r"\b([a-z]+(?: [a-z]+)?) grand prix\b", norm(text))
