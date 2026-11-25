@@ -10,3 +10,12 @@ desktop.ini
 kaggle.json
 .venv/
 report/report.html
+
+# Milestone 3
+!models/*.csv
+!models/*.csv.gz
+!eval/testsets/*.csv
+llm_config.txt
+logs/
+__pycache__/
+.pytest_cache/

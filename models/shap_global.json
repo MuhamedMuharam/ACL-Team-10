@@ -1,0 +1,49 @@
+{
+  "m1_published": {
+    "source": "F1_Podium_Prediction.ipynb, Section 11.2 (cell 121), logistic regression",
+    "group_share_pct": {
+      "grid": 37.6,
+      "qualifying": 20.2,
+      "form": 20.0,
+      "standings": 16.5,
+      "context": 5.7
+    },
+    "top5_features": [
+      "grid_pos",
+      "quali_position",
+      "con_avg_finish_last5",
+      "drv_podium_rate_last5",
+      "con_pts_share_before"
+    ]
+  },
+  "recomputed": {
+    "rows": "300 test rows (300 random, seed 42, + Verstappen Spa 2023)",
+    "mean_abs_shap": {
+      "grid_pos": 0.08477,
+      "quali_position": 0.03795,
+      "con_avg_finish_last5": 0.01981,
+      "drv_podium_rate_last5": 0.01788,
+      "con_pts_share_before": 0.01236,
+      "drv_pts_share_before": 0.01027,
+      "con_rank_before": 0.00941,
+      "experience": 0.00908,
+      "grid_penalty": 0.0049,
+      "driver_age": 0.00427,
+      "drv_avg_finish_last5": 0.00409,
+      "quali_gap_pct": 0.0038,
+      "drv_rank_before": 0.00351,
+      "con_mech_rate_last10": 0.00204,
+      "con_win_share_before": 0.00196,
+      "con_podium_rate_last5": 0.00192,
+      "grid_pct": 0.00105,
+      "drv_win_share_before": 7e-05
+    },
+    "group_share_pct": {
+      "context": 5.8,
+      "form": 20.0,
+      "grid": 37.5,
+      "qualifying": 20.4,
+      "standings": 16.4
+    }
+  }
+}
