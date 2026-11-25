@@ -1,0 +1,243 @@
+"""Independent pandas versions of every Cypher template, computed from the raw CSVs in data/.
+
+Used only by tests/test_templates_live.py to cross-check the graph answers. The graph stores the raw
+Ergast values (no M1 cleaning), so these functions use the raw CSVs too.
+"""
+import os
+
+import numpy as np
+import pandas as pd
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DNQ = {"Did not qualify", "Did not prequalify", "Withdrew"}
+
+
+def load(data_dir=os.path.join(REPO, "data")):
+    na = dict(na_values=[r"\N", ""], keep_default_na=False)
+    t = {n: pd.read_csv(f"{data_dir}/{n}.csv", **na) for n in
+         ["results", "races", "drivers", "constructors", "circuits", "status", "qualifying", "pit_stops"]}
+    t["races"]["date"] = pd.to_datetime(t["races"]["date"])
+    t["drivers"]["name"] = t["drivers"]["forename"] + " " + t["drivers"]["surname"]
+    res = (t["results"].merge(t["races"][["raceId", "year", "date", "name", "circuitId"]], on="raceId")
+           .merge(t["status"], on="statusId"))
+    res["classified"] = (res["status"] == "Finished") | res["status"].str.startswith("+")
+    t["res"] = res
+    t["q"] = t["qualifying"].merge(t["races"][["raceId", "year"]], on="raceId")
+    t["ps"] = t["pit_stops"].merge(t["races"][["raceId", "year", "name"]], on="raceId")
+    return t
+
+
+def _yr(df, p, col="year"):
+    return df[(df[col] >= p["yearFrom"]) & (df[col] <= p["yearTo"])]
+
+
+def driver_summary(t, p):
+    r = _yr(t["res"][t["res"]["driverId"] == p["driverId"]], p)
+    if r.empty:
+        return []
+    return [{"race_entries": len(r), "points": r["points"].sum(), "wins": int((r["position"] == 1).sum()),
+             "podiums": int((r["position"] <= 3).sum()), "avg_finish_order": round(r["positionOrder"].sum() / len(r), 2)}]
+
+
+def driver_by_season(t, p):
+    r = _yr(t["res"][t["res"]["driverId"] == p["driverId"]], p)
+    g = r.groupby("year").agg(race_entries=("resultId", "size"), points=("points", "sum"),
+                              wins=("position", lambda s: int((s == 1).sum())), podiums=("position", lambda s: int((s <= 3).sum())))
+    return [{"season": y, **row} for y, row in g.head(25).to_dict("index").items()]
+
+
+def driver_at_circuit(t, p):
+    r = _yr(t["res"][(t["res"]["driverId"] == p["driverId"]) & (t["res"]["circuitId"] == p["circuitId"])], p)
+    r = r[~r["status"].isin(DNQ)]
+    if r.empty:
+        return []
+    return [{"starts": r["raceId"].nunique(), "wins": int((r["position"] == 1).sum()), "podiums": int((r["position"] <= 3).sum()),
+             "avg_finish_order": round(r["positionOrder"].sum() / len(r), 2)}]
+
+
+def constructor_summary(t, p):
+    r = _yr(t["res"][t["res"]["constructorId"] == p["constructorId"]], p)
+    if r.empty:
+        return []
+    return [{"car_entries": len(r), "points": r["points"].sum(), "wins": int((r["position"] == 1).sum()),
+             "podiums": int((r["position"] <= 3).sum())}]
+
+
+def constructor_reliability(t, p):
+    r = _yr(t["res"][t["res"]["constructorId"] == p["constructorId"]], p)
+    if r.empty:
+        return []
+    return [{"entries": len(r), "classified": int(r["classified"].sum()), "reliability": round(r["classified"].mean(), 4)}]
+
+
+def constructor_retirements(t, p):
+    r = _yr(t["res"][(t["res"]["constructorId"] == p["constructorId"]) & ~t["res"]["classified"]], p)
+    c = r.groupby("status").size().reset_index(name="entries").sort_values(["entries", "status"], ascending=[False, True])
+    return c.head(8).to_dict("records")
+
+
+def _shared(a, b, key, p):
+    m = a.merge(b, on=["raceId", "constructorId"], suffixes=("_a", "_b"))
+    m = m[(m["year_a"] >= p["yearFrom"]) & (m["year_a"] <= p["yearTo"])]
+    if p.get("constructorId") is not None:
+        m = m[m["constructorId"] == p["constructorId"]]
+    return m
+
+
+def h2h_race(t, p):
+    a = t["res"][t["res"]["driverId"] == p["driverId"]]
+    b = t["res"][t["res"]["driverId"] == p["driverId2"]]
+    m = _shared(a, b, "positionOrder", p)
+    out = []
+    for cid, g in m.groupby("constructorId"):
+        out.append({"constructorId": cid, "shared_races": g["raceId"].nunique(),
+                    "a_ahead": int((g["positionOrder_a"] < g["positionOrder_b"]).sum()),
+                    "b_ahead": int((g["positionOrder_b"] < g["positionOrder_a"]).sum())})
+    return sorted(out, key=lambda r: -r["shared_races"])
+
+
+def h2h_qualifying(t, p):
+    a = t["q"][t["q"]["driverId"] == p["driverId"]]
+    b = t["q"][t["q"]["driverId"] == p["driverId2"]]
+    m = _shared(a, b, "position", p)
+    out = []
+    for cid, g in m.groupby("constructorId"):
+        out.append({"constructorId": cid, "shared_sessions": g["raceId"].nunique(),
+                    "a_ahead": int((g["position_a"] < g["position_b"]).sum()),
+                    "b_ahead": int((g["position_b"] < g["position_a"]).sum())})
+    return sorted(out, key=lambda r: -r["shared_sessions"])
+
+
+def race_podium(t, p):
+    r = t["res"][(t["res"]["raceId"] == p["raceId"]) & (t["res"]["positionOrder"] <= 3)].sort_values("positionOrder")
+    r = r.merge(t["drivers"][["driverId", "name"]], on="driverId")
+    return [{"position": int(x.positionOrder), "driver": x.name_y} for x in r.itertuples()]
+
+
+def circuit_races(t, p):
+    r = _yr(t["races"][t["races"]["circuitId"] == p["circuitId"]], p)
+    if r.empty:
+        return []
+    return [{"races_held": len(r), "first_year": int(r["year"].min()), "last_year": int(r["year"].max())}]
+
+
+def circuit_info(t, p):
+    c = t["circuits"][t["circuits"]["circuitId"] == p["circuitId"]]
+    return [{"location": x.location, "country": x.country} for x in c.itertuples()]
+
+
+def circuit_winners(t, p):
+    r = _yr(t["res"][(t["res"]["circuitId"] == p["circuitId"]) & (t["res"]["position"] == 1)], p)
+    r = r.merge(t["drivers"][["driverId", "name"]], on="driverId")
+    c = r.groupby("name_y").size().reset_index(name="wins").sort_values(["wins", "name_y"], ascending=[False, True])
+    return [{"driver": x.name_y, "wins": int(x.wins)} for x in c.head(5).itertuples()]
+
+
+def driver_qualifying(t, p):
+    q = _yr(t["q"][t["q"]["driverId"] == p["driverId"]], p)
+    if q.empty:
+        return []
+    return [{"qualifying_sessions": len(q), "poles": int((q["position"] == 1).sum()), "q3_appearances": int(q["q3"].notna().sum()),
+             "avg_qualifying_position": round(q["position"].sum() / len(q), 2)}]
+
+
+def season_poles(t, p):
+    q = _yr(t["q"][t["q"]["position"] == 1], p).merge(t["drivers"][["driverId", "name"]], on="driverId")
+    c = q.groupby("name").size().reset_index(name="poles").sort_values(["poles", "name"], ascending=[False, True])
+    return [{"driver": x.name, "poles": int(x.poles)} for x in c.head(5).itertuples()]
+
+
+def race_grid_gains(t, p):
+    r = t["res"][(t["res"]["raceId"] == p["raceId"]) & (t["res"]["grid"] > 0) & t["res"]["position"].notna()].copy()
+    r["places_gained"] = r["grid"] - r["position"]
+    r = r.sort_values(["places_gained", "position"], ascending=[False, True]).head(5)
+    return [{"driverId": int(x.driverId), "places_gained": int(x.places_gained)} for x in r.itertuples()]
+
+
+def race_fastest_stops(t, p):
+    s = t["ps"][t["ps"]["raceId"] == p["raceId"]].sort_values("milliseconds").head(5)
+    return [{"milliseconds": int(x.milliseconds), "lap": int(x.lap)} for x in s.itertuples()]
+
+
+def race_stop_counts(t, p):
+    s = t["ps"][t["ps"]["raceId"] == p["raceId"]]
+    if s.empty:
+        return []
+    c = s.groupby("driverId").size()
+    return [{"drivers": len(c), "max_stops": int(c.max()), "race_avg_stops": round(c.mean(), 2)}]
+
+
+def driver_pit_summary(t, p):
+    s = _yr(t["ps"][t["ps"]["driverId"] == p["driverId"]], p)
+    if s.empty:
+        return []
+    return [{"races_with_stops": s["raceId"].nunique(), "stops": len(s), "fastest_stop_ms": int(s["milliseconds"].min()),
+             "avg_stop_ms_under_60s": float(round(s.loc[s["milliseconds"] <= 60000, "milliseconds"].mean()))}]
+
+
+def season_points_table(t, p):
+    r = t["res"][t["res"]["year"] == p["yearFrom"]].merge(t["drivers"][["driverId", "name"]], on="driverId")
+    g = r.groupby("name_y").agg(points=("points", "sum"), wins=("position", lambda s: int((s == 1).sum()))).reset_index()
+    g = g.sort_values(["points", "wins", "name_y"], ascending=[False, False, True]).head(5)
+    return [{"driver": x.name_y, "points": x.points, "wins": x.wins} for x in g.itertuples()]
+
+
+def season_constructor_table(t, p):
+    r = t["res"][t["res"]["year"] == p["yearFrom"]].merge(t["constructors"][["constructorId", "name"]], on="constructorId")
+    g = r.groupby("name_y").agg(points=("points", "sum"), wins=("position", lambda s: int((s == 1).sum()))).reset_index()
+    g = g.sort_values(["points", "wins", "name_y"], ascending=[False, False, True]).head(5)
+    return [{"constructor": x.name_y, "points": x.points, "wins": x.wins} for x in g.itertuples()]
+
+
+def season_overview(t, p):
+    r = t["res"][t["res"]["year"] == p["yearFrom"]]
+    return [{"races": r["raceId"].nunique(), "drivers": r["driverId"].nunique(), "constructors": r["constructorId"].nunique()}]
+
+
+def team_changes(t, p):
+    r = t["res"][t["res"]["year"].isin([p["yearFrom"], p["yearTo"]])]
+    e = r.groupby(["driverId", "year", "constructorId"]).size().reset_index(name="n")
+    e = e.sort_values(["n", "constructorId"], ascending=[False, True]).drop_duplicates(["driverId", "year"])
+    w = e.pivot(index="driverId", columns="year", values="constructorId").dropna()
+    return [{"drivers_changed": int((w[p["yearFrom"]] != w[p["yearTo"]]).sum())}]
+
+
+def driver_profile(t, p):
+    d = t["drivers"][t["drivers"]["driverId"] == p["driverId"]].iloc[0]
+    r = t["res"][t["res"]["driverId"] == p["driverId"]]
+    return [{"nationality": d["nationality"], "date_of_birth": d["dob"], "first_season": int(r["year"].min()),
+             "last_season": int(r["year"].max()), "n_teams": r["constructorId"].nunique()}]
+
+
+def driver_retirements(t, p):
+    r = _yr(t["res"][t["res"]["driverId"] == p["driverId"]], p)
+    o = np.where(r["classified"], "Classified finish", r["status"])
+    c = pd.Series(o).value_counts().reset_index()
+    c.columns = ["outcome", "entries"]
+    c = c.sort_values(["entries", "outcome"], ascending=[False, True]).head(8)
+    return c.to_dict("records")
+
+
+def ctx_driver_at_circuit_before(t, p):
+    r = t["res"][(t["res"]["driverId"] == p["driverId"]) & (t["res"]["circuitId"] == p["circuitId"]) &
+                 (t["res"]["date"] < pd.Timestamp(p["beforeDate"])) & ~t["res"]["status"].isin(DNQ)]
+    if r.empty:
+        return []
+    return [{"starts_before": r["raceId"].nunique(), "wins_before": int((r["position"] == 1).sum()),
+             "podiums_before": int((r["position"] <= 3).sum())}]
+
+
+def ctx_constructor_reliability_before(t, p):
+    r = t["res"][(t["res"]["constructorId"] == p["constructorId"]) & (t["res"]["date"] < pd.Timestamp(p["beforeDate"])) &
+                 (t["res"]["year"] >= p["yearFrom"])]
+    if r.empty:
+        return []
+    return [{"entries_before": len(r), "classified_before": int(r["classified"].sum())}]
+
+
+def ctx_driver_season_before(t, p):
+    r = t["res"][(t["res"]["driverId"] == p["driverId"]) & (t["res"]["year"] == p["yearFrom"]) &
+                 (t["res"]["date"] < pd.Timestamp(p["beforeDate"]))]
+    if r.empty:
+        return []
+    return [{"races_before": len(r), "points_before": r["points"].sum(), "wins_before": int((r["position"] == 1).sum())}]

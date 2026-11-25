@@ -1,0 +1,138 @@
+"""Every Cypher template against the LIVE Neo4j graph, cross-checked with pandas on the raw CSVs.
+
+Needs the Milestone 2 graph running (credentials from milestone2/config.txt or NEO4J_* env vars).
+Run:  .venv/bin/python -m pytest tests/test_templates_live.py -q
+"""
+import math
+import re
+
+import pytest
+
+from retrieval import pandas_reference as ref
+from retrieval.templates import T, defaults
+
+HAM, VER, BOT, NOR, RIC, LEC, ALO, SCH, RUS, SAI = 1, 830, 822, 846, 817, 844, 4, 30, 847, 832
+SILVERSTONE, MONZA, MONACO, SPA, BAKU = 9, 14, 6, 13, 73
+MCLAREN, WILLIAMS, REDBULL, MERCEDES, FERRARI = 1, 3, 9, 131, 6
+
+CASES = {
+    "driver_summary": [{"driverId": LEC, "yearFrom": 2022}, {"driverId": HAM}, {"driverId": NOR, "yearFrom": 2015}],
+    "driver_by_season": [{"driverId": NOR}, {"driverId": ALO, "yearFrom": 2005, "yearTo": 2007}],
+    "driver_at_circuit": [{"driverId": HAM, "circuitId": SILVERSTONE, "yearTo": 2019}, {"driverId": SCH, "circuitId": MONACO},
+                          {"driverId": NOR, "circuitId": 32}],
+    "constructor_summary": [{"constructorId": REDBULL, "yearFrom": 2023}, {"constructorId": FERRARI, "yearFrom": 2000, "yearTo": 2004}],
+    "constructor_reliability": [{"constructorId": WILLIAMS, "yearFrom": 2014, "yearTo": 2021}, {"constructorId": MCLAREN, "yearFrom": 2015}],
+    "constructor_retirements": [{"constructorId": WILLIAMS, "yearFrom": 2014, "yearTo": 2021}],
+    "h2h_race": [{"driverId": NOR, "driverId2": RIC, "constructorId": MCLAREN}, {"driverId": HAM, "driverId2": BOT},
+                 {"driverId": LEC, "driverId2": SAI, "yearFrom": 2022, "yearTo": 2022}, {"driverId": VER, "driverId2": LEC}],
+    "h2h_qualifying": [{"driverId": HAM, "driverId2": BOT}, {"driverId": LEC, "driverId2": SAI}],
+    "race_podium": [{"raceId": 1018}, {"raceId": 1110}, {"raceId": 999999}],
+    "circuit_races": [{"circuitId": MONZA}, {"circuitId": BAKU}, {"circuitId": MONACO, "yearFrom": 2000, "yearTo": 2009}],
+    "circuit_info": [{"circuitId": MONZA}, {"circuitId": BAKU}],
+    "circuit_winners": [{"circuitId": MONACO}, {"circuitId": SILVERSTONE, "yearFrom": 2010}],
+    "driver_qualifying": [{"driverId": VER, "yearFrom": 2023}, {"driverId": HAM}, {"driverId": SCH, "yearFrom": 1990, "yearTo": 1993}],
+    "season_poles": [{"yearFrom": 2023}, {"yearFrom": 2010, "yearTo": 2013}],
+    "race_grid_gains": [{"raceId": 1065}, {"raceId": 1110}],
+    "race_fastest_stops": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 800}],
+    "race_stop_counts": [{"raceId": 1116}, {"raceId": 1110}],
+    "driver_pit_summary": [{"driverId": HAM, "yearFrom": 2023}, {"driverId": NOR}],
+    "season_points_table": [{"yearFrom": 2021}, {"yearFrom": 1988}],
+    "season_constructor_table": [{"yearFrom": 2021}, {"yearFrom": 2014}],
+    "season_overview": [{"yearFrom": 2021}, {"yearFrom": 1955}],
+    "team_changes": [{"yearFrom": 2020, "yearTo": 2021}, {"yearFrom": 2022, "yearTo": 2023}],
+    "driver_profile": [{"driverId": LEC}, {"driverId": ALO}],
+    "driver_retirements": [{"driverId": LEC}, {"driverId": HAM, "yearFrom": 2007, "yearTo": 2012}],
+    "ctx_driver_at_circuit_before": [{"driverId": VER, "circuitId": SPA, "beforeDate": "2023-07-30"}],
+    "ctx_constructor_reliability_before": [{"constructorId": REDBULL, "beforeDate": "2023-07-30", "yearFrom": 2020}],
+    "ctx_driver_season_before": [{"driverId": VER, "beforeDate": "2023-07-30", "yearFrom": 2023}],
+}
+
+
+@pytest.fixture(scope="module")
+def kg():
+    from retrieval.kg import KG
+    k = KG()
+    try:
+        k.driver.verify_connectivity()
+    except Exception as e:                                   # pragma: no cover
+        pytest.skip(f"Neo4j not reachable: {e}")
+    yield k
+    k.close()
+
+
+@pytest.fixture(scope="module")
+def tables():
+    return ref.load()
+
+
+def _eq(a, b):
+    if isinstance(a, float) or isinstance(b, float):
+        return a is not None and b is not None and math.isclose(float(a), float(b), rel_tol=1e-9, abs_tol=1e-4)  # Neo4j rounds half up, numpy half to even
+    return a == b
+
+
+def test_every_template_has_cases():
+    assert set(CASES) == set(T)
+
+
+def test_templates_are_safe():
+    """Parameters only, named columns, and LIMIT or aggregation at the end."""
+    agg = re.compile(r"\b(count|sum|avg|min|max|collect|round)\s*\(", re.I)
+    for t in T.values():
+        q = t.cypher.strip()
+        assert "$" in q, t.name
+        last = q.split("RETURN")[-1]
+        assert re.search(r"\bLIMIT\s+\d+\s*$", q) or agg.search(last), f"{t.name} must end with LIMIT or aggregation"
+        assert " AS " in last, f"{t.name} must return named columns"
+        for s in t.required + t.optional:
+            assert f"${s}" in q or s in ("yearTo",), f"{t.name}: slot {s} not used"
+
+
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_template_matches_pandas(kg, tables, name):
+    for params in CASES[name]:
+        p = defaults(params)
+        rows, keys, _ = kg.run(T[name].cypher, p)
+        expected = getattr(ref, name)(tables, p)
+        if name == "race_stop_counts":
+            if expected:
+                assert len(rows) == expected[0]["drivers"] and rows[0]["stops"] == expected[0]["max_stops"]
+                assert _eq(rows[0]["race_avg_stops"], expected[0]["race_avg_stops"])
+            else:
+                assert rows == []
+            continue
+        if name == "driver_profile":
+            e = expected[0]
+            r = rows[0]
+            assert (r["nationality"], r["date_of_birth"], r["first_season"], r["last_season"]) == \
+                   (e["nationality"], e["date_of_birth"], e["first_season"], e["last_season"])
+            assert len(r["teams"]) == e["n_teams"]
+            continue
+        assert len(rows) == len(expected), (name, params, rows, expected)
+        for r, e in zip(rows, expected):
+            for k, v in e.items():
+                if k in r:
+                    assert _eq(r[k], v), (name, params, k, r[k], v)
+            if name in ("h2h_race", "h2h_qualifying", "race_grid_gains"):
+                for k in e:
+                    if k not in ("constructorId", "driverId"):
+                        assert k in r, (name, k)
+
+
+def test_empty_results_return_no_rows(kg):
+    """Empty-result handling depends on templates returning zero rows (not a row of zeros/nulls)."""
+    rows, _, _ = kg.run(T["race_podium"].cypher, defaults({"raceId": 999999}))
+    assert rows == []
+    rows, _, _ = kg.run(T["driver_summary"].cypher, defaults({"driverId": NOR, "yearFrom": 2010, "yearTo": 2012}))
+    assert rows == []
+    rows, _, _ = kg.run(T["race_fastest_stops"].cypher, defaults({"raceId": 800}))   # 2000s race: no pit-stop data
+    assert rows == []
+
+
+def test_requirement_counts():
+    qa = [t for t in T.values() if t.intent != "podium_prediction"]
+    intents = {t.intent for t in qa}
+    assert len(intents) >= 8                                   # + podium_prediction + out_of_scope = 10
+    assert sum(t.hops >= 2 for t in qa) >= 3
+    assert sum(len(t.required) + len([o for o in t.optional if o != "yearTo"]) >= 2 for t in qa) >= 2
+    assert len({t.intent for t in qa if t.new_vs_m2}) >= 6 and sum(t.new_vs_m2 for t in qa) >= 6
