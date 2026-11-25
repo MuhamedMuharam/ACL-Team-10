@@ -1,0 +1,52 @@
+rules classifier on intent_labelled (v1)
+n = 60 | accuracy = 0.633 | asked to rephrase = 0.033
+
+confusion matrix (rows = true intent, columns = predicted; ASK = asked the user to rephrase)
+      DP  CP  H2H  RF  QG  PS  SH  PROF  PRED  OOS  ASK
+DP     4   1    0   0   0   0   0     0     0    0    1
+CP     2   3    0   0   0   0   1     0     0    0    0
+H2H    0   0    5   0   0   0   0     1     0    0    0
+RF     1   0    0   5   0   0   0     0     0    0    0
+QG     0   0    0   1   5   0   0     0     0    0    0
+PS     1   0    0   1   0   4   0     0     0    0    0
+SH     0   1    0   0   0   0   4     0     0    0    1
+PROF   4   0    0   0   0   0   0     2     0    0    0
+PRED   0   0    0   5   0   0   0     0     1    0    0
+OOS    1   0    0   0   0   0   0     0     0    5    0
+
+per-intent accuracy
+intent
+driver_performance         0.667
+constructor_performance    0.500
+head_to_head               0.833
+race_facts                 0.833
+qualifying_grid            0.833
+pit_stops                  0.667
+season_history             0.667
+driver_profile             0.333
+podium_prediction          0.167
+out_of_scope               0.833
+
+errors:
+  [driver_performance -> nan] On average where did Michael Schumacher end up at Monaco?
+  [driver_performance -> constructor_performance] Break down Lando Norris's year-by-year scoring
+  [constructor_performance -> driver_performance] Total points for McLaren in 2023?
+  [constructor_performance -> season_history] How many races did Mercedes win in 2016?
+  [constructor_performance -> driver_performance] Red Bull's podium count in 2022
+  [head_to_head -> driver_profile] Max Verstappen compared with Sergio Perez when both drove for Red Bull
+  [race_facts -> driver_performance] Who holds the record for victories at Silverstone?
+  [qualifying_grid -> race_facts] Biggest improvement from starting slot to finish at the 2016 Brazilian Grand Prix
+  [pit_stops -> race_facts] How many times did each driver come in at the 2022 Monaco Grand Prix?
+  [pit_stops -> driver_performance] How many times did Esteban Ocon pit across 2021?
+  [season_history -> nan] How large was the driver line-up in 1985?
+  [season_history -> constructor_performance] Who moved to a different team between 2018 and 2019?
+  [driver_profile -> driver_performance] Where does Valtteri Bottas come from?
+  [driver_profile -> driver_performance] Which outfits has Nico Hulkenberg driven for?
+  [driver_profile -> driver_performance] What were the usual reasons Pierre Gasly failed to finish?
+  [driver_profile -> driver_performance] What is Lando Norris's race number?
+  [podium_prediction -> race_facts] How likely is Leclerc to finish top three at the 2024 Monaco Grand Prix?
+  [podium_prediction -> race_facts] Will George Russell get a trophy at the 2023 Las Vegas Grand Prix?
+  [podium_prediction -> race_facts] Estimate Lando Norris's podium probability for the 2024 Dutch Grand Prix
+  [podium_prediction -> race_facts] Could Oscar Piastri finish in the top 3 at the 2024 Azerbaijan Grand Prix? Give me a prediction
+  [podium_prediction -> race_facts] Run the podium model for Hamilton at the 2024 British Grand Prix
+  [out_of_scope -> driver_performance] How much does Max Verstappen earn per year?

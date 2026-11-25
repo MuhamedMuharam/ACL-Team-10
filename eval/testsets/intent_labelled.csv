@@ -1,0 +1,61 @@
+question,intent
+What did Sebastian Vettel achieve in terms of victories during 2013?,driver_performance
+Give me Fernando Alonso's tally of podium finishes across his career,driver_performance
+How did Oscar Piastri get on in 2024 points-wise?,driver_performance
+On average where did Michael Schumacher end up at Monaco?,driver_performance
+Kimi Raikkonen at Spa: how many times did he win there?,driver_performance
+Break down Lando Norris's year-by-year scoring,driver_performance
+How dependable were Ferrari's cars from 2010 to 2015?,constructor_performance
+Total points for McLaren in 2023?,constructor_performance
+How many races did Mercedes win in 2016?,constructor_performance
+What usually ended Haas's races early between 2018 and 2022?,constructor_performance
+Red Bull's podium count in 2022,constructor_performance
+What share of Sauber entries reached the chequered flag 2014-2018?,constructor_performance
+Hamilton or Rosberg: who came home in front more when they shared a garage?,head_to_head
+Leclerc against Sainz in the races at Ferrari,head_to_head
+Which of Vettel and Webber was usually higher in the final order?,head_to_head
+Did Bottas or Russell qualify better as teammates?,head_to_head
+Alonso versus Hamilton at McLaren in 2007,head_to_head
+Max Verstappen compared with Sergio Perez when both drove for Red Bull,head_to_head
+Who took the chequered flag first at the 2021 Abu Dhabi Grand Prix?,race_facts
+Which three drivers stood on the podium of the 2008 Brazilian Grand Prix?,race_facts
+In what country is the Hungaroring?,race_facts
+How many Grands Prix have taken place at Suzuka?,race_facts
+Who holds the record for victories at Silverstone?,race_facts
+Name the winner of the 2010 Bahrain GP,race_facts
+How many times did Ayrton Senna start from P1 in qualifying in 1988?,qualifying_grid
+Who climbed the most spots during the 2022 Hungarian Grand Prix?,qualifying_grid
+Did Charles Leclerc make it into the final qualifying session often in 2019?,qualifying_grid
+Which driver collected the most poles in 2012?,qualifying_grid
+Biggest improvement from starting slot to finish at the 2016 Brazilian Grand Prix,qualifying_grid
+What was Lewis Hamilton's average qualifying spot in 2020?,qualifying_grid
+Quickest stationary time in the pits at the 2019 Brazilian Grand Prix?,pit_stops
+How many times did each driver come in at the 2022 Monaco Grand Prix?,pit_stops
+Average number of visits to the pits per driver at the 2021 British Grand Prix,pit_stops
+How long were Valtteri Bottas's pit stops on average in 2019?,pit_stops
+Who had the slickest service in the pit lane at the 2018 Italian Grand Prix?,pit_stops
+How many times did Esteban Ocon pit across 2021?,pit_stops
+Who topped the points in 2009?,season_history
+Which constructor amassed the most points in 2019?,season_history
+How large was the driver line-up in 1985?,season_history
+Who moved to a different team between 2018 and 2019?,season_history
+Give me the 2016 drivers' standings top five,season_history
+How many rounds were in the 2023 calendar?,season_history
+Where does Valtteri Bottas come from?,driver_profile
+When was Ayrton Senna born?,driver_profile
+Which outfits has Nico Hulkenberg driven for?,driver_profile
+Tell me about Mick Schumacher,driver_profile
+What were the usual reasons Pierre Gasly failed to finish?,driver_profile
+What is Lando Norris's race number?,driver_profile
+How likely is Leclerc to finish top three at the 2024 Monaco Grand Prix?,podium_prediction
+Will George Russell get a trophy at the 2023 Las Vegas Grand Prix?,podium_prediction
+Estimate Lando Norris's podium probability for the 2024 Dutch Grand Prix,podium_prediction
+What does the model think of Sainz's chances at the 2024 Australian Grand Prix?,podium_prediction
+Could Oscar Piastri finish in the top 3 at the 2024 Azerbaijan Grand Prix? Give me a prediction,podium_prediction
+Run the podium model for Hamilton at the 2024 British Grand Prix,podium_prediction
+What will the weather be like in Spa this weekend?,out_of_scope
+How much does Max Verstappen earn per year?,out_of_scope
+Which tyre compound did Hamilton start on at Monza 2021?,out_of_scope
+What is a good recipe for lasagna?,out_of_scope
+Who is the greatest Formula 1 driver of all time?,out_of_scope
+What was the fastest lap of the 2023 Japanese Grand Prix?,out_of_scope

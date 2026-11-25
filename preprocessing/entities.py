@@ -1,0 +1,279 @@
+"""Entity extraction: drivers, constructors, circuits, races (Grand Prix name + year), seasons and year ranges.
+
+Names are matched against gazetteers built from the same CSVs the graph was built from, so every match
+carries the graph id (driverId, constructorId, circuitId, raceId).
+
+  drivers       full name, surname, driverRef ("max_verstappen"), a few nicknames ("checo")
+  constructors  name, constructorRef, compact form ("redbull", "astonmartin"), aliases ("mercedes amg", "merc")
+  circuits      circuit name, circuitRef, city / location ("monza", "spa", "austin"), a few aliases ("cota")
+  races         "<name> grand prix" / "<name> gp" + a year
+  years         "in 2021", "2014-2021", "between 2014 and 2021", "from 2014 to 2021", "before 2020", "since 2015"
+
+Ambiguity (e.g. "Schumacher" = Michael, Ralf or Mick): candidates are first narrowed to drivers who raced
+in the question's year range; if more than one is left the mention is returned as ambiguous and the app asks.
+One exception, documented in the README: if one candidate has at least 10x the race entries of every other
+(e.g. Lewis vs. Duncan Hamilton, 356 vs. 5), that driver is taken and the assumption is shown in the trace.
+"""
+import os
+import re
+import unicodedata
+from dataclasses import dataclass, field
+
+import pandas as pd
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(REPO, "data")
+YEAR_MIN, YEAR_MAX = 1950, 2024
+DOMINANCE = 10
+
+CONSTRUCTOR_ALIASES = {
+    "mercedes amg": 131, "mercedes-amg": 131, "amg": 131, "merc": 131, "silver arrows": 131,
+    "scuderia ferrari": 6, "red bull racing": 9, "rbr": 9, "aston": 117, "alpine": 214, "haas": 210,
+    "alpha tauri": 213, "toro rosso": 5, "racing bulls": 215, "visa cash app rb": 215, "vcarb": 215,
+    "alfa": 51, "kick sauber": 15, "stake": 15, "force india": 10, "racing point": 211,
+}
+CIRCUIT_ALIASES = {
+    "spa francorchamps": 13, "spa-francorchamps": 13, "cota": 69, "circuit of the americas": 69,
+    "abu dhabi": 24, "yas marina": 24, "singapore": 15, "lusail": 78, "losail": 78, "barcelona": 4, "catalunya": 4,
+    "montreal": 7, "mexico city": 32, "sao paulo": 18, "interlagos": 18, "jeddah": 77, "red bull ring": 70,
+    "spielberg": 70, "albert park": 1, "melbourne": 1, "silverstone": 9, "monza": 14, "monaco": 6, "monte carlo": 6,
+    "zandvoort": 39, "suzuka": 22, "imola": 21, "baku": 73, "miami": 79, "las vegas": 80, "hungaroring": 11,
+    "budapest": 11, "sakhir": 3, "shanghai": 17, "portimao": 75, "mugello": 76, "sochi": 71, "hockenheim": 10,
+    "nurburgring": 20, "istanbul": 5, "sepang": 2, "magny cours": 8, "paul ricard": 34, "le castellet": 34,
+}
+# circuitRefs that are also common words or driver names: not used as circuit names on their own
+SKIP_CIRCUIT_REFS = {"villeneuve", "george", "galvez", "rodriguez", "ricard", "americas", "phoenix", "riverside",
+                     "detroit", "dallas", "essarts", "reims", "lemans"}
+DRIVER_ALIASES = {"checo": ("perez", "sergio"), "kimi": ("raikkonen", "kimi"), "lewis": ("hamilton", "lewis"),
+                  "seb vettel": ("vettel", "sebastian"), "nando": ("alonso", "fernando")}
+# surnames / driverRefs that are ordinary words in questions ("which driver ...", "may", "speed"): only the
+# driver's full name matches them
+SKIP_SURNAMES = {"driver", "may", "love", "rose", "ward", "said", "speed", "pace", "cross", "south", "stuck", "mass",
+                 "ball", "green", "gamble", "sharp", "field", "force", "lewis", "grim", "courage", "hall", "bell",
+                 "brown", "fry", "duke", "cannon", "craft", "gaze", "palm", "pic", "ide", "pon", "james", "george",
+                 "martin", "jean", "oliver", "simon", "herbert", "lawrence", "duncan", "scott", "said"}
+
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"'s\b", "", s)
+    s = re.sub(r"\bgp\b", "grand prix", s)
+    s = re.sub(r"[^a-z0-9\- ]+", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+@dataclass
+class Mention:
+    text: str
+    type: str                  # driver | constructor | circuit | race_name
+    candidates: list           # ids (race_name: the normalised race name)
+    start: int = 0
+    note: str = ""
+
+
+@dataclass
+class Entities:
+    drivers: list = field(default_factory=list)          # resolved driverIds, in order of mention
+    constructor: int = None
+    circuit: int = None
+    race_name: str = None
+    year_from: int = None
+    year_to: int = None
+    years: list = field(default_factory=list)              # every year mentioned
+    ambiguous: list = field(default_factory=list)          # Mention objects with >1 candidate left
+    notes: list = field(default_factory=list)              # assumptions shown in the trace
+    pronoun: bool = False                                  # he / his / him / they ...
+
+    def named_slots(self):
+        s = set()
+        if self.drivers: s.add("driver")
+        if len(self.drivers) > 1: s.add("driver2")
+        if self.constructor is not None: s.add("constructor")
+        if self.circuit is not None: s.add("circuit")
+        if self.race_name: s.add("race")
+        if self.year_from is not None: s.add("years")
+        return s
+
+
+class EntityExtractor:
+    def __init__(self, data_dir=DATA):
+        d = pd.read_csv(f"{data_dir}/drivers.csv", na_values=[r"\N"], keep_default_na=False)
+        res = pd.read_csv(f"{data_dir}/results.csv", na_values=[r"\N"], keep_default_na=False)
+        races = pd.read_csv(f"{data_dir}/races.csv", na_values=[r"\N"], keep_default_na=False)
+        cons = pd.read_csv(f"{data_dir}/constructors.csv", na_values=[r"\N"], keep_default_na=False)
+        circ = pd.read_csv(f"{data_dir}/circuits.csv", na_values=[r"\N"], keep_default_na=False)
+        ry = res.merge(races[["raceId", "year"]], on="raceId")
+        self.entries = ry.groupby("driverId").size().to_dict()
+        self.constructor_entries = ry.groupby("constructorId").size().to_dict()
+        span = ry.groupby("driverId")["year"].agg(["min", "max"])
+        self.driver_years = {i: (int(r["min"]), int(r["max"])) for i, r in span.iterrows()}
+        cspan = ry.groupby("constructorId")["year"].agg(["min", "max"])
+        self.constructor_years = {i: (int(r["min"]), int(r["max"])) for i, r in cspan.iterrows()}
+        self.driver_name = {r.driverId: f"{r.forename} {r.surname}" for r in d.itertuples()}
+        self.constructor_name = dict(zip(cons["constructorId"], cons["name"]))
+        self.circuit_name = dict(zip(circ["circuitId"], circ["name"]))
+        self.circuit_city = dict(zip(circ["circuitId"], circ["location"]))
+        self.races = races[["raceId", "year", "round", "name", "circuitId", "date"]].copy()
+        self.races["key"] = self.races["name"].map(norm)
+
+        phrases = {}                               # normalised phrase -> {(type, id)}
+
+        def put(p, typ, i):
+            p = norm(p)
+            if p and not p.isdigit():
+                phrases.setdefault(p, set()).add((typ, i))
+
+        for r in d.itertuples():
+            put(f"{r.forename} {r.surname}", "driver", r.driverId)
+            if norm(r.surname) not in SKIP_SURNAMES:
+                put(r.surname, "driver", r.driverId)
+            if str(r.driverRef).replace("_", " ") not in SKIP_SURNAMES:
+                put(str(r.driverRef).replace("_", " "), "driver", r.driverId)
+        for alias, (surname, forename) in DRIVER_ALIASES.items():
+            for i in d.loc[(d["surname"].map(norm) == surname) & (d["forename"].map(norm) == forename), "driverId"]:
+                put(alias, "driver", i)
+        for r in cons.itertuples():
+            put(r.name, "constructor", r.constructorId)
+            put(str(r.constructorRef).replace("_", " "), "constructor", r.constructorId)
+            put(norm(r.name).replace(" ", ""), "constructor", r.constructorId)
+        for a, i in CONSTRUCTOR_ALIASES.items():
+            put(a, "constructor", i)
+        for r in circ.itertuples():
+            put(r.name, "circuit", r.circuitId)
+            if r.circuitRef not in SKIP_CIRCUIT_REFS:
+                put(str(r.circuitRef).replace("_", " "), "circuit", r.circuitId)
+        loc = circ.groupby(circ["location"].map(norm))["circuitId"].apply(list)
+        for l, ids in loc.items():
+            if len(ids) == 1 and l not in {"california", "nevada", "florida", "kent", "ontario", "quebec", "styria"}:
+                put(l, "circuit", ids[0])
+        for a, i in CIRCUIT_ALIASES.items():
+            phrases[norm(a)] = {p for p in phrases.get(norm(a), set()) if p[0] != "circuit"} | {("circuit", i)}
+        for k in self.races["key"].unique():
+            put(k, "race_name", k)
+            if k.endswith(" grand prix"):
+                put(k[: -len(" grand prix")] + " grand prix", "race_name", k)
+        self.phrases = phrases
+        self.max_len = max(len(p.split()) for p in phrases)
+
+    # ------------------------------------------------------------------ years
+    def years(self, text):
+        t = text.lower().replace("–", "-").replace("—", "-")
+        yrs = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", t)]
+        # short range "2014-21"
+        m = re.search(r"\b(19[5-9]\d|20[0-2]\d)\s*-\s*(\d{2})\b(?!\d)", t)
+        if m and not re.search(r"\b(19[5-9]\d|20[0-2]\d)\s*-\s*(19|20)\d{2}", t):
+            y1 = int(m.group(1)); y2 = int(str(y1)[:2] + m.group(2))
+            return y1, y2, [y1, y2]
+        if not yrs:
+            return None, None, []
+        if re.search(r"\b(before|prior to|until|up to|earlier than)\s+(the\s+)?(" + "|".join(map(str, yrs)) + r")", t):
+            y = yrs[0]
+            return YEAR_MIN, y - 1 if re.search(r"before|prior to|earlier than", t) else y, yrs
+        if re.search(r"\b(since|from)\s+(" + "|".join(map(str, yrs)) + r")\b(?!\s*(to|-|and|until|through))", t):
+            return yrs[0], YEAR_MAX, yrs
+        if re.search(r"\bafter\s+(" + "|".join(map(str, yrs)) + r")", t):
+            return yrs[0] + 1, YEAR_MAX, yrs
+        if len(yrs) >= 2:
+            return min(yrs[:2]), max(yrs[:2]), yrs
+        return yrs[0], yrs[0], yrs
+
+    # ------------------------------------------------------------------ names
+    def mentions(self, text):
+        toks = norm(text).split()
+        out, i = [], 0
+        while i < len(toks):
+            hit = None
+            for n in range(min(self.max_len, len(toks) - i), 0, -1):
+                p = " ".join(toks[i:i + n])
+                if p in self.phrases:
+                    hit = (p, n)
+                    break
+            if hit:
+                p, n = hit
+                out.append((p, self.phrases[p], i))
+                i += n
+            else:
+                i += 1
+        return out
+
+    def _resolve_driver(self, p, ids, yf, yt, notes):
+        ids = sorted(ids)
+        if len(ids) > 1 and yf is not None:
+            act = [i for i in ids if self.driver_years.get(i, (0, 0))[1] >= yf and self.driver_years.get(i, (9999, 0))[0] <= yt]
+            ids = act or ids
+        if len(ids) > 1:
+            n = sorted(((self.entries.get(i, 0), i) for i in ids), reverse=True)
+            if n[0][0] >= DOMINANCE * max(n[1][0], 1):
+                notes.append(f"'{p}' read as {self.driver_name[n[0][1]]} ({n[0][0]} race entries; "
+                             f"other {p.title()}s have at most {n[1][0]}). Use the full name for another driver.")
+                ids = [n[0][1]]
+        return ids
+
+    def extract(self, text):
+        e = Entities()
+        e.year_from, e.year_to, e.years = self.years(text)
+        e.pronoun = bool(re.search(r"\b(he|his|him|himself|she|her|they|their|them)\b", text.lower()))
+        seen_drivers = []
+        for p, cands, pos in self.mentions(text):
+            types = {t for t, _ in cands}
+            if "race_name" in types:
+                e.race_name = next(i for t, i in cands if t == "race_name")
+                continue
+            if "circuit" in types and len(p.split()) > 1:      # multi-word circuit names beat drivers/teams
+                types = {"circuit"}
+            if types >= {"constructor", "driver"}:
+                # a team named after a person (Brabham, McLaren, Hill, Williams): the one with more race entries wins
+                ce = max(self.constructor_entries.get(i, 0) for t, i in cands if t == "constructor")
+                de = sum(self.entries.get(i, 0) for t, i in cands if t == "driver")
+                types = {"constructor"} if ce >= de else {"driver"}
+            if types >= {"constructor", "circuit"}:
+                types = {"circuit"}
+            if "circuit" in types and "driver" in types:
+                types = {"circuit"}
+            if types == {"constructor"} or ("constructor" in types and "driver" not in types):
+                ids = sorted({i for t, i in cands if t == "constructor"})
+                if len(ids) == 1:
+                    e.constructor = ids[0]
+                else:
+                    e.ambiguous.append(Mention(p, "constructor", ids, pos))
+            elif "circuit" in types:
+                ids = sorted({i for t, i in cands if t == "circuit"})
+                if len(ids) == 1:
+                    e.circuit = ids[0]
+                else:
+                    e.ambiguous.append(Mention(p, "circuit", ids, pos))
+            elif "driver" in types:
+                ids = self._resolve_driver(p, {i for t, i in cands if t == "driver"}, e.year_from, e.year_to, e.notes)
+                if len(ids) == 1:
+                    if ids[0] not in seen_drivers:
+                        seen_drivers.append(ids[0])
+                else:
+                    e.ambiguous.append(Mention(p, "driver", ids, pos))
+        e.drivers = seen_drivers
+        return e
+
+    # ------------------------------------------------------------------ races
+    def resolve_race(self, race_name=None, year=None, circuit=None):
+        """raceId for (race name, year) or (circuit, year). Returns (raceId | None, list of candidate rows)."""
+        r = self.races
+        if year is None:
+            return None, []
+        r = r[r["year"] == year]
+        if race_name:
+            r = r[r["key"] == race_name]
+        elif circuit is not None:
+            r = r[r["circuitId"] == circuit]
+        else:
+            return None, []
+        rows = r.sort_values("round").to_dict("records")
+        return (int(rows[0]["raceId"]) if len(rows) == 1 else None), rows
+
+    def describe(self, typ, i):
+        if typ == "driver":
+            a, b = self.driver_years.get(i, ("?", "?"))
+            return f"{self.driver_name[i]} ({a}-{b})"
+        if typ == "constructor":
+            return self.constructor_name[i]
+        if typ == "circuit":
+            return f"{self.circuit_name[i]} ({self.circuit_city[i]})"
+        return str(i)
