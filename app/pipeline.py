@@ -15,7 +15,7 @@ from datetime import datetime
 from llm import providers
 from llm.fallback import NO_DATA, direct_reading
 from llm.prompts import build_answer_prompt
-from preprocessing.entities import EntityExtractor
+from preprocessing.entities import YEAR_MAX, YEAR_MIN, EntityExtractor
 from preprocessing.intent import IntentClassifier
 from preprocessing.intent_rules import classify as rule_classify
 from preprocessing.session import Session, is_followup
@@ -115,7 +115,10 @@ class Assistant:
                     ents.circuit = forced[m.text]
         rules = rule_classify(message_to_parse, ents)
         follow = is_followup(message_to_parse, ents, rules["intent"], session.cache)
-        if rules["intent"] is None and follow:
+        if follow and ents.year_from is None:
+            self._relative_years(message_to_parse, ents, session.cache)
+        no_f1_only = rules["intent"] == "out_of_scope" and rules["matched"] == [("out_of_scope", "no F1 signal")]
+        if follow and session.cache.get("intent") and (rules["intent"] is None or no_f1_only):
             # no intent cue of its own ("And in 2020?", "What about Norris?"): keep the cached intent
             c = {"intent": session.cache["intent"], "method": "follow-up (cached intent)"}
         else:
@@ -184,7 +187,8 @@ class Assistant:
         question = message
         prev = getattr(session, "last_question", None)
         if turn.get("followup") and prev:           # "And in 2018?" alone does not say what is asked
-            question = f'{message} (follow-up to the previous question: "{prev}")'
+            question = f'{message} (follow-up to the previous question: "{prev}"' + \
+                (f'; now covering {slots["yearFrom"]}-{slots["yearTo"]})' if any("relative to the previous" in n for n in ents.notes) else ")")
         session.last_question = question if not turn.get("followup") else prev
         turn["llm_question"] = question
         prompt = build_answer_prompt(question, intent, turn["entities"], rows, tpl.scope, few_shot=few_shot)
@@ -194,6 +198,19 @@ class Assistant:
             a = providers.call(mdl, prompt) if call_llm else {"text": None, "model": mdl, "error": providers.API_ERROR}
             turn["answers"].append(a)
         return self._finish(turn, session, "answer", turn["fallback"], t0)
+
+    @staticmethod
+    def _relative_years(text, ents, cache):
+        """'What about after?' / 'and before that?' -> the years after / before the cached range."""
+        t = text.lower()
+        lo, hi = cache.get("yearFrom"), cache.get("yearTo")
+        if re.search(r"\b(after|since)\b(\s+(that|then))?", t) and hi is not None and hi < YEAR_MAX:
+            ents.year_from, ents.year_to = hi + 1, YEAR_MAX
+        elif re.search(r"\b(before|earlier)\b(\s+(that|then))?", t) and lo is not None and lo > YEAR_MIN:
+            ents.year_from, ents.year_to = YEAR_MIN, lo - 1
+        else:
+            return
+        ents.notes.append(f"'{text.strip()}' read as {ents.year_from}-{ents.year_to}, relative to the previous question.")
 
     def prediction_request(self, text, slots):
         """Driver + race for the prediction view, plus any pre-race values the user gave in the message."""

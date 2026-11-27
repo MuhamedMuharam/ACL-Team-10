@@ -33,6 +33,7 @@
    "seasons": "2022"
   },
   "text": "driver: Charles Leclerc; first season: 2022; last season: 2022; race entries: 22; points: 291; wins: 3; podiums: 11; avg finish order: 5.5. Scope: Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024).",
+  "llm_question": "How many podiums did Leclerc get in 2022?",
   "gold": {
    "template": "driver_summary",
    "params": {
@@ -99,6 +100,7 @@
    "seasons": "1950-2019"
   },
   "text": "driver: Lewis Hamilton; circuit: Silverstone Circuit; starts: 13; wins: 6; podiums: 9; avg finish order: 3.46; first year: 2007; last year: 2019. Scope: Starts exclude 'Did not qualify', 'Did not prequalify' and 'Withdrew' entries; Grand Prix results only.",
+  "llm_question": "How many wins did Hamilton have at Silverstone before 2020?",
   "gold": {
    "template": "driver_at_circuit",
    "params": {
@@ -164,6 +166,7 @@
    "seasons": "2013"
   },
   "text": "driver: Sebastian Vettel; first season: 2013; last season: 2013; race entries: 19; points: 397; wins: 13; podiums: 16; avg finish order: 2.63. Scope: Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024).",
+  "llm_question": "What was Sebastian Vettel's points total in 2013?",
   "gold": {
    "template": "driver_summary",
    "params": {
@@ -265,6 +268,7 @@
    "driver": "Lando Norris"
   },
   "text": "driver: Lando Norris; season: 2019; race entries: 21; points: 49; wins: 0; podiums: 0 | driver: Lando Norris; season: 2020; race entries: 17; points: 97; wins: 0; podiums: 1 | driver: Lando Norris; season: 2021; race entries: 22; points: 160; wins: 0; podiums: 4 | driver: Lando Norris; season: 2022; race entries: 22; points: 116; wins: 0; podiums: 1 | driver: Lando Norris; season: 2023; race entries: 22; points: 184; wins: 0; podiums: 7 | driver: Lando Norris; season: 2024; race entries: 24; points: 344; wins: 4; podiums: 13. Scope: Grand Prix results only (no sprint races); at most 25 seasons are listed.",
+  "llm_question": "Show me Lando Norris's points for each season",
   "gold": {
    "template": "driver_by_season",
    "params": {
@@ -362,6 +366,7 @@
    "seasons": "2014-2021"
   },
   "text": "constructor: Williams; entries: 320; classified: 266; not classified: 54; reliability: 0.8313. Scope: Reliability = classified entries / all entries; counts every non-classified status (accidents too), as in M2 query 2.",
+  "llm_question": "How reliable was Williams between 2014 and 2021?",
   "gold": {
    "template": "constructor_reliability",
    "params": {
@@ -370,8 +375,7 @@
     "yearTo": 2021
    },
    "fields": [
-    "entries",
-    "classified"
+    "reliability"
    ],
    "rows": 1
   },
@@ -422,6 +426,7 @@
    "seasons": "2023"
   },
   "text": "constructor: Red Bull; first season: 2023; last season: 2023; car entries: 44; points: 790; wins: 21; podiums: 30. Scope: Sum of the points of the team's cars in Grand Prix results (no sprints); not the official constructors' table, which can differ (e.g. penalties).",
+  "llm_question": "How many points did Red Bull score in 2023?",
   "gold": {
    "template": "constructor_summary",
    "params": {
@@ -514,6 +519,7 @@
    "seasons": "2018-2022"
   },
   "text": "constructor: Haas F1 Team; status: Collision; entries: 12 | constructor: Haas F1 Team; status: Accident; entries: 4 | constructor: Haas F1 Team; status: Brakes; entries: 4 | constructor: Haas F1 Team; status: Collision damage; entries: 4 | constructor: Haas F1 Team; status: Power Unit; entries: 3 | constructor: Haas F1 Team; status: Retired; entries: 3 | constructor: Haas F1 Team; status: Wheel; entries: 3 | constructor: Haas F1 Team; status: Disqualified; entries: 2. Scope: Top 8 non-classified statuses by number of entries.",
+  "llm_question": "What were the most common reasons Haas cars retired between 2018 and 2022?",
   "gold": {
    "template": "constructor_retirements",
    "params": {
@@ -611,6 +617,7 @@
    "constructor": "McLaren"
   },
   "text": "driver a: Lando Norris; driver b: Daniel Ricciardo; constructor: McLaren; shared races: 44; a ahead: 32; b ahead: 12; first year: 2021; last year: 2022. Scope: Only races where both drove for the same team; 'ahead' compares the final classification order (positionOrder).",
+  "llm_question": "Who finished ahead more often, Norris or Ricciardo at McLaren?",
   "gold": {
    "template": "h2h_race",
    "params": {
@@ -675,6 +682,7 @@
    "driver2": "Valtteri Bottas"
   },
   "text": "driver a: Lewis Hamilton; driver b: Valtteri Bottas; constructor: Mercedes; shared sessions: 100; a ahead: 70; b ahead: 30. Scope: Qualifying data exists from 1994 on; same-team sessions only.",
+  "llm_question": "Hamilton vs Bottas in qualifying as teammates",
   "gold": {
    "template": "h2h_qualifying",
    "params": {
@@ -739,6 +747,7 @@
    "constructor": "Ferrari"
   },
   "text": "driver a: Charles Leclerc; driver b: Carlos Sainz; constructor: Ferrari; shared races: 89; a ahead: 53; b ahead: 36; first year: 2021; last year: 2024. Scope: Only races where both drove for the same team; 'ahead' compares the final classification order (positionOrder).",
+  "llm_question": "Leclerc against Sainz in races at Ferrari",
   "gold": {
    "template": "h2h_race",
    "params": {
@@ -822,6 +831,7 @@
    "seasons": "2019"
   },
   "text": "race: 2019 German Grand Prix; date: 2019-07-28; circuit: Hockenheimring; position: 1; driver: Max Verstappen; constructor: Red Bull; points: 26 | race: 2019 German Grand Prix; date: 2019-07-28; circuit: Hockenheimring; position: 2; driver: Sebastian Vettel; constructor: Ferrari; points: 18 | race: 2019 German Grand Prix; date: 2019-07-28; circuit: Hockenheimring; position: 3; driver: Daniil Kvyat; constructor: Toro Rosso; points: 15. Scope: Final classification order (positionOrder) of that race.",
+  "llm_question": "Who won the 2019 German Grand Prix?",
   "gold": {
    "template": "race_podium",
    "params": {
@@ -918,6 +928,7 @@
    "seasons": "2008"
   },
   "text": "race: 2008 Brazilian Grand Prix; date: 2008-11-02; circuit: Aut\u00f3dromo Jos\u00e9 Carlos Pace; position: 1; driver: Felipe Massa; constructor: Ferrari; points: 10 | race: 2008 Brazilian Grand Prix; date: 2008-11-02; circuit: Aut\u00f3dromo Jos\u00e9 Carlos Pace; position: 2; driver: Fernando Alonso; constructor: Renault; points: 8 | race: 2008 Brazilian Grand Prix; date: 2008-11-02; circuit: Aut\u00f3dromo Jos\u00e9 Carlos Pace; position: 3; driver: Kimi R\u00e4ikk\u00f6nen; constructor: Ferrari; points: 6. Scope: Final classification order (positionOrder) of that race.",
+  "llm_question": "Who was on the podium at the 2008 Brazilian Grand Prix?",
   "gold": {
    "template": "race_podium",
    "params": {
@@ -1033,6 +1044,7 @@
    "circuit": "Suzuka Circuit"
   },
   "text": "circuit: Suzuka Circuit; location: Suzuka; country: Japan; races held: 34; first year: 1987; last year: 2024; race names: Japanese Grand Prix; years: 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2022, 2023, 2024. Scope: Races recorded in the dataset (1950-2024) at that circuit; up to 40 years are listed.",
+  "llm_question": "How many Grands Prix have been held at Suzuka?",
   "gold": {
    "template": "circuit_races",
    "params": {
@@ -1128,6 +1140,7 @@
    "circuit": "Hungaroring"
   },
   "text": "circuit: Hungaroring; location: Budapest; country: Hungary; latitude: 47.5789; longitude: 19.2486. Scope: Circuit properties stored in the graph.",
+  "llm_question": "Where is the Hungaroring?",
   "gold": {
    "template": "circuit_info",
    "params": {
@@ -1214,6 +1227,7 @@
    "seasons": "2021"
   },
   "text": "race: 2021 Italian Grand Prix; driver: Valtteri Bottas; grid: 19; finish: 3; places gained: 16 | race: 2021 Italian Grand Prix; driver: George Russell; grid: 14; finish: 9; places gained: 5 | race: 2021 Italian Grand Prix; driver: Sergio P\u00e9rez; grid: 8; finish: 5; places gained: 3 | race: 2021 Italian Grand Prix; driver: Robert Kubica; grid: 17; finish: 14; places gained: 3 | race: 2021 Italian Grand Prix; driver: Mick Schumacher; grid: 18; finish: 15; places gained: 3. Scope: Classified finishers that started from a grid slot (pit-lane starts, grid 0, are excluded).",
+  "llm_question": "Which driver gained the most places from the grid at Monza in 2021?",
   "gold": {
    "template": "race_grid_gains",
    "params": {
@@ -1301,6 +1315,7 @@
    "seasons": "2023"
   },
   "text": "driver: Max Verstappen; first season: 2023; last season: 2023; qualifying sessions: 22; poles: 13; q3 appearances: 19; avg qualifying position: 3. Scope: Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
+  "llm_question": "How many pole positions did Max Verstappen take in 2023?",
   "gold": {
    "template": "driver_qualifying",
    "params": {
@@ -1372,6 +1387,7 @@
    "seasons": "2012"
   },
   "text": "driver: Lewis Hamilton; poles: 8 | driver: Sebastian Vettel; poles: 6 | driver: Fernando Alonso; poles: 2 | driver: Jenson Button; poles: 1 | driver: Mark Webber; poles: 1. Scope: Qualifying position 1 per race; qualifying is recorded from 1994.",
+  "llm_question": "Who took the most pole positions in 2012?",
   "gold": {
    "template": "season_poles",
    "params": {
@@ -1476,6 +1492,7 @@
    "seasons": "2023"
   },
   "text": "race: 2023 Qatar Grand Prix; driver: Oscar Piastri; stop: 3; lap: 43; duration s: 27.489; milliseconds: 27489 | race: 2023 Qatar Grand Prix; driver: Charles Leclerc; stop: 3; lap: 43; duration s: 27.513; milliseconds: 27513 | race: 2023 Qatar Grand Prix; driver: Yuki Tsunoda; stop: 2; lap: 22; duration s: 27.596; milliseconds: 27596 | race: 2023 Qatar Grand Prix; driver: Lando Norris; stop: 2; lap: 27; duration s: 27.611; milliseconds: 27611 | race: 2023 Qatar Grand Prix; driver: Lando Norris; stop: 3; lap: 44; duration s: 27.677; milliseconds: 27677. Scope: Pit-lane time as recorded (pit-stop data exists from 2011); no constructor link for pit stops in the graph.",
+  "llm_question": "What was the fastest pit stop at the 2023 Qatar Grand Prix?",
   "gold": {
    "template": "race_fastest_stops",
    "params": {
@@ -1673,15 +1690,17 @@
    "seasons": "2022"
   },
   "text": "race: 2022 Monaco Grand Prix; driver: Lance Stroll; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Lando Norris; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Nicholas Latifi; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Yuki Tsunoda; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Alexander Albon; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Charles Leclerc; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Lewis Hamilton; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Max Verstappen; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Pierre Gasly; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Sebastian Vettel; stops: 3; race avg stops: 2.79 | (9 more rows). Scope: Only drivers with at least one recorded stop are counted (pit-stop data from 2011).",
+  "llm_question": "How many pit stops did each driver make at the 2022 Monaco Grand Prix?",
   "gold": {
    "template": "race_stop_counts",
    "params": {
     "raceId": 1080
    },
    "fields": [
-    "race_avg_stops"
+    "driver",
+    "stops"
    ],
-   "rows": 1
+   "rows": 3
   },
   "gold_rows": [
    {
@@ -1839,6 +1858,7 @@
    "seasons": "2022"
   },
   "text": "driver: Lewis Hamilton; first season: 2022; last season: 2022; races with stops: 21; stops: 38; stops per race: 1.81; fastest stop ms: 14155; avg stop ms under 60s: 24320. Scope: Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs).",
+  "llm_question": "How many pit stops did Lewis Hamilton make in 2022?",
   "gold": {
    "template": "driver_pit_summary",
    "params": {
@@ -1916,6 +1936,7 @@
    "seasons": "2021"
   },
   "text": "driver: Max Verstappen; points: 388.5; wins: 10 | driver: Lewis Hamilton; points: 385.5; wins: 8 | driver: Valtteri Bottas; points: 219; wins: 1 | driver: Sergio P\u00e9rez; points: 190; wins: 1 | driver: Carlos Sainz; points: 163.5; wins: 0. Scope: Sum of Grand Prix points in the graph; sprint points (2021+) are not included, so totals can differ from the official standings.",
+  "llm_question": "Who led the points in 2021?",
   "gold": {
    "template": "season_points_table",
    "params": {
@@ -1993,6 +2014,7 @@
    "seasons": "2020-2021"
   },
   "text": "drivers changed: 6; changes: Carlos Sainz (McLaren -> Ferrari), Daniel Ricciardo (Renault -> McLaren), Esteban Ocon (Renault -> Alpine F1 Team), Lance Stroll (Racing Point -> Aston Martin), Sebastian Vettel (Ferrari -> Aston Martin), Sergio P\u00e9rez (Racing Point -> Red Bull). Scope: Main team = the constructor with most entries that season; only drivers who raced in both seasons.",
+  "llm_question": "Which drivers changed teams between 2020 and 2021?",
   "gold": {
    "template": "team_changes",
    "params": {
@@ -2070,6 +2092,7 @@
    "seasons": "2019"
   },
   "text": "constructor: Mercedes; points: 739; wins: 15 | constructor: Ferrari; points: 504; wins: 3 | constructor: Red Bull; points: 417; wins: 3 | constructor: McLaren; points: 145; wins: 0 | constructor: Renault; points: 91; wins: 0. Scope: Sum of the team's Grand Prix points in the graph; no sprints, no penalties.",
+  "llm_question": "Which constructor scored the most points in 2019?",
   "gold": {
    "template": "season_constructor_table",
    "params": {
@@ -2150,6 +2173,7 @@
    "driver": "Charles Leclerc"
   },
   "text": "driver: Charles Leclerc; nationality: Monegasque; date of birth: 1997-10-16; code: LEC; permanent number: 16; first season: 2018; last season: 2024; teams: Sauber (2018-2018), Ferrari (2019-2024). Scope: Driver properties and the constructors of his result rows.",
+  "llm_question": "Who is Charles Leclerc?",
   "gold": {
    "template": "driver_profile",
    "params": {
@@ -2223,6 +2247,7 @@
    "driver": "Nico H\u00fclkenberg"
   },
   "text": "driver: Nico H\u00fclkenberg; nationality: German; date of birth: 1987-08-19; code: HUL; permanent number: 27; first season: 2010; last season: 2024; teams: Williams (2010-2010), Force India (2012-2016), Sauber (2013-2013), Renault (2017-2019), Racing Point (2020-2020), Aston Martin (2022-2022), Haas F1 Team (2023-2024). Scope: Driver properties and the constructors of his result rows.",
+  "llm_question": "Which teams did Nico Hulkenberg drive for?",
   "gold": {
    "template": "driver_profile",
    "params": {
@@ -2294,6 +2319,7 @@
    "seasons": "2001"
   },
   "text": "driver: Michael Schumacher; first season: 2001; last season: 2001; race entries: 17; points: 123; wins: 9; podiums: 14; avg finish order: 3.35. Scope: Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024).",
+  "llm_question": "Michael",
   "gold": {
    "template": "driver_summary",
    "params": {
@@ -2358,6 +2384,7 @@
    "driver": "Max Verstappen"
   },
   "text": "driver: Max Verstappen; first season: 2015; last season: 2024; race entries: 209; points: 2912.5; wins: 63; podiums: 112; avg finish order: 5.65. Scope: Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024).",
+  "llm_question": "Max Verstappen",
   "gold": {
    "template": "driver_summary",
    "params": {
@@ -2420,6 +2447,7 @@
    "driver": "Damon Hill"
   },
   "text": "driver: Damon Hill; first season: 1992; last season: 1999; race entries: 122; points: 360; wins: 22; podiums: 42; avg finish order: 9.92. Scope: Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024).",
+  "llm_question": "Damon",
   "gold": {
    "template": "driver_summary",
    "params": {
@@ -2482,6 +2510,7 @@
    "driver": "Nico Rosberg"
   },
   "text": "driver: Nico Rosberg; first season: 2006; last season: 2016; race entries: 206; points: 1594.5; wins: 23; podiums: 57; avg finish order: 8.25. Scope: Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024).",
+  "llm_question": "Nico Rosberg",
   "gold": {
    "template": "driver_summary",
    "params": {
@@ -2545,6 +2574,7 @@
    "seasons": "2020"
   },
   "text": "driver: Charles Leclerc; first season: 2020; last season: 2020; race entries: 17; points: 98; wins: 0; podiums: 2; avg finish order: 9.88. Scope: Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024).",
+  "llm_question": "And in 2020? (follow-up to the previous question: \"How many podiums did Leclerc get in 2022?\")",
   "gold": {
    "template": "driver_summary",
    "params": {
@@ -2610,6 +2640,7 @@
    "seasons": "2021"
   },
   "text": "driver: Lando Norris; first season: 2021; last season: 2021; race entries: 22; points: 160; wins: 0; podiums: 4; avg finish order: 7. Scope: Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024).",
+  "llm_question": "What about Norris? (follow-up to the previous question: \"How many points did Verstappen score in 2021?\")",
   "gold": {
    "template": "driver_summary",
    "params": {
@@ -2675,6 +2706,7 @@
    "seasons": "2006"
   },
   "text": "driver: Fernando Alonso; first season: 2006; last season: 2006; race entries: 18; points: 134; wins: 7; podiums: 14; avg finish order: 3.56. Scope: Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024).",
+  "llm_question": "How many points did he score in 2006? (follow-up to the previous question: \"How many wins did Alonso get in 2005?\")",
   "gold": {
    "template": "driver_summary",
    "params": {
@@ -2757,6 +2789,7 @@
    "seasons": "2018"
   },
   "text": "race: 2018 German Grand Prix; date: 2018-07-22; circuit: Hockenheimring; position: 1; driver: Lewis Hamilton; constructor: Mercedes; points: 25 | race: 2018 German Grand Prix; date: 2018-07-22; circuit: Hockenheimring; position: 2; driver: Valtteri Bottas; constructor: Mercedes; points: 18 | race: 2018 German Grand Prix; date: 2018-07-22; circuit: Hockenheimring; position: 3; driver: Kimi R\u00e4ikk\u00f6nen; constructor: Ferrari; points: 15. Scope: Final classification order (positionOrder) of that race.",
+  "llm_question": "And in 2018? (follow-up to the previous question: \"Who won the 2019 German Grand Prix?\")",
   "gold": {
    "template": "race_podium",
    "params": {
@@ -2836,6 +2869,7 @@
    "seasons": "2019"
   },
   "text": "constructor: Ferrari; first season: 2019; last season: 2019; car entries: 42; points: 504; wins: 3; podiums: 19. Scope: Sum of the points of the team's cars in Grand Prix results (no sprints); not the official constructors' table, which can differ (e.g. penalties).",
+  "llm_question": "And in 2019? (follow-up to the previous question: \"How many points did Ferrari score in 2018?\")",
   "gold": {
    "template": "constructor_summary",
    "params": {
@@ -2880,6 +2914,7 @@
   "scope": "",
   "entities": {},
   "text": "I don't have the knowledge to answer that. I can only answer Formula 1 questions that the knowledge graph covers (results, points, wins, podiums, qualifying, grid, pit stops, standings, circuits, teams, drivers, 1950-2024), or predict a podium finish.",
+  "llm_question": null,
   "gold": null,
   "gold_rows": [],
   "clarify_turns": 0,
@@ -2900,6 +2935,7 @@
   "scope": "",
   "entities": {},
   "text": "I don't have the knowledge to answer that. I can only answer Formula 1 questions that the knowledge graph covers (results, points, wins, podiums, qualifying, grid, pit stops, standings, circuits, teams, drivers, 1950-2024), or predict a podium finish.",
+  "llm_question": null,
   "gold": null,
   "gold_rows": [],
   "clarify_turns": 0,
@@ -2920,6 +2956,7 @@
   "scope": "",
   "entities": {},
   "text": "I don't have the knowledge to answer that. I can only answer Formula 1 questions that the knowledge graph covers (results, points, wins, podiums, qualifying, grid, pit stops, standings, circuits, teams, drivers, 1950-2024), or predict a podium finish.",
+  "llm_question": null,
   "gold": null,
   "gold_rows": [],
   "clarify_turns": 0,
@@ -2940,6 +2977,7 @@
   "scope": "",
   "entities": {},
   "text": "I don't have the knowledge to answer that. I can only answer Formula 1 questions that the knowledge graph covers (results, points, wins, podiums, qualifying, grid, pit stops, standings, circuits, teams, drivers, 1950-2024), or predict a podium finish.",
+  "llm_question": null,
   "gold": null,
   "gold_rows": [],
   "clarify_turns": 0,
@@ -2968,6 +3006,7 @@
    "seasons": "2005"
   },
   "text": "The knowledge graph has no data for that question.",
+  "llm_question": null,
   "gold": {
    "template": "race_fastest_stops",
    "params": {
@@ -3003,6 +3042,7 @@
    "seasons": "2015"
   },
   "text": "The knowledge graph has no data for that question.",
+  "llm_question": null,
   "gold": {
    "template": "driver_summary",
    "params": {
@@ -3040,6 +3080,7 @@
    "seasons": "1993"
   },
   "text": "The knowledge graph has no data for that question.",
+  "llm_question": null,
   "gold": {
    "template": "driver_qualifying",
    "params": {
@@ -3069,6 +3110,7 @@
   "scope": "",
   "entities": {},
   "text": "The knowledge graph has no race called the 'Atlantis Grand Prix'.",
+  "llm_question": null,
   "gold": {
    "template": null,
    "params": {},
