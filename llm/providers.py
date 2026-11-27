@@ -51,13 +51,19 @@ def client():
     return _client
 
 
-def call(model, messages, temperature=0.0, max_tokens=700, rate_limit_retries=0):
-    """rate_limit_retries > 0 (evaluation scripts only): wait and retry on HTTP 429; latency is measured on the
-    successful attempt only. The app uses 0, so a failure shows "API connection error" at once."""
+APP_RETRIES = 2          # the app waits 3 s, then 6 s on a per-minute limit before showing "API connection error"
+
+
+def call(model, messages, temperature=0.0, max_tokens=700, rate_limit_retries=APP_RETRIES, wait_s=3):
+    """Wait and retry on HTTP 429 (rate limit). The evaluation scripts pass more retries and a longer wait;
+    latency is measured on the successful attempt only. A per-day limit is not retried: it will not free up
+    in seconds, so the app shows "API connection error" and the direct reading at once."""
     for attempt in range(rate_limit_retries + 1):
         r = _call(model, messages, temperature, max_tokens)
-        if r["error"] and "RateLimit" in r.get("detail", "") and attempt < rate_limit_retries:
-            time.sleep(min(60, 8 * (attempt + 1)))
+        detail = r.get("detail") or ""
+        if (r["error"] and "RateLimit" in detail and "per day" not in detail.lower()
+                and attempt < rate_limit_retries):
+            time.sleep(min(60, wait_s * (attempt + 1)))
             continue
         return r
 

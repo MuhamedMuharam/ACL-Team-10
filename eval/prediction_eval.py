@@ -60,7 +60,7 @@ def run(models):
         for mdl in models:
             c = cached.get((label, mdl))
             a = ({"text": c["explanation"], **{k: c[k] for k in ("error", "detail", "latency_ms", "input_tokens", "output_tokens")}}
-                 if c and not c["error"] else providers.call(mdl, res["prompt"], rate_limit_retries=8))   # re-score without re-calling
+                 if c and not c["error"] else providers.call(mdl, res["prompt"], rate_limit_retries=8, wait_s=8))   # re-score without re-calling
             text = a["text"] or ""
             fd = explanation_fidelity(text, res) if text else {}
             ok, en, nn = M.faithful(text, ctx, "", "", gaz, extra=[info["driver"], info["race"], info.get("constructor") or ""]) if text else (None, [], [])

@@ -7,7 +7,9 @@ import re
 import unicodedata
 
 INSUFFICIENT = re.compile(r"does not have the data|doesn't have the data|no data|not (in|contain(ed)?|available in) the (data|context|rows)|"
-                          r"cannot answer|can't answer|insufficient|not enough (data|information)|does not (say|include|contain|cover)", re.I)
+                          r"cannot answer|can't answer|insufficient|not enough (data|information)|does not (say|include|contain|cover)|"
+                          # added in run4 after reading the outputs (refusals the first list missed):
+                          r"(is|are) not (explicitly )?(mentioned|recorded|listed|available)|does not provide (any )?(information|data)", re.I)
 NUM = re.compile(r"(?<![\w.])-?\d+(?:[.,]\d+)?(?![\w])")
 
 
@@ -84,9 +86,12 @@ def allowed_numbers(rows, question, scope, extra=()):
     return allowed
 
 
+LIST_MARKER = re.compile(r"^\s*(?:[-*]\s*)?\(?\d{1,2}[.)](?=\s)", re.M)   # "4. Hamilton", "(2) ..." at a line start
+
+
 def extra_numbers(answer, rows, question, scope, extra=()):
     ok = allowed_numbers(rows, question, scope, extra)
-    return [n for n in NUM.findall(answer) if n.replace(",", "") not in ok]
+    return [n for n in NUM.findall(LIST_MARKER.sub(" ", answer)) if n.replace(",", "") not in ok]
 
 
 def extra_names(answer, rows, question, gazetteer, extra=()):

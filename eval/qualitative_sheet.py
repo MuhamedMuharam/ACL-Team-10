@@ -45,7 +45,7 @@ def run(models, few_shot=True):
                 "routed_intent": t.get("intent"), "template": t.get("template")}
         if t["kind"] == "answer":
             for mdl in models:
-                r = providers.call(mdl, t["prompt"], rate_limit_retries=8)
+                r = providers.call(mdl, t["prompt"], rate_limit_retries=8, wait_s=8)
                 text = r["text"] or f"[{providers.API_ERROR}] " + t["fallback"]
                 ok, en, nn = M.faithful(text, t["rows"], q["question"], t["scope"], gaz, extra=[json.dumps(t["entities"])])
                 rows.append({**base, "model": mdl, "answer": text, "auto_faithful": ok, "auto_causal": None})
@@ -58,7 +58,7 @@ def run(models, few_shot=True):
                 if res["kind"] != "predict":
                     rows.append({**base, "model": mdl, "answer": "Refused: " + "; ".join(res["errors"]), "auto_faithful": None, "auto_causal": None})
                     continue
-                r = providers.call(mdl, res["prompt"], rate_limit_retries=8)
+                r = providers.call(mdl, res["prompt"], rate_limit_retries=8, wait_s=8)
                 text = r["text"] or f"[{providers.API_ERROR}] " + res["fallback"]
                 fd = explanation_fidelity(text, res)
                 rows.append({**base, "model": mdl, "answer": f"p={res['probability']:.3f} ({'podium' if res['predicted_podium'] else 'no podium'}). " + text,
