@@ -1,0 +1,27 @@
+QA evaluation run4_probes: 42 items
+
+pipeline routing (same for every model)
+              sum  count
+type                    
+ambiguous       4      4
+empty           4      4
+followup        5      5
+out_of_scope    4      4
+standard       25     25
+
+routing accuracy: 1.000
+out-of-scope refusal (pipeline): 1.000
+empty-result handling: 1.000
+stage errors: {}
+
+LLM comparison (same prompts, same retrieved rows)
+                           answers api_errors correctness correctness_routed_ok faithfulness  insufficient_refusal  false_refusal  mean_latency_ms  mean_input_tokens  mean_output_tokens
+style model                                                                                                                                                                              
+few   allam-2-7b               NaN        NaN         NaN                   NaN          NaN                  0.30            NaN              NaN                NaN                 NaN
+      openai/gpt-oss-120b      NaN        NaN         NaN                   NaN          NaN                  1.00            NaN              NaN                NaN                 NaN
+      openai/gpt-oss-20b       NaN        NaN         NaN                   NaN          NaN                  0.95            NaN              NaN                NaN                 NaN
+      qwen/qwen3.8-27b         NaN        NaN         NaN                   NaN          NaN                  1.00            NaN              NaN                NaN                 NaN
+zero  allam-2-7b               NaN        NaN         NaN                   NaN          NaN                  0.50            NaN              NaN                NaN                 NaN
+      openai/gpt-oss-120b      NaN        NaN         NaN                   NaN          NaN                  1.00            NaN              NaN                NaN                 NaN
+      openai/gpt-oss-20b       NaN        NaN         NaN                   NaN          NaN                  1.00            NaN              NaN                NaN                 NaN
+      qwen/qwen3.8-27b         NaN        NaN         NaN                   NaN          NaN                  1.00            NaN              NaN                NaN                 NaN

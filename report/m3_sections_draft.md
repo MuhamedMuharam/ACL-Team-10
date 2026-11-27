@@ -24,7 +24,10 @@ All numbers below come from the files in `eval/results/` (the file is named afte
 8. **Our own metric was wrong, not the models.** The first scoring flagged "lowered it by 1.4 points" (the context
    said −1.4), "last 10 races" (a number inside a feature name), "six drivers" (a number word) and a date written with a
    non-breaking hyphen. We fixed the checker, re-scored the saved answers without new LLM calls (`--rescore`), and kept
-   the first summary as `qa_run1_summary_as_run.txt`.
+   the first summary as `qa_run1_summary_as_run.txt`. Later (run4) two more checker fixes, again by re-scoring only:
+   list numbering ("4." at the start of a line) is no longer counted as a number, which raised ALLaM's faithfulness
+   (run2 zero-shot 0.941 → 1.000), and the refusal phrase list now also accepts "is not mentioned/recorded/available"
+   and "does not provide information", which ALLaM used; only ALLaM few-shot changed (run2 0.125 → 0.250).
 9. **Two QA items had the wrong gold field**, found after seeing the outputs: "How many pit stops did each driver
    make?" was scored on the race average, and "How reliable was Williams?" on the entry counts. Both now score the
    field the question asks for (per-driver stops; reliability). One ambiguous item ("Hill's wins in 1996") was not
@@ -43,15 +46,16 @@ All numbers below come from the files in `eval/results/` (the file is named afte
 
 * The same people wrote the system and the test questions, so routing accuracy on the 42 QA items (1.000) is
   optimistic. The held-out intent set (0.920) is the fairer number, and it is small (50 questions).
-* Only 8 insufficient-context probes; one wrong refusal changes the rate by 0.125.
+* 20 insufficient-context probes (8 until run4); one wrong refusal still changes the rate by 0.05. The before/after
+  prompt comparison used only the first 8.
 * Live SHAP for one row differs from the M1 batch values by about ±0.004 (random background draws); the top-3 order is
   the same.
+* The refusal check is a phrase list, so an unusual way of saying "no data" can still be missed.
 * The faithfulness check only looks for numbers and driver/team names that are not in the context. A wrong claim
   written without a number (for example "his best season") is not caught; the qualitative sheet is there for that.
 * gpt-oss output token counts include its hidden reasoning tokens, so they are not comparable with qwen and ALLaM.
-* The number check counts list numbering ("4.", "5.") in ALLaM's answers as extra numbers.
 * The free Groq tier also limits tokens per day (200,000 for qwen3.8-27b, reached while generating the qualitative
   sheet); after that the app shows "API connection error" for that model until the window frees up.
-* The free Groq tier limits tokens per minute, so the evaluation needs retries; the app does not retry and shows
-  "API connection error" with the direct reading instead.
+* The free Groq tier limits tokens per minute. The app retries twice (after 3 s and 6 s) and then shows
+  "API connection error" with the direct reading; the evaluation scripts wait longer (up to 8 retries).
 * Pit-stop data starts in 2011 and qualifying in 1994; questions outside those years get "no data".

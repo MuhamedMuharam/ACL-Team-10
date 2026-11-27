@@ -143,7 +143,7 @@ before the race date. The actual finish is shown next to the prediction for comp
 | what | script | result file |
 |---|---|---|
 | intent classifiers, 60 labelled + 50 held-out questions | `eval/intent_eval.py` | `intent_intent_*_final.txt` |
-| QA: 42 items (25 standard, 5 follow-up, 4 ambiguous, 4 out-of-scope, 4 empty) + 8 insufficient-context probes, 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt` |
+| QA: 42 items (25 standard, 5 follow-up, 4 ambiguous, 4 out-of-scope, 4 empty) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt` |
 | before/after on the weakest metric | `eval/qa_eval.py` (run1 vs run2) | `before_after_refusal.txt` |
 | prediction explanations: 6 test-season cases x 4 models | `eval/prediction_eval.py` | `prediction_eval_summary.txt` |
 | error analysis by stage | `eval/error_analysis.py` | `error_analysis_run2.txt` |
@@ -160,8 +160,8 @@ the items); on the 50 held-out questions the pipeline handles 46 correctly, and 
 
 | model (family, size) | style | correctness | faithfulness | refuses when rows lack the answer | false "no data" | latency | input tokens |
 |---|---|---|---|---|---|---|---|
-| allam-2-7b (SDAIA, 7B) | zero | 0.902 | 0.941 | 0.500 | 0.000 | 390 ms | 552 |
-| allam-2-7b | few | 0.821 | 0.941 | 0.125 | 0.059 | 477 ms | 1399 |
+| allam-2-7b (SDAIA, 7B) | zero | 0.902 | 1.000 | 0.500 | 0.000 | 390 ms | 552 |
+| allam-2-7b | few | 0.821 | 0.971 | 0.250 | 0.059 | 477 ms | 1399 |
 | gpt-oss-20b (OpenAI, 20B) | zero | 0.971 | 1.000 | 1.000 | 0.000 | 407 ms | 523 |
 | gpt-oss-20b | few | 0.941 | 1.000 | 1.000 | 0.029 | 625 ms | 1181 |
 | qwen3.8-27b (Alibaba, 27B) | zero | 1.000 | 1.000 | 1.000 | 0.000 | 649 ms | 504 |
@@ -176,12 +176,17 @@ gpt-oss output tokens include its reasoning tokens, so they are not listed.
 **Weakest metric and the fix.** In run1 the weakest metric was refusing when the rows do not hold the answer: asked
 for Red Bull's prize money, models answered with its points. We made prompt rule 5 stricter (a column must measure
 exactly what is asked; never offer a related figure). Few-shot gpt-oss models went from 0.875 to 1.000; zero-shot
-models stayed at 1.000 except ALLaM (0.500); ALLaM few-shot got worse (0.375 → 0.125). The cost: gpt-oss correctness
+models stayed at 1.000 except ALLaM (0.500); ALLaM few-shot got worse (0.500 → 0.250). The cost: gpt-oss correctness
 dropped by one or two partial answers. Full table: `before_after_refusal.txt`.
+
+**More probes (run4).** 8 probes were few (one wrong refusal moved the rate by 0.125), so we added 12 and ran all 20
+with the deployed prompt (`qa_run4_probes_summary.txt`). Zero-shot: qwen, gpt-oss-120b and gpt-oss-20b refuse 20/20,
+ALLaM 10/20. Few-shot: qwen and gpt-oss-120b 20/20, gpt-oss-20b 19/20, ALLaM 6/20. The ranking is the same as with 8.
 
 **Deployed:** qwen3.8-27b and gpt-oss-120b side by side, zero-shot (as good or better than few-shot for both after
 the fix, at less than half the input tokens). Few-shot can be switched on in the sidebar. On the free Groq tier each model has a daily token limit (200,000 for
-qwen3.8-27b); once it is used up that column shows "API connection error" and the direct reading of the rows.
+qwen3.8-27b); once it is used up that column shows "API connection error" and the direct reading of the rows. A per-minute
+limit is retried twice (after 3 s and 6 s) before the app gives up; a per-day limit is not retried.
 
 **Prediction explanations** (6 cases from 2023–24: 2 predicted podiums, one of them wrong; 4 predicted non-podiums,
 two of them wrong; one debutant with unknown form):
