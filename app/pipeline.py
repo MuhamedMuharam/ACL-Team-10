@@ -24,6 +24,9 @@ from retrieval.templates import T
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = os.path.join(REPO, "logs", "turns.jsonl")
+STILL_MISSING = ("{ask} I need it for this kind of question. If you meant a whole season or every race, I can answer "
+                 "season-wide questions such as 'Who led the points in 2023?' or 'How many races were in the 2023 season?', "
+                 "or one race at a time, such as 'Who won the 2023 Monaco Grand Prix?'.")
 REFUSAL = ("I don't have the knowledge to answer that. I can only answer Formula 1 questions that the knowledge graph "
            "covers (results, points, wins, podiums, qualifying, grid, pit stops, standings, circuits, teams, drivers, "
            "1950-2024), or predict a podium finish.")
@@ -31,7 +34,7 @@ REFUSAL = ("I don't have the knowledge to answer that. I can only answer Formula
 
 def log_turn(turn, path=LOG):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a") as f:
+    with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(turn, default=str, ensure_ascii=False) + "\n")
 
 
@@ -64,6 +67,9 @@ class Assistant:
     def _clarify_ambiguous(self, session, message, m):
         opts = [self.x.describe(m.type, i) for i in m.candidates]
         session.pending = {"kind": "ambiguous", "message": message, "mention": m.text, "type": m.type, "candidates": m.candidates}
+        if m.note.startswith("typo"):                                  # "Leclarc" -> "Did you mean Charles Leclerc?"
+            session.pending["typo"] = True
+            return f"I couldn't find '{m.text.title()}'. Did you mean " + " or ".join(opts) + "?"
         return f"'{m.text.title()}' matches more than one {m.type}: " + ", ".join(opts[:-1]) + f" or {opts[-1]}. Which one do you mean?"
 
     def _resolve_pending(self, session, reply):
@@ -72,15 +78,23 @@ class Assistant:
         if p["kind"] != "ambiguous":
             return None
         r = reply.lower().strip()
+        if len(p["candidates"]) == 1 and re.fullmatch(r"(yes|yeah|yep|yup|y|correct|right|exactly|sure|ok|okay)\W*", r):
+            return p["candidates"][0]                                  # "Did you mean Charles Leclerc?" -> "yes"
         names = {i: self.x.describe(p["type"], i).lower() for i in p["candidates"]}
         m = re.fullmatch(r"\s*(\d)\s*\.?", r)
         if m and 1 <= int(m.group(1)) <= len(p["candidates"]):
             return p["candidates"][int(m.group(1)) - 1]
+        ords = {"first": 0, "1st": 0, "second": 1, "2nd": 1, "third": 2, "3rd": 2, "last": len(p["candidates"]) - 1}
+        o = [v for k, v in ords.items() if re.search(rf"\b{k}\b", r)]
+        if len(o) == 1 and o[0] < len(p["candidates"]):
+            return p["candidates"][o[0]]
         hits = [i for i, n in names.items() if any(w in n.split() for w in re.findall(r"[a-z]+", r) if w not in p["mention"].split())]
         if len(hits) == 1:
             return hits[0]
         ents = self.x.extract(reply)
         ids = ents.drivers if p["type"] == "driver" else ([ents.constructor] if p["type"] == "constructor" else [ents.circuit])
+        if p.get("typo") and len(ids) == 1 and ids[0] is not None:
+            return ids[0]                                              # "Did you mean Leclerc?" -> "no, I mean Sainz"
         ids = [i for i in ids if i in p["candidates"]]
         return ids[0] if len(ids) == 1 else None
 
@@ -89,6 +103,9 @@ class Assistant:
         t0 = time.perf_counter()
         turn = {"time": datetime.now().isoformat(timespec="seconds"), "message": message, "cache_before": self.cache_view(session)}
         forced = {}
+        answering_slot = bool(session.pending and session.pending.get("kind") == "missing")
+        asked_for = session.pending.get("message") if answering_slot else None
+        asked_before = session.pending.get("question") if answering_slot else None
         if session.pending:
             pick = self._resolve_pending(session, message)
             if pick is not None:
@@ -114,11 +131,18 @@ class Assistant:
                 else:
                     ents.circuit = forced[m.text]
         rules = rule_classify(message_to_parse, ents)
-        follow = is_followup(message_to_parse, ents, rules["intent"], session.cache)
+        # a reply to "Which race?" continues that question, unless it names a different intent itself (a new question)
+        continuing = answering_slot and session.cache.get("intent") not in (None, "out_of_scope") and \
+            rules["intent"] != "out_of_scope" and (rules["intent"] in (None, session.cache.get("intent")) or not rules["matched"])
+        if not continuing:
+            asked_for = asked_before = None
+        self._asked_before = asked_before
+        follow = is_followup(message_to_parse, ents, rules["intent"], session.cache) or continuing
         if follow and ents.year_from is None:
             self._relative_years(message_to_parse, ents, session.cache)
         no_f1_only = rules["intent"] == "out_of_scope" and rules["matched"] == [("out_of_scope", "no F1 signal")]
-        if follow and session.cache.get("intent") and (rules["intent"] is None or no_f1_only):
+        no_cue = rules["intent"] not in (None, "out_of_scope") and not rules["matched"]   # only entity bonuses, no keyword
+        if follow and session.cache.get("intent") and (rules["intent"] is None or no_f1_only or no_cue or continuing):
             # no intent cue of its own ("And in 2020?", "What about Norris?"): keep the cached intent
             c = {"intent": session.cache["intent"], "method": "follow-up (cached intent)"}
         else:
@@ -135,6 +159,15 @@ class Assistant:
                    "have at Silverstone before 2020?'")
             turn["reason"] = reason
             return self._finish(turn, session, "clarify", msg, t0)
+        if follow and ents.year_from is None and session.cache.get("yearFrom") is not None:
+            # "What about Verstappen?" after a 2020 question: narrow an ambiguous name with the cached season(s)
+            for m in [m for m in ents.ambiguous if m.type == "driver" and not m.note.startswith("typo")]:
+                left = self.x._resolve_driver(m.text, set(m.candidates), session.cache["yearFrom"], session.cache["yearTo"], ents.notes)
+                if len(left) == 1:
+                    ents.ambiguous.remove(m)
+                    ents.drivers.append(left[0])
+                    ents.notes.append(f"'{m.text}' taken as {self.x.driver_name[left[0]]}, the only one who raced in "
+                                      f"{session.cache['yearFrom']}-{session.cache['yearTo']}.")
         if ents.unknown_race and intent not in ("out_of_scope",):
             return self._finish(turn, session, "no_data", f"The knowledge graph has no race called the '{ents.unknown_race.title()}'.", t0)
         if ents.ambiguous:
@@ -151,6 +184,12 @@ class Assistant:
             if rid is None and len(cands) > 1:
                 opts = ", ".join(f"{c_['year']} {c_['name']}" for c_ in cands)
                 return self._finish(turn, session, "clarify", f"There were {len(cands)} races there that season: {opts}. Which one?", t0)
+            if rid is None and slots.get("race_name") and not cands:
+                # renamed race: "2021 Brazilian GP" was the Sao Paulo GP at the same circuit (note shown in the trace)
+                rid, note = self.x.resolve_renamed_race(slots["race_name"], slots["yearFrom"])
+                if rid is not None:
+                    ents.notes.append(note)
+                    slots["race_name"] = self.x.races.loc[self.x.races["raceId"] == rid, "key"].iloc[0]
             slots["raceId"] = rid
             if rid is None and slots.get("race_name"):
                 session.commit(slots)
@@ -166,14 +205,22 @@ class Assistant:
             req = self.prediction_request(message_to_parse, slots)
             turn["prediction_request"] = req
             if req.get("missing"):
-                return self._finish(turn, session, "clarify", req["missing"], t0)
+                return self._ask_missing(turn, session, asked_for or message_to_parse, req["missing"], t0)
             return self._finish(turn, session, "predict", "Opening the prediction view with the details from your message.", t0)
 
-        r = route(intent, {**slots, "_named": set(replaced)}, message_to_parse)
+        route_text = message_to_parse
+        if asked_for:
+            route_text = asked_for + " " + message_to_parse              # the reply fills the slot of the question we asked about
+        elif follow and getattr(session, "last_question", None):
+            route_text = session.last_question + " " + message_to_parse     # "what about Ferrari?" keeps the reliability template
+        r = route(intent, {**slots, "_named": set(replaced), "_followup": follow,
+                           "_last_template": getattr(session, "last_template", None),
+                           "_last_params": getattr(session, "last_params", None)}, route_text)
         if "missing" in r:
             session.commit(slots)
-            return self._finish(turn, session, "clarify", r["question"], t0)
+            return self._ask_missing(turn, session, asked_for or message_to_parse, r["question"], t0)
         session.commit(slots)
+        session.last_template, session.last_params = r["template"], r["params"]
         tpl = T[r["template"]]
         rows, cols, ms = self.kg.run(tpl.cypher, r["params"])
         turn.update({"template": tpl.name, "cypher": tpl.cypher.strip(), "params": r["params"], "rows": rows,
@@ -189,15 +236,29 @@ class Assistant:
         if turn.get("followup") and prev:           # "And in 2018?" alone does not say what is asked
             question = f'{message} (follow-up to the previous question: "{prev}"' + \
                 (f'; now covering {slots["yearFrom"]}-{slots["yearTo"]})' if any("relative to the previous" in n for n in ents.notes) else ")")
-        session.last_question = question if not turn.get("followup") else prev
+        session.last_question = asked_for if asked_for else (question if not turn.get("followup") else prev)
         turn["llm_question"] = question
-        prompt = build_answer_prompt(question, intent, turn["entities"], rows, tpl.scope, few_shot=few_shot)
+        turn["prompt_entities"] = self._prompt_entities(turn["entities"], r["params"], set(replaced))
+        prompt = build_answer_prompt(question, intent, turn["prompt_entities"], rows, tpl.scope, few_shot=few_shot)
         turn["prompt"] = prompt
         turn["answers"] = []
         for mdl in (models or []):
             a = providers.call(mdl, prompt) if call_llm else {"text": None, "model": mdl, "error": providers.API_ERROR}
             turn["answers"].append(a)
         return self._finish(turn, session, "answer", turn["fallback"], t0)
+
+    @staticmethod
+    def _prompt_entities(entities, params, named):
+        """Entities for the LLM: those this question named, or that the query used. A slot left in the cache by an
+        earlier question and not used now ("Leclerc" after "Which drivers changed teams in 2020-2021?") is not sent,
+        so the model does not look for it in rows that are not about it. Named-but-unused entities stay, so the
+        model can still say the context does not cover them."""
+        used = {"driver": params.get("driverId"), "driver2": params.get("driverId2"), "constructor": params.get("constructorId"),
+                "circuit": params.get("circuitId"), "race": params.get("raceId"),
+                "seasons": params.get("yearFrom") if (params.get("yearFrom"), params.get("yearTo")) != (YEAR_MIN, YEAR_MAX) else None}
+        said = {"years": "seasons"}
+        named = {said.get(n, n) for n in named}
+        return {k: v for k, v in entities.items() if k in named or used.get(k) is not None}
 
     @staticmethod
     def _relative_years(text, ents, cache):
@@ -231,6 +292,16 @@ class Assistant:
         if m:
             given["quali_position"] = int(m.group(1))
         return {"driverId": slots["driver"], "raceId": slots["raceId"], "given": given}
+
+    def _ask_missing(self, turn, session, question_text, ask, t0):
+        """Ask for a missing entity. If the reply to the same question still does not give it ("no specific driver"),
+        do not ask a third time: say what kind of question can be answered instead."""
+        if getattr(self, "_asked_before", None) == ask:
+            # keep the question pending: a later reply that gives the entity still continues it
+            session.pending = {"kind": "missing", "message": question_text, "question": ask}
+            return self._finish(turn, session, "clarify", STILL_MISSING.format(ask=ask), t0)
+        session.pending = {"kind": "missing", "message": question_text, "question": ask}
+        return self._finish(turn, session, "clarify", ask, t0)
 
     def _finish(self, turn, session, kind, text, t0):
         turn["kind"] = kind

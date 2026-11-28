@@ -138,13 +138,13 @@ def main():
         "versions": {"scikit-learn": sklearn.__version__, "shap": shap.__version__, "pandas": pd.__version__, "numpy": np.__version__},
         "shap_explainer": "shap.PermutationExplainer(predict_proba[:,1], Independent(background, 100), seed=42)",
     }
-    json.dump(meta, open(os.path.join(MODELS_DIR, "model_meta.json"), "w"), indent=2)
+    json.dump(meta, open(os.path.join(MODELS_DIR, "model_meta.json"), "w", encoding="utf-8"), indent=2)
     json.dump({
         "m1_published": {"source": "F1_Podium_Prediction.ipynb, Section 11.2 (cell 121), logistic regression",
                          "group_share_pct": M1_GROUP_SHARE_PCT, "top5_features": M1_TOP5},
         "recomputed": {"rows": f"{len(rows)} test rows (300 random, seed 42, + Verstappen Spa 2023)",
                        "mean_abs_shap": mean_abs.round(5).to_dict(), "group_share_pct": share.to_dict()},
-    }, open(os.path.join(MODELS_DIR, "shap_global.json"), "w"), indent=2)
+    }, open(os.path.join(MODELS_DIR, "shap_global.json"), "w", encoding="utf-8"), indent=2)
     print("saved to", MODELS_DIR)
 
 

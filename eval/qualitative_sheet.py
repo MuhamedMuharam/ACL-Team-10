@@ -78,7 +78,7 @@ def run(models, few_shot=True):
         for _, r in g.iterrows():
             md.append(f"- **{r['model']}**: {str(r['answer']).replace(chr(10), ' ')}")
         md.append("")
-    open(os.path.join(RES, "qualitative_sheet.md"), "w").write("\n".join(md))
+    open(os.path.join(RES, "qualitative_sheet.md"), "w", encoding="utf-8").write("\n".join(md))
     print("\n".join(md))
 
 

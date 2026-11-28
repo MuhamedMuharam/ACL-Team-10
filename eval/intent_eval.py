@@ -61,7 +61,7 @@ def run(sets, tag, only=None):
             text, acc = report(d, f"{name} classifier on {s} ({tag})")
             print(text, "\n")
             fn = name.split()[0]
-            open(os.path.join(out_dir, f"intent_{s}_{fn}_{tag}.txt"), "w").write(text + "\n")
+            open(os.path.join(out_dir, f"intent_{s}_{fn}_{tag}.txt"), "w", encoding="utf-8").write(text + "\n")
             d.to_csv(os.path.join(out_dir, f"intent_{s}_{fn}_{tag}.csv"), index=False)
             summary.append({"set": s, "classifier": name, "tag": tag, "n": len(d), "accuracy": round(acc, 3),
                             "asked_to_rephrase": round(d["pred"].isna().mean(), 3)})

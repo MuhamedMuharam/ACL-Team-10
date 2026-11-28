@@ -27,12 +27,21 @@ def load(data_dir=os.path.join(REPO, "data")):
     return t
 
 
+def _circ(t, df, p):
+    """Optional circuit filter (circuitId in the params) for tables that have a raceId."""
+    if p.get("circuitId") is None:
+        return df
+    return df[df["raceId"].isin(t["races"].loc[t["races"]["circuitId"] == p["circuitId"], "raceId"])]
+
+
 def _yr(df, p, col="year"):
     return df[(df[col] >= p["yearFrom"]) & (df[col] <= p["yearTo"])]
 
 
 def driver_summary(t, p):
     r = _yr(t["res"][t["res"]["driverId"] == p["driverId"]], p)
+    if p.get("constructorId") is not None:
+        r = r[r["constructorId"] == p["constructorId"]]
     if r.empty:
         return []
     return [{"race_entries": len(r), "points": r["points"].sum(), "wins": int((r["position"] == 1).sum()),
@@ -64,14 +73,14 @@ def constructor_summary(t, p):
 
 
 def constructor_reliability(t, p):
-    r = _yr(t["res"][t["res"]["constructorId"] == p["constructorId"]], p)
+    r = _circ(t, _yr(t["res"][t["res"]["constructorId"] == p["constructorId"]], p), p)
     if r.empty:
         return []
     return [{"entries": len(r), "classified": int(r["classified"].sum()), "reliability": round(r["classified"].mean(), 4)}]
 
 
 def constructor_retirements(t, p):
-    r = _yr(t["res"][(t["res"]["constructorId"] == p["constructorId"]) & ~t["res"]["classified"]], p)
+    r = _circ(t, _yr(t["res"][(t["res"]["constructorId"] == p["constructorId"]) & ~t["res"]["classified"]], p), p)
     c = r.groupby("status").size().reset_index(name="entries").sort_values(["entries", "status"], ascending=[False, True])
     return c.head(8).to_dict("records")
 
@@ -85,7 +94,7 @@ def _shared(a, b, key, p):
 
 
 def h2h_race(t, p):
-    a = t["res"][t["res"]["driverId"] == p["driverId"]]
+    a = _circ(t, t["res"][t["res"]["driverId"] == p["driverId"]], p)
     b = t["res"][t["res"]["driverId"] == p["driverId2"]]
     m = _shared(a, b, "positionOrder", p)
     out = []
@@ -97,7 +106,7 @@ def h2h_race(t, p):
 
 
 def h2h_qualifying(t, p):
-    a = t["q"][t["q"]["driverId"] == p["driverId"]]
+    a = _circ(t, t["q"][t["q"]["driverId"] == p["driverId"]], p)
     b = t["q"][t["q"]["driverId"] == p["driverId2"]]
     m = _shared(a, b, "position", p)
     out = []
@@ -135,6 +144,8 @@ def circuit_winners(t, p):
 
 def driver_qualifying(t, p):
     q = _yr(t["q"][t["q"]["driverId"] == p["driverId"]], p)
+    if p.get("constructorId") is not None:
+        q = q[q["constructorId"] == p["constructorId"]]
     if q.empty:
         return []
     return [{"qualifying_sessions": len(q), "poles": int((q["position"] == 1).sum()), "q3_appearances": int(q["q3"].notna().sum()),
@@ -155,7 +166,10 @@ def race_grid_gains(t, p):
 
 
 def race_fastest_stops(t, p):
-    s = t["ps"][t["ps"]["raceId"] == p["raceId"]].sort_values("milliseconds").head(5)
+    s = t["ps"][t["ps"]["raceId"] == p["raceId"]]
+    if p.get("driverId") is not None:
+        s = s[s["driverId"] == p["driverId"]]
+    s = s.sort_values("milliseconds").head(5)
     return [{"milliseconds": int(x.milliseconds), "lap": int(x.lap)} for x in s.itertuples()]
 
 
@@ -164,11 +178,16 @@ def race_stop_counts(t, p):
     if s.empty:
         return []
     c = s.groupby("driverId").size()
-    return [{"drivers": len(c), "max_stops": int(c.max()), "race_avg_stops": round(c.mean(), 2)}]
+    mean = round(c.mean(), 2)                                  # the race average always covers every driver
+    if p.get("driverId") is not None:
+        c = c[c.index == p["driverId"]]
+        if c.empty:
+            return []
+    return [{"drivers": len(c), "max_stops": int(c.max()), "race_avg_stops": mean}]
 
 
 def driver_pit_summary(t, p):
-    s = _yr(t["ps"][t["ps"]["driverId"] == p["driverId"]], p)
+    s = _circ(t, _yr(t["ps"][t["ps"]["driverId"] == p["driverId"]], p), p)
     if s.empty:
         return []
     return [{"races_with_stops": s["raceId"].nunique(), "stops": len(s), "fastest_stop_ms": int(s["milliseconds"].min()),
@@ -210,12 +229,56 @@ def driver_profile(t, p):
 
 
 def driver_retirements(t, p):
-    r = _yr(t["res"][t["res"]["driverId"] == p["driverId"]], p)
+    r = _circ(t, _yr(t["res"][t["res"]["driverId"] == p["driverId"]], p), p)
     o = np.where(r["classified"], "Classified finish", r["status"])
     c = pd.Series(o).value_counts().reset_index()
     c.columns = ["outcome", "entries"]
     c = c.sort_values(["entries", "outcome"], ascending=[False, True]).head(8)
     return c.to_dict("records")
+
+
+def driver_race_result(t, p):
+    r = t["res"][(t["res"]["driverId"] == p["driverId"]) & (t["res"]["raceId"] == p["raceId"])].sort_values("positionOrder").head(3)
+    return [{"grid": int(x.grid), "classification_order": int(x.positionOrder), "points": float(x.points), "status": x.status}
+            for x in r.itertuples()]
+
+
+def constructor_at_circuit(t, p):
+    r = _yr(t["res"][(t["res"]["constructorId"] == p["constructorId"]) & (t["res"]["circuitId"] == p["circuitId"])], p)
+    if r.empty:
+        return []
+    return [{"races": r["raceId"].nunique(), "car_entries": len(r), "points": r["points"].sum(),
+             "wins": int((r["position"] == 1).sum()), "podiums": int((r["position"] <= 3).sum()),
+             "first_year": int(r["year"].min()), "last_year": int(r["year"].max())}]
+
+
+def race_qualifying(t, p):
+    q = t["q"][t["q"]["raceId"] == p["raceId"]]
+    if p.get("driverId") is not None:
+        q = q[q["driverId"] == p["driverId"]]
+    return [{"qualifying_position": int(x)} for x in q.sort_values("position")["position"].head(10)]
+
+
+def circuit_poles(t, p):
+    q = t["q"].merge(t["races"][["raceId", "circuitId"]], on="raceId")
+    q = _yr(q[(q["circuitId"] == p["circuitId"]) & (q["position"] == 1)], p)
+    if p.get("driverId") is not None:
+        q = q[q["driverId"] == p["driverId"]]
+    q = q.merge(t["drivers"][["driverId", "name"]], on="driverId")
+    c = q.groupby("name").size().reset_index(name="poles").sort_values(["poles", "name"], ascending=[False, True])
+    return [{"driver": x.name, "poles": int(x.poles)} for x in c.head(5).itertuples()]
+
+
+def season_race_winners(t, p):
+    r = t["res"][(t["res"]["year"] == p["yearFrom"]) & (t["res"]["positionOrder"] == 1)]
+    if p.get("driverId") is not None:
+        r = r[r["driverId"] == p["driverId"]]
+    if p.get("constructorId") is not None:
+        r = r[r["constructorId"] == p["constructorId"]]
+    r = r.merge(t["races"][["raceId", "round"]], on="raceId").merge(t["drivers"][["driverId", "name"]], on="driverId")
+    r = r.sort_values("round")
+    n, k = len(r), r["driverId"].nunique()
+    return [{"round": int(x.round), "winner": x.name_y, "races_listed": n, "different_winners": k} for x in r.head(25).itertuples()]
 
 
 def ctx_driver_at_circuit_before(t, p):

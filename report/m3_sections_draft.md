@@ -8,7 +8,7 @@ All numbers below come from the files in `eval/results/` (the file is named afte
    Hill constructor instead of Damon or Graham Hill. Fix: a list of surnames that are ordinary words is skipped, and
    when a name fits both a driver and a team, the one with more race entries wins. Covered by `tests/test_session_live.py`.
 2. **The embedding classifier learned the names, not the question type.** Without masking, leave-one-out accuracy on
-   the examples was 0.467: "Hamilton" questions looked alike whatever was asked. Replacing entities with DRIVER, TEAM,
+   the examples was 0.333 (`embedding_thresholds_loo_nomask.txt`): "Hamilton" questions looked alike whatever was asked. Replacing entities with DRIVER, TEAM,
    CIRCUIT, RACE and YEAR before embedding raised it to 0.678 (`preprocessing/intent_embed.py`).
 3. **Follow-ups lost their intent.** "And in 2020?" was sent to the embedding classifier before the follow-up check and
    came back as a team question. Fix: when no rule fires and the message is a follow-up, the cached intent is kept.

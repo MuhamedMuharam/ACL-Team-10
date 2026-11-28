@@ -46,24 +46,32 @@ def add(t):
 
 
 # ---------------------------------------------------------------- 1. driver performance
+# driver_summary: points, wins, podiums, entries and average finish of a driver in a season / range / whole career
 add(Template(
     "driver_summary", "driver_performance",
     "Points, wins, podiums, race entries and average finishing order of a driver over a season or year range.",
     ["driverId"], f"""
 MATCH (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(:Race)-[:IN_SEASON]->(s:Season)
 WHERE s.year >= $yearFrom AND s.year <= $yearTo
-RETURN {DNAME} AS driver, min(s.year) AS first_season, max(s.year) AS last_season,
-       count(r) AS race_entries, sum(r.points) AS points,
-       sum(CASE WHEN r.position = 1 THEN 1 ELSE 0 END) AS wins,
-       sum(CASE WHEN r.position <= 3 THEN 1 ELSE 0 END) AS podiums,
-       round(toFloat(sum(r.positionOrder)) / count(r), 2) AS avg_finish_order""",
+  AND ($constructorId IS NULL OR EXISTS {{ (r)-[:FOR_CONSTRUCTOR]->(:Constructor {{constructorId: $constructorId}}) }})
+WITH d, min(s.year) AS first_season, max(s.year) AS last_season,
+     count(r) AS race_entries, sum(r.points) AS points,
+     sum(CASE WHEN r.position = 1 THEN 1 ELSE 0 END) AS wins,
+     sum(CASE WHEN r.position <= 3 THEN 1 ELSE 0 END) AS podiums,
+     round(toFloat(sum(r.positionOrder)) / count(r), 2) AS avg_finish_order
+OPTIONAL MATCH (tm:Constructor {{constructorId: $constructorId}})
+RETURN {DNAME} AS driver, tm.constructor_name AS team, first_season, last_season, race_entries, points, wins, podiums,
+       avg_finish_order LIMIT 1""",
     evidence="""
 MATCH p = (d:Driver {driverId: $driverId})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(ra:Race)-[:IN_SEASON]->(s:Season)
 WHERE s.year >= $yearFrom AND s.year <= $yearTo AND r.position <= 3
+  AND ($constructorId IS NULL OR EXISTS { (r)-[:FOR_CONSTRUCTOR]->(:Constructor {constructorId: $constructorId}) })
 RETURN p ORDER BY ra.date LIMIT 12""",
-    optional=["yearFrom", "yearTo"], hops=3,
-    scope="Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024)."))
+    optional=["yearFrom", "yearTo", "constructorId"], hops=3,
+    scope="Grand Prix results only (sprint races are not in the graph); points as recorded per race in the dataset (1950-2024); "
+          "if the team column is set, only races driven for that team."))
 
+# driver_by_season: the same figures as driver_summary, one row per season ('season by season')
 add(Template(
     "driver_by_season", "driver_performance",
     "Season-by-season points, wins and podiums of a driver.",
@@ -78,6 +86,7 @@ ORDER BY season LIMIT 25""",
     optional=["yearFrom", "yearTo"], hops=3,
     scope="Grand Prix results only (no sprint races); at most 25 seasons are listed."))
 
+# driver_at_circuit: a driver's starts, wins, podiums and average finish at one circuit (e.g. Hamilton at Silverstone)
 add(Template(
     "driver_at_circuit", "driver_performance",
     "A driver's starts, wins, podiums and average finish at one circuit, optionally within a year range.",
@@ -97,7 +106,24 @@ RETURN p ORDER BY ra.date LIMIT 12""",
     optional=["yearFrom", "yearTo"], hops=3, new_vs_m2=False,
     scope="Starts exclude 'Did not qualify', 'Did not prequalify' and 'Withdrew' entries; Grand Prix results only."))
 
+# driver_race_result: NEW: one driver in one race: grid, finish, points, status ('Where did Norris finish at the 2019 British GP?')
+add(Template(
+    "driver_race_result", "driver_performance",
+    "Where one driver started and finished in one Grand Prix, his points and how the race ended.",
+    ["driverId", "raceId"], f"""
+MATCH (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(ra:Race {{raceId: $raceId}}),
+      (r)-[:FOR_CONSTRUCTOR]->(c:Constructor), (r)-[:HAS_STATUS]->(st:Status)
+RETURN ra.year + ' ' + ra.name AS race, {DNAME} AS driver, c.constructor_name AS constructor, r.grid AS grid,
+       r.positionText AS finish, r.positionOrder AS classification_order, r.points AS points, st.status AS status
+ORDER BY classification_order LIMIT 3""",
+    evidence="""
+MATCH p = (d:Driver {driverId: $driverId})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(ra:Race {raceId: $raceId}),
+      q = (r)-[:FOR_CONSTRUCTOR]->(c:Constructor), s = (r)-[:HAS_STATUS]->(st:Status)
+RETURN p, q, s LIMIT 3""",
+    hops=2, scope="That driver's result row(s) in that race; finish 'R' = retired, 'D' = disqualified; grid 0 = pit-lane start."))
+
 # ---------------------------------------------------------------- 2. constructor performance
+# constructor_summary: a team's points, wins, podiums and car entries in a season / range
 add(Template(
     "constructor_summary", "constructor_performance",
     "Points, wins, podiums and entries of a constructor over a season or year range.",
@@ -111,6 +137,7 @@ RETURN c.constructor_name AS constructor, min(s.year) AS first_season, max(s.yea
     optional=["yearFrom", "yearTo"], hops=3,
     scope="Sum of the points of the team's cars in Grand Prix results (no sprints); not the official constructors' table, which can differ (e.g. penalties)."))
 
+# constructor_reliability: share of a team's entries classified at the finish over a period (reliability)
 add(Template(
     "constructor_reliability", "constructor_performance",
     "Share of a constructor's entries classified at the finish ('Finished' or '+N Laps') over a period.",
@@ -118,12 +145,16 @@ add(Template(
 MATCH (c:Constructor {{constructorId: $constructorId}})<-[:FOR_CONSTRUCTOR]-(r:Result)-[:FOR_RACE]->(ra:Race),
       (r)-[:HAS_STATUS]->(st:Status)
 WHERE ra.year >= $yearFrom AND ra.year <= $yearTo
+  AND ($circuitId IS NULL OR EXISTS {{ (ra)-[:AT_CIRCUIT]->(:Circuit {{circuitId: $circuitId}}) }})
 WITH c, count(r) AS entries, sum(CASE WHEN {CLASSIFIED} THEN 1 ELSE 0 END) AS classified
-RETURN c.constructor_name AS constructor, entries, classified, entries - classified AS not_classified,
+OPTIONAL MATCH (ci:Circuit {{circuitId: $circuitId}})
+RETURN c.constructor_name AS constructor, ci.circuit_name AS circuit, entries, classified, entries - classified AS not_classified,
        round(toFloat(classified) / entries, 4) AS reliability""",
-    optional=["yearFrom", "yearTo"], hops=2, new_vs_m2=False,
-    scope="Reliability = classified entries / all entries; counts every non-classified status (accidents too), as in M2 query 2."))
+    optional=["yearFrom", "yearTo", "circuitId"], hops=2, new_vs_m2=False,
+    scope="Reliability = classified entries / all entries; counts every non-classified status (accidents too), as in M2 query 2; "
+          "if the circuit column is set, only races at that circuit."))
 
+# constructor_retirements: a team's most frequent non-finishing reasons (status) over a period
 add(Template(
     "constructor_retirements", "constructor_performance",
     "The most frequent non-finishing reasons (status) of a constructor over a period.",
@@ -131,17 +162,39 @@ add(Template(
 MATCH (c:Constructor {{constructorId: $constructorId}})<-[:FOR_CONSTRUCTOR]-(r:Result)-[:FOR_RACE]->(ra:Race),
       (r)-[:HAS_STATUS]->(st:Status)
 WHERE ra.year >= $yearFrom AND ra.year <= $yearTo AND NOT {CLASSIFIED}
-RETURN c.constructor_name AS constructor, st.status AS status, count(r) AS entries
+  AND ($circuitId IS NULL OR EXISTS {{ (ra)-[:AT_CIRCUIT]->(:Circuit {{circuitId: $circuitId}}) }})
+WITH c, st, count(r) AS entries
+OPTIONAL MATCH (ci:Circuit {{circuitId: $circuitId}})
+RETURN c.constructor_name AS constructor, ci.circuit_name AS circuit, st.status AS status, entries
 ORDER BY entries DESC, status LIMIT 8""",
     evidence=f"""
 MATCH p = (c:Constructor {{constructorId: $constructorId}})<-[:FOR_CONSTRUCTOR]-(r:Result)-[:HAS_STATUS]->(st:Status),
       (r)-[:FOR_RACE]->(ra:Race)
 WHERE ra.year >= $yearFrom AND ra.year <= $yearTo AND NOT {CLASSIFIED}
+  AND ($circuitId IS NULL OR EXISTS {{ (ra)-[:AT_CIRCUIT]->(:Circuit {{circuitId: $circuitId}}) }})
 RETURN p LIMIT 12""",
-    optional=["yearFrom", "yearTo"], hops=2,
-    scope="Top 8 non-classified statuses by number of entries."))
+    optional=["yearFrom", "yearTo", "circuitId"], hops=2,
+    scope="Top 8 non-classified statuses by number of entries; if the circuit column is set, only races at that circuit."))
+
+# constructor_at_circuit: NEW: a team's races, points, wins and podiums at one circuit ('Ferrari wins at Monza')
+add(Template(
+    "constructor_at_circuit", "constructor_performance",
+    "A constructor's races, points, wins and podiums at one circuit, optionally within a year range.",
+    ["constructorId", "circuitId"], """
+MATCH (c:Constructor {constructorId: $constructorId})<-[:FOR_CONSTRUCTOR]-(r:Result)-[:FOR_RACE]->(ra:Race)-[:AT_CIRCUIT]->(ci:Circuit {circuitId: $circuitId})
+WHERE ra.year >= $yearFrom AND ra.year <= $yearTo
+RETURN c.constructor_name AS constructor, ci.circuit_name AS circuit, count(DISTINCT ra) AS races, count(r) AS car_entries,
+       sum(r.points) AS points, sum(CASE WHEN r.position = 1 THEN 1 ELSE 0 END) AS wins,
+       sum(CASE WHEN r.position <= 3 THEN 1 ELSE 0 END) AS podiums, min(ra.year) AS first_year, max(ra.year) AS last_year""",
+    evidence="""
+MATCH p = (c:Constructor {constructorId: $constructorId})<-[:FOR_CONSTRUCTOR]-(r:Result)-[:FOR_RACE]->(ra:Race)-[:AT_CIRCUIT]->(ci:Circuit {circuitId: $circuitId})
+WHERE ra.year >= $yearFrom AND ra.year <= $yearTo AND r.position = 1
+RETURN p ORDER BY ra.date DESC LIMIT 10""",
+    optional=["yearFrom", "yearTo"], hops=3,
+    scope="Grand Prix results of the team's cars at that circuit (no sprints); a win or podium counts each car."))
 
 # ---------------------------------------------------------------- 3. head-to-head
+# h2h_race: two drivers in races where they were team-mates: who finished ahead more often
 add(Template(
     "h2h_race", "head_to_head",
     "Two drivers in the races where they drove for the same constructor: who finished ahead more often.",
@@ -150,22 +203,27 @@ MATCH (a:Driver {driverId: $driverId})<-[:BY_DRIVER]-(ra:Result)-[:FOR_RACE]->(r
       (ra)-[:FOR_CONSTRUCTOR]->(c:Constructor)<-[:FOR_CONSTRUCTOR]-(rb)
 WHERE race.year >= $yearFrom AND race.year <= $yearTo
   AND ($constructorId IS NULL OR c.constructorId = $constructorId)
+  AND ($circuitId IS NULL OR EXISTS { (race)-[:AT_CIRCUIT]->(:Circuit {circuitId: $circuitId}) })
 WITH a, b, c, count(DISTINCT race) AS shared_races,
      sum(CASE WHEN ra.positionOrder < rb.positionOrder THEN 1 ELSE 0 END) AS a_ahead,
      sum(CASE WHEN rb.positionOrder < ra.positionOrder THEN 1 ELSE 0 END) AS b_ahead,
      min(race.year) AS first_year, max(race.year) AS last_year
+OPTIONAL MATCH (ci:Circuit {circuitId: $circuitId})
 RETURN a.forename + ' ' + a.surname AS driver_a, b.forename + ' ' + b.surname AS driver_b,
-       c.constructor_name AS constructor, shared_races, a_ahead, b_ahead, first_year, last_year
+       c.constructor_name AS constructor, ci.circuit_name AS circuit, shared_races, a_ahead, b_ahead, first_year, last_year
 ORDER BY shared_races DESC, constructor LIMIT 10""",
     evidence="""
 MATCH p1 = (a:Driver {driverId: $driverId})<-[:BY_DRIVER]-(ra:Result)-[:FOR_RACE]->(race:Race),
       p2 = (race)<-[:FOR_RACE]-(rb:Result)-[:BY_DRIVER]->(b:Driver {driverId: $driverId2}),
       p3 = (ra)-[:FOR_CONSTRUCTOR]->(c:Constructor)<-[:FOR_CONSTRUCTOR]-(rb)
 WHERE race.year >= $yearFrom AND race.year <= $yearTo AND ($constructorId IS NULL OR c.constructorId = $constructorId)
+  AND ($circuitId IS NULL OR EXISTS { (race)-[:AT_CIRCUIT]->(:Circuit {circuitId: $circuitId}) })
 RETURN p1, p2, p3 ORDER BY race.date DESC LIMIT 4""",
-    optional=["constructorId", "yearFrom", "yearTo"], hops=4, new_vs_m2=False,
-    scope="Only races where both drove for the same team; 'ahead' compares the final classification order (positionOrder)."))
+    optional=["constructorId", "yearFrom", "yearTo", "circuitId"], hops=4, new_vs_m2=False,
+    scope="Only races where both drove for the same team; 'ahead' compares the final classification order (positionOrder); "
+          "if the circuit column is set, only races at that circuit."))
 
+# h2h_qualifying: two team-mates in qualifying: who out-qualified whom
 add(Template(
     "h2h_qualifying", "head_to_head",
     "Two team-mates' qualifying head-to-head: who out-qualified whom in shared sessions.",
@@ -174,16 +232,19 @@ MATCH (a:Driver {driverId: $driverId})<-[:BY_DRIVER]-(qa:Qualifying)-[:FOR_RACE]
       (qa)-[:FOR_CONSTRUCTOR]->(c:Constructor)<-[:FOR_CONSTRUCTOR]-(qb)
 WHERE race.year >= $yearFrom AND race.year <= $yearTo
   AND ($constructorId IS NULL OR c.constructorId = $constructorId)
+  AND ($circuitId IS NULL OR EXISTS { (race)-[:AT_CIRCUIT]->(:Circuit {circuitId: $circuitId}) })
 WITH a, b, c, count(DISTINCT race) AS shared_sessions,
      sum(CASE WHEN qa.position < qb.position THEN 1 ELSE 0 END) AS a_ahead,
      sum(CASE WHEN qb.position < qa.position THEN 1 ELSE 0 END) AS b_ahead
+OPTIONAL MATCH (ci:Circuit {circuitId: $circuitId})
 RETURN a.forename + ' ' + a.surname AS driver_a, b.forename + ' ' + b.surname AS driver_b,
-       c.constructor_name AS constructor, shared_sessions, a_ahead, b_ahead
+       c.constructor_name AS constructor, ci.circuit_name AS circuit, shared_sessions, a_ahead, b_ahead
 ORDER BY shared_sessions DESC, constructor LIMIT 10""",
-    optional=["constructorId", "yearFrom", "yearTo"], hops=4,
-    scope="Qualifying data exists from 1994 on; same-team sessions only."))
+    optional=["constructorId", "yearFrom", "yearTo", "circuitId"], hops=4,
+    scope="Qualifying data exists from 1994 on; same-team sessions only; if the circuit column is set, only sessions at that circuit."))
 
 # ---------------------------------------------------------------- 4. race and circuit facts
+# race_podium: winner and top 3 of one Grand Prix
 add(Template(
     "race_podium", "race_facts",
     "Winner and podium of one Grand Prix.",
@@ -201,6 +262,7 @@ WHERE r.positionOrder <= 3
 RETURN p, q LIMIT 3""",
     hops=2, scope="Final classification order (positionOrder) of that race."))
 
+# circuit_races: how many Grands Prix a circuit hosted, and in which years
 add(Template(
     "circuit_races", "race_facts",
     "How many Grands Prix a circuit hosted, and in which years.",
@@ -214,6 +276,7 @@ RETURN c.circuit_name AS circuit, c.circuit_loc AS location, c.circuit_country A
     optional=["yearFrom", "yearTo"], hops=1,
     scope="Races recorded in the dataset (1950-2024) at that circuit; up to 40 years are listed."))
 
+# circuit_info: where a circuit is: city, country, coordinates
 add(Template(
     "circuit_info", "race_facts",
     "Where a circuit is (city, country, coordinates).",
@@ -223,6 +286,7 @@ RETURN c.circuit_name AS circuit, c.circuit_loc AS location, c.circuit_country A
        c.lat AS latitude, c.lng AS longitude LIMIT 1""",
     hops=0, scope="Circuit properties stored in the graph."))
 
+# circuit_winners: drivers with the most wins at one circuit
 add(Template(
     "circuit_winners", "race_facts",
     "Drivers with the most wins at a circuit.",
@@ -235,23 +299,30 @@ ORDER BY wins DESC, driver LIMIT 5""",
     optional=["yearFrom", "yearTo"], hops=3, scope="Wins = classified first place at that circuit."))
 
 # ---------------------------------------------------------------- 5. qualifying and grid
+# driver_qualifying: a driver's poles, Q3 appearances and average qualifying position in a season / range
 add(Template(
     "driver_qualifying", "qualifying_grid",
     "A driver's pole positions, Q3 appearances and average qualifying position over a season or range.",
     ["driverId"], f"""
 MATCH (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(q:Qualifying)-[:FOR_RACE]->(:Race)-[:IN_SEASON]->(s:Season)
 WHERE s.year >= $yearFrom AND s.year <= $yearTo
-RETURN {DNAME} AS driver, min(s.year) AS first_season, max(s.year) AS last_season,
-       count(q) AS qualifying_sessions, sum(CASE WHEN q.position = 1 THEN 1 ELSE 0 END) AS poles,
-       sum(CASE WHEN q.q3 IS NOT NULL THEN 1 ELSE 0 END) AS q3_appearances,
-       round(toFloat(sum(q.position)) / count(q), 2) AS avg_qualifying_position""",
+  AND ($constructorId IS NULL OR EXISTS {{ (q)-[:FOR_CONSTRUCTOR]->(:Constructor {{constructorId: $constructorId}}) }})
+WITH d, min(s.year) AS first_season, max(s.year) AS last_season,
+     count(q) AS qualifying_sessions, sum(CASE WHEN q.position = 1 THEN 1 ELSE 0 END) AS poles,
+     sum(CASE WHEN q.q3 IS NOT NULL THEN 1 ELSE 0 END) AS q3_appearances,
+     round(toFloat(sum(q.position)) / count(q), 2) AS avg_qualifying_position
+OPTIONAL MATCH (tm:Constructor {{constructorId: $constructorId}})
+RETURN {DNAME} AS driver, tm.constructor_name AS team, first_season, last_season, qualifying_sessions, poles,
+       q3_appearances, avg_qualifying_position LIMIT 1""",
     evidence="""
 MATCH p = (d:Driver {driverId: $driverId})<-[:BY_DRIVER]-(q:Qualifying)-[:FOR_RACE]->(ra:Race)-[:IN_SEASON]->(s:Season)
 WHERE s.year >= $yearFrom AND s.year <= $yearTo AND q.position = 1
+  AND ($constructorId IS NULL OR EXISTS { (q)-[:FOR_CONSTRUCTOR]->(:Constructor {constructorId: $constructorId}) })
 RETURN p ORDER BY ra.date LIMIT 12""",
-    optional=["yearFrom", "yearTo"], hops=3,
-    scope="Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006."))
+    optional=["yearFrom", "yearTo", "constructorId"], hops=3,
+    scope="If the team column is set, only sessions driven for that team. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006."))
 
+# season_poles: drivers with the most poles in a season / range
 add(Template(
     "season_poles", "qualifying_grid",
     "Which drivers took the most pole positions in a season or range.",
@@ -262,6 +333,7 @@ RETURN {DNAME} AS driver, count(q) AS poles
 ORDER BY poles DESC, driver LIMIT 5""",
     optional=["yearTo"], hops=3, scope="Qualifying position 1 per race; qualifying is recorded from 1994."))
 
+# race_grid_gains: drivers who gained the most places from grid to finish in one race
 add(Template(
     "race_grid_gains", "qualifying_grid",
     "Drivers who gained the most places from their grid slot to their finish in one race.",
@@ -277,47 +349,95 @@ WHERE r.grid > 0 AND r.position IS NOT NULL
 RETURN p ORDER BY r.grid - r.position DESC LIMIT 5""",
     hops=2, scope="Classified finishers that started from a grid slot (pit-lane starts, grid 0, are excluded)."))
 
+# race_qualifying: NEW: qualifying order of one race (pole first), or one driver's qualifying in it
+add(Template(
+    "race_qualifying", "qualifying_grid",
+    "Qualifying order of one Grand Prix (pole sitter first), or one driver's qualifying in that race.",
+    ["raceId"], f"""
+MATCH (ra:Race {{raceId: $raceId}})<-[:FOR_RACE]-(q:Qualifying)-[:BY_DRIVER]->(d:Driver),
+      (q)-[:FOR_CONSTRUCTOR]->(c:Constructor)
+WHERE $driverId IS NULL OR d.driverId = $driverId
+RETURN ra.year + ' ' + ra.name AS race, q.position AS qualifying_position, {DNAME} AS driver,
+       c.constructor_name AS constructor, q.q1 AS q1, q.q2 AS q2, q.q3 AS q3
+ORDER BY qualifying_position LIMIT 10""",
+    evidence="""
+MATCH p = (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(q:Qualifying)-[:BY_DRIVER]->(d:Driver)
+WHERE $driverId IS NULL OR d.driverId = $driverId
+RETURN p ORDER BY q.position LIMIT 3""",
+    optional=["driverId"], hops=2,
+    scope="Qualifying session result (from 1994); pole = qualifying position 1, which can differ from the starting grid after penalties; top 10 listed."))
+
+# circuit_poles: NEW: drivers with the most poles at one circuit, or one driver's poles there
+add(Template(
+    "circuit_poles", "qualifying_grid",
+    "Drivers with the most pole positions at one circuit (or one driver's poles there).",
+    ["circuitId"], f"""
+MATCH (ci:Circuit {{circuitId: $circuitId}})<-[:AT_CIRCUIT]-(ra:Race)<-[:FOR_RACE]-(q:Qualifying)-[:BY_DRIVER]->(d:Driver)
+WHERE q.position = 1 AND ra.year >= $yearFrom AND ra.year <= $yearTo AND ($driverId IS NULL OR d.driverId = $driverId)
+WITH ci, d, q, ra ORDER BY ra.year
+RETURN ci.circuit_name AS circuit, {DNAME} AS driver, count(q) AS poles, collect(ra.year) AS years
+ORDER BY poles DESC, driver LIMIT 5""",
+    evidence="""
+MATCH p = (ci:Circuit {circuitId: $circuitId})<-[:AT_CIRCUIT]-(ra:Race)<-[:FOR_RACE]-(q:Qualifying)-[:BY_DRIVER]->(d:Driver)
+WHERE q.position = 1 AND ra.year >= $yearFrom AND ra.year <= $yearTo AND ($driverId IS NULL OR d.driverId = $driverId)
+RETURN p ORDER BY ra.date DESC LIMIT 8""",
+    optional=["driverId", "yearFrom", "yearTo"], hops=3,
+    scope="Qualifying position 1 at that circuit; qualifying is recorded from 1994, so earlier poles are not counted."))
+
 # ---------------------------------------------------------------- 6. pit stops and strategy
+# race_fastest_stops: fastest pit stops of one race (optionally only one driver's stops)
 add(Template(
     "race_fastest_stops", "pit_stops",
     "The fastest pit stops of one race.",
     ["raceId"], """
 MATCH (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(p:PitStop)-[:BY_DRIVER]->(d:Driver)
+WHERE $driverId IS NULL OR d.driverId = $driverId
 RETURN ra.year + ' ' + ra.name AS race, d.forename + ' ' + d.surname AS driver, p.stop AS stop, p.lap AS lap,
        p.duration AS duration_s, p.milliseconds AS milliseconds
 ORDER BY milliseconds ASC LIMIT 5""",
     evidence="""
 MATCH p = (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(ps:PitStop)-[:BY_DRIVER]->(d:Driver)
+WHERE $driverId IS NULL OR d.driverId = $driverId
 RETURN p ORDER BY ps.milliseconds LIMIT 5""",
-    hops=2, scope="Pit-lane time as recorded (pit-stop data exists from 2011); no constructor link for pit stops in the graph."))
+    optional=["driverId"], hops=2,
+    scope="Pit-lane time as recorded (pit-stop data exists from 2011); no constructor link for pit stops in the graph; with a driver: only his stops."))
 
+# race_stop_counts: number of stops per driver in one race + race average (optionally one driver)
 add(Template(
     "race_stop_counts", "pit_stops",
     "Number of stops per driver in one race and the race average.",
     ["raceId"], """
 MATCH (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(p:PitStop)-[:BY_DRIVER]->(d:Driver)
 WITH ra, d, count(p) AS stops
-WITH ra, collect({driver: d.forename + ' ' + d.surname, stops: stops}) AS per_driver, avg(stops) AS mean_stops
+WITH ra, collect({driverId: d.driverId, driver: d.forename + ' ' + d.surname, stops: stops}) AS per_driver, avg(stops) AS mean_stops
 UNWIND per_driver AS row
+WITH ra, row, mean_stops WHERE $driverId IS NULL OR row.driverId = $driverId
 RETURN ra.year + ' ' + ra.name AS race, row.driver AS driver, row.stops AS stops, round(mean_stops, 2) AS race_avg_stops
 ORDER BY stops DESC, driver LIMIT 25""",
-    hops=2, scope="Only drivers with at least one recorded stop are counted (pit-stop data from 2011)."))
+    optional=["driverId"], hops=2,
+    scope="Only drivers with at least one recorded stop are counted (pit-stop data from 2011); the race average always covers every driver."))
 
+# driver_pit_summary: a driver's pit stops over a season / range: count, per race, fastest, average
 add(Template(
     "driver_pit_summary", "pit_stops",
     "A driver's pit stops over a season or range: total, per race, fastest and median-free average time.",
     ["driverId"], f"""
 MATCH (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(p:PitStop)-[:FOR_RACE]->(ra:Race)-[:IN_SEASON]->(s:Season)
 WHERE s.year >= $yearFrom AND s.year <= $yearTo
-RETURN {DNAME} AS driver, min(s.year) AS first_season, max(s.year) AS last_season,
-       count(DISTINCT ra) AS races_with_stops, count(p) AS stops,
-       round(toFloat(count(p)) / count(DISTINCT ra), 2) AS stops_per_race,
-       min(p.milliseconds) AS fastest_stop_ms,
-       round(avg(CASE WHEN p.milliseconds <= 60000 THEN p.milliseconds END)) AS avg_stop_ms_under_60s""",
-    optional=["yearFrom", "yearTo"], hops=3,
-    scope="Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs)."))
+  AND ($circuitId IS NULL OR EXISTS {{ (ra)-[:AT_CIRCUIT]->(:Circuit {{circuitId: $circuitId}}) }})
+WITH d, min(s.year) AS first_season, max(s.year) AS last_season,
+     count(DISTINCT ra) AS races_with_stops, count(p) AS stops,
+     round(toFloat(count(p)) / count(DISTINCT ra), 2) AS stops_per_race,
+     min(p.milliseconds) AS fastest_stop_ms,
+     round(avg(CASE WHEN p.milliseconds <= 60000 THEN p.milliseconds END)) AS avg_stop_ms_under_60s
+OPTIONAL MATCH (ci:Circuit {{circuitId: $circuitId}})
+RETURN {DNAME} AS driver, ci.circuit_name AS circuit, first_season, last_season, races_with_stops, stops, stops_per_race,
+       fastest_stop_ms, avg_stop_ms_under_60s LIMIT 1""",
+    optional=["yearFrom", "yearTo", "circuitId"], hops=3,
+    scope="Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs); if the circuit column is set, only races at that circuit."))
 
 # ---------------------------------------------------------------- 7. season and history
+# season_points_table: top 5 drivers by points in a season (summed race points, not official standings)
 add(Template(
     "season_points_table", "season_history",
     "Drivers with the most points in a season (from race results).",
@@ -329,6 +449,7 @@ ORDER BY points DESC, wins DESC, driver LIMIT 5""",
     hops=3, new_vs_m2=False,
     scope="Sum of Grand Prix points in the graph; sprint points (2021+) are not included, so totals can differ from the official standings."))
 
+# season_constructor_table: top 5 teams by points in a season (summed race points)
 add(Template(
     "season_constructor_table", "season_history",
     "Constructors with the most points in a season (from race results).",
@@ -339,6 +460,7 @@ RETURN c.constructor_name AS constructor, points, wins
 ORDER BY points DESC, wins DESC, constructor LIMIT 5""",
     hops=3, scope="Sum of the team's Grand Prix points in the graph; no sprints, no penalties."))
 
+# season_overview: how many races, drivers and teams a season had
 add(Template(
     "season_overview", "season_history",
     "How many races, drivers and constructors took part in a season.",
@@ -348,6 +470,7 @@ MATCH (s:Season {year: $yearFrom})<-[:IN_SEASON]-(ra:Race)<-[:FOR_RACE]-(r:Resul
 RETURN s.year AS season, count(DISTINCT ra) AS races, count(DISTINCT d) AS drivers, count(DISTINCT c) AS constructors""",
     hops=3, scope="Every driver with a result row in that season (including non-starters recorded in results)."))
 
+# team_changes: drivers whose main team differed between two seasons
 add(Template(
     "team_changes", "season_history",
     "Drivers whose main team differed between two seasons.",
@@ -367,6 +490,34 @@ RETURN count(driver) AS drivers_changed, collect(driver + ' (' + team_from + ' -
     scope="Main team = the constructor with most entries that season; only drivers who raced in both seasons."))
 
 # ---------------------------------------------------------------- 8. driver profile (our extra intent)
+# season_race_winners: NEW: every race of one season with its winner (optionally only one driver's / one team's wins)
+add(Template(
+    "season_race_winners", "season_history",
+    "Every Grand Prix of one season with its date, circuit, winner and winning team; optionally only one driver's or one team's wins.",
+    ["yearFrom"], """
+MATCH (s:Season {year: $yearFrom})<-[:IN_SEASON]-(ra:Race)<-[:FOR_RACE]-(r:Result)-[:BY_DRIVER]->(d:Driver),
+      (r)-[:FOR_CONSTRUCTOR]->(c:Constructor), (ra)-[:AT_CIRCUIT]->(ci:Circuit)
+WHERE r.positionOrder = 1 AND ($driverId IS NULL OR d.driverId = $driverId)
+  AND ($constructorId IS NULL OR c.constructorId = $constructorId)
+WITH ra, ci, d, c ORDER BY ra.round
+WITH collect({round: ra.round, race: ra.name, date: toString(ra.date), circuit: ci.circuit_name,
+              winner: d.forename + ' ' + d.surname, constructor: c.constructor_name}) AS wins
+WITH wins, reduce(acc = [], w IN wins | CASE WHEN w.winner IN acc THEN acc ELSE acc + w.winner END) AS winners
+UNWIND wins AS w
+RETURN w.round AS round, w.race AS race, w.date AS date, w.circuit AS circuit, w.winner AS winner,
+       w.constructor AS constructor, size(wins) AS races_listed, size(winners) AS different_winners
+ORDER BY round LIMIT 25""",
+    evidence="""
+MATCH p = (s:Season {year: $yearFrom})<-[:IN_SEASON]-(ra:Race)<-[:FOR_RACE]-(r:Result)-[:BY_DRIVER]->(d:Driver),
+      q = (r)-[:FOR_CONSTRUCTOR]->(c:Constructor)
+WHERE r.positionOrder = 1 AND ($driverId IS NULL OR d.driverId = $driverId)
+  AND ($constructorId IS NULL OR c.constructorId = $constructorId)
+RETURN p, q ORDER BY ra.round LIMIT 10""",
+    optional=["driverId", "constructorId"], hops=3,
+    scope="Winner = first in the final classification of each Grand Prix of that season (no sprints); at most 25 races listed; "
+          "races_listed and different_winners count the listed races and their distinct winners."))
+
+# driver_profile: who a driver is: nationality, birth date, code, number, teams and seasons
 add(Template(
     "driver_profile", "driver_profile",
     "Who a driver is: nationality, date of birth, code, and the teams and seasons in the graph.",
@@ -384,6 +535,7 @@ MATCH p = (d)<-[:BY_DRIVER]-(r:Result {resultId: rid})-[:FOR_CONSTRUCTOR]->(c)
 RETURN p LIMIT 10""",
     hops=2, scope="Driver properties and the constructors of his result rows."))
 
+# driver_retirements: how a driver's races ended: classified finishes vs top retirement reasons
 add(Template(
     "driver_retirements", "driver_profile",
     "How a driver's races ended: classified finishes vs. the most common retirement reasons.",
@@ -391,11 +543,15 @@ add(Template(
 MATCH (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(r:Result)-[:HAS_STATUS]->(st:Status),
       (r)-[:FOR_RACE]->(ra:Race)
 WHERE ra.year >= $yearFrom AND ra.year <= $yearTo
+  AND ($circuitId IS NULL OR EXISTS {{ (ra)-[:AT_CIRCUIT]->(:Circuit {{circuitId: $circuitId}}) }})
 WITH d, CASE WHEN {CLASSIFIED} THEN 'Classified finish' ELSE st.status END AS outcome, count(r) AS entries
-RETURN {DNAME} AS driver, outcome, entries ORDER BY entries DESC, outcome LIMIT 8""",
-    optional=["yearFrom", "yearTo"], hops=2, scope="'Classified finish' = Finished or +N Laps; top 8 outcomes."))
+OPTIONAL MATCH (ci:Circuit {{circuitId: $circuitId}})
+RETURN {DNAME} AS driver, ci.circuit_name AS circuit, outcome, entries ORDER BY entries DESC, outcome LIMIT 8""",
+    optional=["yearFrom", "yearTo", "circuitId"], hops=2,
+    scope="'Classified finish' = Finished or +N Laps; top 8 outcomes; if the circuit column is set, only races at that circuit."))
 
 # ---------------------------------------------------------------- prediction context (pre-race facts only)
+# ctx_driver_at_circuit_before: prediction context: driver's record at the circuit, only races before the scored race
 add(Template(
     "ctx_driver_at_circuit_before", "podium_prediction",
     "Driver's record at the circuit in races strictly before the scored race date.",
@@ -409,6 +565,7 @@ RETURN {DNAME} AS driver, c.circuit_name AS circuit, count(DISTINCT ra) AS start
        max(ra.year) AS last_visit""",
     hops=3, scope="Only races before the scored race's date."))
 
+# ctx_constructor_reliability_before: prediction context: team reliability in the seasons before the scored race
 add(Template(
     "ctx_constructor_reliability_before", "podium_prediction",
     "Constructor reliability over the 3 seasons before the scored race, up to the day before it.",
@@ -421,6 +578,7 @@ RETURN c.constructor_name AS constructor, entries AS entries_before, classified 
        round(toFloat(classified) / entries, 4) AS reliability_before""",
     hops=2, scope="Races from yearFrom up to (not including) the scored race."))
 
+# ctx_driver_season_before: prediction context: driver's points, wins, podiums so far that season, before the race
 add(Template(
     "ctx_driver_season_before", "podium_prediction",
     "Driver's points, wins and podiums so far in the season, before the scored race.",
@@ -435,11 +593,11 @@ RETURN {DNAME} AS driver, s.year AS season, count(r) AS races_before, sum(r.poin
 
 # Which template answers a question of an intent, by the slots it has (first match wins; see router).
 INTENTS = {
-    "driver_performance": "Driver results: points, wins, podiums, average finish (season, range, career, at a circuit).",
-    "constructor_performance": "Team results: points, wins, podiums, reliability and retirement reasons over a period.",
+    "driver_performance": "Driver results: points, wins, podiums, average finish (season, range, career, at a circuit, in one race).",
+    "constructor_performance": "Team results: points, wins, podiums, reliability and retirement reasons over a period or at a circuit.",
     "head_to_head": "Two drivers compared in shared races or qualifying as team-mates.",
     "race_facts": "Race winner/podium, races held at a circuit, circuit location, most wins at a circuit.",
-    "qualifying_grid": "Poles, Q3 appearances, average qualifying, places gained from the grid.",
+    "qualifying_grid": "Poles, Q3 appearances, average qualifying, qualifying order of one race, poles at a circuit, places gained.",
     "pit_stops": "Fastest pit stops in a race, stops per driver, a driver's pit-stop summary.",
     "season_history": "Season points leaders (drivers / constructors), season size, team changes between seasons.",
     "driver_profile": "Who a driver is (nationality, birth date, teams) and how his races ended.",
@@ -454,6 +612,8 @@ def defaults(params):
     p.setdefault("yearFrom", YEAR_MIN)
     p.setdefault("yearTo", p["yearFrom"] if "yearFrom" in params and "yearTo" not in params else YEAR_MAX)
     p.setdefault("constructorId", None)
+    p.setdefault("driverId", None)
+    p.setdefault("circuitId", None)        # optional circuit filter (reliability, retirements, head-to-head, pit summary)          # optional driver filter (race_qualifying, circuit_poles, race pit stops)
     return p
 
 
@@ -472,12 +632,14 @@ RETURN p ORDER BY r.points DESC, ra.date LIMIT 10""",
 MATCH p = (c:Constructor {constructorId: $constructorId})<-[:FOR_CONSTRUCTOR]-(r:Result)-[:FOR_RACE]->(ra:Race),
       q = (r)-[:HAS_STATUS]->(st:Status)
 WHERE ra.year >= $yearFrom AND ra.year <= $yearTo
+  AND ($circuitId IS NULL OR EXISTS { (ra)-[:AT_CIRCUIT]->(:Circuit {circuitId: $circuitId}) })
 RETURN p, q ORDER BY ra.date DESC LIMIT 8""",
     "h2h_qualifying": """
 MATCH p1 = (a:Driver {driverId: $driverId})<-[:BY_DRIVER]-(qa:Qualifying)-[:FOR_RACE]->(race:Race),
       p2 = (race)<-[:FOR_RACE]-(qb:Qualifying)-[:BY_DRIVER]->(b:Driver {driverId: $driverId2}),
       p3 = (qa)-[:FOR_CONSTRUCTOR]->(c:Constructor)<-[:FOR_CONSTRUCTOR]-(qb)
 WHERE race.year >= $yearFrom AND race.year <= $yearTo AND ($constructorId IS NULL OR c.constructorId = $constructorId)
+  AND ($circuitId IS NULL OR EXISTS { (race)-[:AT_CIRCUIT]->(:Circuit {circuitId: $circuitId}) })
 RETURN p1, p2, p3 ORDER BY race.date DESC LIMIT 4""",
     "circuit_races": f"""
 MATCH p = (c:Circuit {{circuitId: $circuitId}})<-[:AT_CIRCUIT]-(ra:Race)-[:IN_SEASON]->(s:Season)
@@ -496,10 +658,12 @@ WHERE {YR} AND q.position = 1
 RETURN p ORDER BY ra.date LIMIT 10""",
     "race_stop_counts": """
 MATCH p = (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(ps:PitStop)-[:BY_DRIVER]->(d:Driver)
+WHERE $driverId IS NULL OR d.driverId = $driverId
 RETURN p ORDER BY ps.stop, ps.lap LIMIT 10""",
     "driver_pit_summary": f"""
 MATCH p = (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(ps:PitStop)-[:FOR_RACE]->(ra:Race)-[:IN_SEASON]->(s:Season)
 WHERE {YR}
+  AND ($circuitId IS NULL OR EXISTS {{ (ra)-[:AT_CIRCUIT]->(:Circuit {{circuitId: $circuitId}}) }})
 RETURN p ORDER BY ra.date, ps.stop LIMIT 10""",
     "season_points_table": """
 MATCH p = (s:Season {year: $yearFrom})<-[:IN_SEASON]-(ra:Race)<-[:FOR_RACE]-(r:Result)-[:BY_DRIVER]->(d:Driver)
@@ -524,6 +688,7 @@ RETURN p, q1, q2 LIMIT 4""",
 MATCH p = (d:Driver {driverId: $driverId})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(ra:Race),
       q = (r)-[:HAS_STATUS]->(st:Status)
 WHERE ra.year >= $yearFrom AND ra.year <= $yearTo AND NOT (st.status = 'Finished' OR st.status STARTS WITH '+')
+  AND ($circuitId IS NULL OR EXISTS { (ra)-[:AT_CIRCUIT]->(:Circuit {circuitId: $circuitId}) })
 RETURN p, q ORDER BY ra.date DESC LIMIT 8""",
     "ctx_driver_at_circuit_before": """
 MATCH p = (d:Driver {driverId: $driverId})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(ra:Race)-[:AT_CIRCUIT]->(c:Circuit {circuitId: $circuitId})

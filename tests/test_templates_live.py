@@ -16,32 +16,45 @@ SILVERSTONE, MONZA, MONACO, SPA, BAKU = 9, 14, 6, 13, 73
 MCLAREN, WILLIAMS, REDBULL, MERCEDES, FERRARI = 1, 3, 9, 131, 6
 
 CASES = {
-    "driver_summary": [{"driverId": LEC, "yearFrom": 2022}, {"driverId": HAM}, {"driverId": NOR, "yearFrom": 2015}],
+    "driver_summary": [{"driverId": LEC, "yearFrom": 2022}, {"driverId": HAM}, {"driverId": NOR, "yearFrom": 2015},
+                       {"driverId": HAM, "constructorId": MERCEDES}, {"driverId": HAM, "constructorId": FERRARI}],   # FERRARI: none before 2025
     "driver_by_season": [{"driverId": NOR}, {"driverId": ALO, "yearFrom": 2005, "yearTo": 2007}],
     "driver_at_circuit": [{"driverId": HAM, "circuitId": SILVERSTONE, "yearTo": 2019}, {"driverId": SCH, "circuitId": MONACO},
                           {"driverId": NOR, "circuitId": 32}],
     "constructor_summary": [{"constructorId": REDBULL, "yearFrom": 2023}, {"constructorId": FERRARI, "yearFrom": 2000, "yearTo": 2004}],
-    "constructor_reliability": [{"constructorId": WILLIAMS, "yearFrom": 2014, "yearTo": 2021}, {"constructorId": MCLAREN, "yearFrom": 2015}],
-    "constructor_retirements": [{"constructorId": WILLIAMS, "yearFrom": 2014, "yearTo": 2021}],
+    "constructor_reliability": [{"constructorId": WILLIAMS, "yearFrom": 2014, "yearTo": 2021}, {"constructorId": MCLAREN, "yearFrom": 2015},
+                                {"constructorId": FERRARI, "circuitId": MONZA}],
+    "constructor_retirements": [{"constructorId": WILLIAMS, "yearFrom": 2014, "yearTo": 2021}, {"constructorId": WILLIAMS, "circuitId": MONACO}],
     "h2h_race": [{"driverId": NOR, "driverId2": RIC, "constructorId": MCLAREN}, {"driverId": HAM, "driverId2": BOT},
-                 {"driverId": LEC, "driverId2": SAI, "yearFrom": 2022, "yearTo": 2022}, {"driverId": VER, "driverId2": LEC}],
-    "h2h_qualifying": [{"driverId": HAM, "driverId2": BOT}, {"driverId": LEC, "driverId2": SAI}],
+                 {"driverId": LEC, "driverId2": SAI, "yearFrom": 2022, "yearTo": 2022}, {"driverId": VER, "driverId2": LEC},
+                 {"driverId": NOR, "driverId2": 857, "circuitId": MONZA}],                                   # 857 = Piastri
+    "h2h_qualifying": [{"driverId": HAM, "driverId2": BOT}, {"driverId": LEC, "driverId2": SAI},
+                       {"driverId": HAM, "driverId2": BOT, "circuitId": SILVERSTONE}],
     "race_podium": [{"raceId": 1018}, {"raceId": 1110}, {"raceId": 999999}],
     "circuit_races": [{"circuitId": MONZA}, {"circuitId": BAKU}, {"circuitId": MONACO, "yearFrom": 2000, "yearTo": 2009}],
     "circuit_info": [{"circuitId": MONZA}, {"circuitId": BAKU}],
     "circuit_winners": [{"circuitId": MONACO}, {"circuitId": SILVERSTONE, "yearFrom": 2010}],
-    "driver_qualifying": [{"driverId": VER, "yearFrom": 2023}, {"driverId": HAM}, {"driverId": SCH, "yearFrom": 1990, "yearTo": 1993}],
+    "driver_qualifying": [{"driverId": VER, "yearFrom": 2023}, {"driverId": HAM}, {"driverId": SCH, "yearFrom": 1990, "yearTo": 1993},
+                          {"driverId": HAM, "constructorId": MERCEDES}, {"driverId": HAM, "constructorId": MCLAREN}],
     "season_poles": [{"yearFrom": 2023}, {"yearFrom": 2010, "yearTo": 2013}],
     "race_grid_gains": [{"raceId": 1065}, {"raceId": 1110}],
-    "race_fastest_stops": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 800}],
-    "race_stop_counts": [{"raceId": 1116}, {"raceId": 1110}],
-    "driver_pit_summary": [{"driverId": HAM, "yearFrom": 2023}, {"driverId": NOR}],
+    "race_fastest_stops": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 800},
+                           {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "driverId": HAM}],   # HAM: out on lap 1, no stops
+    "race_stop_counts": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 1115, "driverId": VER}],
+    "driver_race_result": [{"driverId": NOR, "raceId": 1019}, {"driverId": VER, "raceId": 1073}, {"driverId": NOR, "raceId": 900}],
+    "constructor_at_circuit": [{"constructorId": FERRARI, "circuitId": MONZA},
+                               {"constructorId": MCLAREN, "circuitId": MONACO, "yearFrom": 2000, "yearTo": 2010}],
+    "race_qualifying": [{"raceId": 1056}, {"raceId": 1080, "driverId": LEC}, {"raceId": 1080, "driverId": 1}],
+    "circuit_poles": [{"circuitId": MONACO}, {"circuitId": SILVERSTONE, "driverId": HAM}, {"circuitId": MONZA, "yearFrom": 2010}],
+    "driver_pit_summary": [{"driverId": HAM, "yearFrom": 2023}, {"driverId": NOR}, {"driverId": HAM, "circuitId": SILVERSTONE}],
     "season_points_table": [{"yearFrom": 2021}, {"yearFrom": 1988}],
     "season_constructor_table": [{"yearFrom": 2021}, {"yearFrom": 2014}],
     "season_overview": [{"yearFrom": 2021}, {"yearFrom": 1955}],
     "team_changes": [{"yearFrom": 2020, "yearTo": 2021}, {"yearFrom": 2022, "yearTo": 2023}],
+    "season_race_winners": [{"yearFrom": 2021}, {"yearFrom": 2019, "constructorId": FERRARI}, {"yearFrom": 2020, "driverId": HAM},
+                            {"yearFrom": 1988}, {"yearFrom": 2019, "driverId": NOR}],
     "driver_profile": [{"driverId": LEC}, {"driverId": ALO}],
-    "driver_retirements": [{"driverId": LEC}, {"driverId": HAM, "yearFrom": 2007, "yearTo": 2012}],
+    "driver_retirements": [{"driverId": LEC}, {"driverId": HAM, "yearFrom": 2007, "yearTo": 2012}, {"driverId": LEC, "circuitId": MONACO}],
     "ctx_driver_at_circuit_before": [{"driverId": VER, "circuitId": SPA, "beforeDate": "2023-07-30"}],
     "ctx_constructor_reliability_before": [{"constructorId": REDBULL, "beforeDate": "2023-07-30", "yearFrom": 2020}],
     "ctx_driver_season_before": [{"driverId": VER, "beforeDate": "2023-07-30", "yearFrom": 2023}],
@@ -119,6 +132,15 @@ def test_template_matches_pandas(kg, tables, name):
                         assert k in r, (name, k)
 
 
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_evidence_queries_run(kg, name):
+    """The subgraph query of the retrieval trace runs for every case (a syntax error there would crash the app)."""
+    if not T[name].evidence:
+        pytest.skip("no evidence query")
+    for params in CASES[name]:
+        kg.run_graph(T[name].evidence, defaults(params))
+
+
 def test_empty_results_return_no_rows(kg):
     """Empty-result handling depends on templates returning zero rows (not a row of zeros/nulls)."""
     rows, _, _ = kg.run(T["race_podium"].cypher, defaults({"raceId": 999999}))
@@ -126,6 +148,8 @@ def test_empty_results_return_no_rows(kg):
     rows, _, _ = kg.run(T["driver_summary"].cypher, defaults({"driverId": NOR, "yearFrom": 2010, "yearTo": 2012}))
     assert rows == []
     rows, _, _ = kg.run(T["race_fastest_stops"].cypher, defaults({"raceId": 800}))   # 2000s race: no pit-stop data
+    assert rows == []
+    rows, _, _ = kg.run(T["driver_race_result"].cypher, defaults({"driverId": NOR, "raceId": 900}))  # before his debut
     assert rows == []
 
 

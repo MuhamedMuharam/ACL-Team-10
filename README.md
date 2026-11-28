@@ -20,13 +20,16 @@ prediction question ──► prediction view: pre-race features (prediction/) �
 1. Start Neo4j with the Milestone 2 graph (51,113 nodes, 163,510 relationships). Locally we use Docker:
    `docker start acl-neo4j`. Connection details are read from `milestone2/config.txt` (`URI`, `USERNAME`, `PASSWORD`),
    or from the environment variables `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`.
-2. Install: `python -m venv .venv && .venv/bin/pip install -r requirements-m3.txt`. scikit-learn must be 1.9.1, the
+2. Data: put the Kaggle F1 CSVs (the same 14 files as Milestone 1) in a folder `data/` in the repo root. The entity
+   extractor and the pre-race feature builder read them at start-up; the folder is git-ignored.
+3. Install: `python -m venv .venv && .venv/bin/pip install -r requirements-m3.txt`. scikit-learn must be 1.9.1, the
    version that saved `models/podium_lr.joblib`.
-3. LLM key (free Groq account): set `GROQ_API_KEY` in the environment, or create `llm_config.txt` in the repo root
+4. LLM key (free Groq account): set `GROQ_API_KEY` in the environment, or create `llm_config.txt` in the repo root
    with the line `GROQ_API_KEY=...`. The file is in `.gitignore` and is never committed. Without a key the app still
    works and shows the direct reading of the rows.
-4. Run: `.venv/bin/streamlit run app/streamlit_app.py` and open http://localhost:8501.
-5. Tests: `.venv/bin/python -m pytest -q` (the graph tests need Neo4j running).
+5. Run: `.venv/bin/streamlit run app/streamlit_app.py` and open http://localhost:8501.
+6. Tests: `.venv/bin/python -m pytest -q` (the graph tests need Neo4j running; `tests/test_followups_offline.py`
+   does not).
 
 The model file is already in `models/`. To rebuild it from the M1 data and check it against the M1 numbers:
 `.venv/bin/python scripts/export_model.py`. The app never retrains anything.
@@ -36,7 +39,7 @@ The model file is already in `models/`. To rebuild it from the M1 data and check
 | folder | what it does |
 |---|---|
 | `preprocessing/` | entity extraction (`entities.py`), rule-based and embedding intent classifiers (`intent_rules.py`, `intent_embed.py`, `intent.py`), session cache (`session.py`) |
-| `retrieval/` | Neo4j connection (`kg.py`), the 27 parameterised Cypher templates and their evidence queries (`templates.py`), router (`router.py`), a pandas version of every template for cross-checking (`pandas_reference.py`) |
+| `retrieval/` | Neo4j connection (`kg.py`), the 32 parameterised Cypher templates and their evidence queries (`templates.py`), router (`router.py`), a pandas version of every template for cross-checking (`pandas_reference.py`) |
 | `llm/` | prompts (`prompts.py`), Groq calls (`providers.py`), the no-LLM direct reading (`fallback.py`) |
 | `prediction/` | M1 cleaning and features (`m1_features.py`), the pre-race feature builder (`prerace_features.py`), model + SHAP/LIME + explanation (`explainer.py`) |
 | `app/` | the pipeline that ties a turn together (`pipeline.py`) and the Streamlit app (`streamlit_app.py`) |
@@ -52,23 +55,24 @@ relationship or property.
 
 ## Intents and templates
 
-10 intents (9 answerable + out of scope), 27 templates. Every template is a fixed Cypher string with `$parameters`
+10 intents (9 answerable + out of scope), 32 templates. Every template is a fixed Cypher string with `$parameters`
 (entity ids and years from the extractor, never user text), returns named columns and ends with an aggregation or a
-`LIMIT`. 25 templates use 2+ hops, 4 take more than one entity (driver + circuit, two drivers), and 22 are new
+`LIMIT`. 30 templates use 2+ hops, 6 require more than one entity (driver + circuit, driver + race, team + circuit, two
+drivers, two seasons), several more take an optional circuit, team or driver filter, and 27 are new
 compared with the five M2 queries.
 Every template was run on the live graph and matched against the same computation in pandas on the raw CSVs
 (`tests/test_templates_live.py`).
 
 | intent | example question | templates |
 |---|---|---|
-| driver_performance | How many podiums did Leclerc get in 2022? | driver_summary, driver_by_season, driver_at_circuit, driver_retirements |
-| constructor_performance | How reliable was Williams between 2014 and 2021? | constructor_summary, constructor_reliability, constructor_retirements |
+| driver_performance | How many podiums did Leclerc get in 2022? | driver_summary, driver_by_season, driver_at_circuit, driver_race_result |
+| constructor_performance | How reliable was Williams between 2014 and 2021? | constructor_summary, constructor_reliability, constructor_retirements, constructor_at_circuit |
 | head_to_head | Norris or Ricciardo at McLaren? | h2h_race, h2h_qualifying |
 | race_facts | Who won the 2019 German Grand Prix? | race_podium, circuit_races, circuit_info, circuit_winners |
-| qualifying_grid | Who took the most poles in 2012? | driver_qualifying, season_poles, race_grid_gains |
+| qualifying_grid | Who took the most poles in 2012? | driver_qualifying, season_poles, race_grid_gains, race_qualifying, circuit_poles |
 | pit_stops | Fastest stop at the 2023 Qatar GP? | race_fastest_stops, race_stop_counts, driver_pit_summary |
-| season_history | Who led the points in 2021? | season_points_table, season_constructor_table, season_overview, team_changes |
-| driver_profile | Who is Charles Leclerc? | driver_profile |
+| season_history | Who led the points in 2021? | season_points_table, season_constructor_table, season_overview, team_changes, season_race_winners |
+| driver_profile | Who is Charles Leclerc? | driver_profile, driver_retirements |
 | podium_prediction | Will Verstappen get a podium at Spa 2023 from P6? | prediction view (+ 3 `ctx_*` pre-race templates) |
 | out_of_scope | What is the weather at Silverstone? | none: plain refusal |
 
@@ -143,7 +147,7 @@ before the race date. The actual finish is shown next to the prediction for comp
 | what | script | result file |
 |---|---|---|
 | intent classifiers, 60 labelled + 50 held-out questions | `eval/intent_eval.py` | `intent_intent_*_final.txt` |
-| QA: 42 items (25 standard, 5 follow-up, 4 ambiguous, 4 out-of-scope, 4 empty) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt` |
+| QA: 63 items (40 standard, 9 follow-up, 5 ambiguous, 4 out-of-scope, 5 empty; runs 1-4 used the first 42, the last 21 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt` |
 | before/after on the weakest metric | `eval/qa_eval.py` (run1 vs run2) | `before_after_refusal.txt` |
 | prediction explanations: 6 test-season cases x 4 models | `eval/prediction_eval.py` | `prediction_eval_summary.txt` |
 | error analysis by stage | `eval/error_analysis.py` | `error_analysis_run2.txt` |
@@ -152,7 +156,7 @@ before the race date. The actual finish is shown next to the prediction for comp
 Gold facts are never typed by hand: each QA item names the correct template and parameters, and the gold values are
 read from that template's output when the evaluation runs.
 
-**Pipeline.** All 42 QA items are routed to the right template with the right parameters, all 4 out-of-scope
+**Pipeline.** All 42 QA items of runs 1-4 are routed to the right template with the right parameters, all 4 out-of-scope
 questions are refused, and all 4 empty-result questions get "no data". This is optimistic (we wrote both the system and
 the items); on the 50 held-out questions the pipeline handles 46 correctly, and the 4 failures are intent errors.
 

@@ -19,10 +19,10 @@ Alonso versus Hamilton at McLaren in 2007,head_to_head
 Max Verstappen compared with Sergio Perez when both drove for Red Bull,head_to_head
 Who took the chequered flag first at the 2021 Abu Dhabi Grand Prix?,race_facts
 Which three drivers stood on the podium of the 2008 Brazilian Grand Prix?,race_facts
-In what country is the Hungaroring?,race_facts
+The Hungaroring sits in which nation?,race_facts
 How many Grands Prix have taken place at Suzuka?,race_facts
 Who holds the record for victories at Silverstone?,race_facts
-Name the winner of the 2010 Bahrain GP,race_facts
+Whose victory was the 2010 Bahrain GP?,race_facts
 How many times did Ayrton Senna start from P1 in qualifying in 1988?,qualifying_grid
 Who climbed the most spots during the 2022 Hungarian Grand Prix?,qualifying_grid
 Did Charles Leclerc make it into the final qualifying session often in 2019?,qualifying_grid
@@ -32,7 +32,7 @@ What was Lewis Hamilton's average qualifying spot in 2020?,qualifying_grid
 Quickest stationary time in the pits at the 2019 Brazilian Grand Prix?,pit_stops
 How many times did each driver come in at the 2022 Monaco Grand Prix?,pit_stops
 Average number of visits to the pits per driver at the 2021 British Grand Prix,pit_stops
-How long were Valtteri Bottas's pit stops on average in 2019?,pit_stops
+Valtteri Bottas in 2019: typical duration of his pit stops?,pit_stops
 Who had the slickest service in the pit lane at the 2018 Italian Grand Prix?,pit_stops
 How many times did Esteban Ocon pit across 2021?,pit_stops
 Who topped the points in 2009?,season_history
@@ -42,17 +42,17 @@ Who moved to a different team between 2018 and 2019?,season_history
 Give me the 2016 drivers' standings top five,season_history
 How many rounds were in the 2023 calendar?,season_history
 Where does Valtteri Bottas come from?,driver_profile
-When was Ayrton Senna born?,driver_profile
+What is Ayrton Senna's date of birth?,driver_profile
 Which outfits has Nico Hulkenberg driven for?,driver_profile
-Tell me about Mick Schumacher,driver_profile
+Give me a short bio of Mick Schumacher,driver_profile
 What were the usual reasons Pierre Gasly failed to finish?,driver_profile
 What is Lando Norris's race number?,driver_profile
 How likely is Leclerc to finish top three at the 2024 Monaco Grand Prix?,podium_prediction
 Will George Russell get a trophy at the 2023 Las Vegas Grand Prix?,podium_prediction
-Estimate Lando Norris's podium probability for the 2024 Dutch Grand Prix,podium_prediction
+What top-three percentage would you give Lando Norris for the 2024 Dutch Grand Prix?,podium_prediction
 What does the model think of Sainz's chances at the 2024 Australian Grand Prix?,podium_prediction
 Could Oscar Piastri finish in the top 3 at the 2024 Azerbaijan Grand Prix? Give me a prediction,podium_prediction
-Run the podium model for Hamilton at the 2024 British Grand Prix,podium_prediction
+Score Hamilton's top-three chances at the 2024 British Grand Prix with your model,podium_prediction
 What will the weather be like in Spa this weekend?,out_of_scope
 How much does Max Verstappen earn per year?,out_of_scope
 Which tyre compound did Hamilton start on at Monza 2021?,out_of_scope

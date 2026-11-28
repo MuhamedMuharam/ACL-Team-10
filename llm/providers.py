@@ -21,7 +21,7 @@ API_ERROR = "API connection error"
 def _config():
     cfg = {}
     if os.path.exists(CONFIG):
-        for line in open(CONFIG):
+        for line in open(CONFIG, encoding="utf-8"):
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.strip().split("=", 1)
                 cfg[k.strip()] = v.strip()

@@ -19,10 +19,10 @@ List the top three of the 2020 Turkish Grand Prix,race_facts
 Which city hosts the Circuit of the Americas?,race_facts
 How often has Interlagos been on the calendar?,race_facts
 Who has the most wins at Monza?,race_facts
-How many pole positions did Mika Hakkinen take in 1998?,qualifying_grid
+"In 1998, how often did Mika Hakkinen line up first on the grid after qualifying?",qualifying_grid
 Who started on pole most often in 2004?,qualifying_grid
-How many times did Yuki Tsunoda make Q3 in 2023?,qualifying_grid
-Who made up the most positions at the 2023 Las Vegas Grand Prix?,qualifying_grid
+"In 2023, how often did Yuki Tsunoda get through to the final qualifying shootout?",qualifying_grid
+"At the 2023 Las Vegas Grand Prix, who had the biggest climb through the field?",qualifying_grid
 Where did George Russell typically qualify in 2022?,qualifying_grid
 What was the slowest and fastest stop at the 2020 Austrian Grand Prix?,pit_stops
 Which team did the quickest pit stop at the 2024 Bahrain Grand Prix?,pit_stops
@@ -31,10 +31,10 @@ Lewis Hamilton's pit stops in 2018: how many and how quick?,pit_stops
 How many times did Lando Norris stop in 2024?,pit_stops
 Who led the championship standings in 2005?,season_history
 Which team scored the most in 2008?,season_history
-How many different drivers raced in 2010?,season_history
+What was the size of the 2010 driver field?,season_history
 Which drivers switched constructors from 2021 to 2022?,season_history
 Who were the top five scorers of 2012?,season_history
-What nationality is Kevin Magnussen?,driver_profile
+Which country does Kevin Magnussen represent?,driver_profile
 How old was Max Verstappen when he debuted?,driver_profile
 Which teams did Kimi Raikkonen race for?,driver_profile
 Who is Zhou Guanyu?,driver_profile

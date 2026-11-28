@@ -14,6 +14,7 @@ in the question's year range; if more than one is left the mention is returned a
 One exception, documented in the README: if one candidate has at least 10x the race entries of every other
 (e.g. Lewis vs. Duncan Hamilton, 356 vs. 5), that driver is taken and the assumption is shown in the trace.
 """
+import difflib
 import os
 import re
 import unicodedata
@@ -44,6 +45,22 @@ CIRCUIT_ALIASES = {
 # circuitRefs that are also common words or driver names: not used as circuit names on their own
 SKIP_CIRCUIT_REFS = {"villeneuve", "george", "galvez", "rodriguez", "ricard", "americas", "phoenix", "riverside",
                      "detroit", "dallas", "essarts", "reims", "lemans"}
+TYPO_CUTOFF = 0.84
+# ordinary words that look like a name with one letter changed; never offered as typo suggestions
+COMMON_WORDS = {"points", "season", "seasons", "podium", "podiums", "finish", "finished", "result", "results", "driver",
+                "drivers", "races", "teams", "career", "about", "which", "where", "there", "their", "these", "those",
+                "against", "between", "before", "after", "since", "until", "during", "always", "often", "pole", "poles",
+                "qualifying", "stops", "average", "grand", "prix", "circuit", "track", "championship", "title", "titles",
+                "constructor", "constructors", "winner", "winners", "victory", "victories", "fastest", "slowest", "first",
+                "second", "third", "times", "record", "standings", "teammate", "teammates", "compare", "versus",
+                "reliable", "reliability", "retire", "retired", "retirements", "started", "starting", "position",
+                "positions", "places", "gained", "lineup", "calendar", "rounds", "profile", "nationality", "number",
+                "predict", "prediction", "chance", "chances", "model", "likely", "would", "could", "should", "might",
+                "think", "world", "champion", "champions", "scored", "score", "total", "overall", "history", "ever",
+                "better", "faster", "slower", "drove", "racing", "raced", "monza", "spain", "france", "italy", "japan", "brazil", "mexico", "canada", "austria", "britain"}
+# words ending in s that are not a plural of a name
+NOT_PLURAL_NAMES = {"williams", "mercedes", "jones", "hughes", "reims", "lewis", "james", "rhodes", "brooks", "boss",
+                    "mass", "moss", "bless", "lines", "hills", "phillips"}
 DRIVER_ALIASES = {"checo": ("perez", "sergio"), "kimi": ("raikkonen", "kimi"), "lewis": ("hamilton", "lewis"),
                   "seb vettel": ("vettel", "sebastian"), "nando": ("alonso", "fernando")}
 # surnames / driverRefs that are ordinary words in questions ("which driver ...", "may", "speed"): only the
@@ -156,6 +173,10 @@ class EntityExtractor:
                 put(k[: -len(" grand prix")] + " grand prix", "race_name", k)
         self.phrases = phrases
         self.max_len = max(len(p.split()) for p in phrases)
+        # one-word names for typo suggestions ("Verstapen" -> "verstappen"); circuits/teams/drivers only
+        self.forenames = {norm(f) for f in d["forename"]}            # "Damon" is an answer to "which Hill?", not a typo
+        self.single_names = sorted(p for p, c in phrases.items() if " " not in p and len(p) >= 4
+                                   and any(t in ("driver", "constructor", "circuit") for t, _ in c))
 
     # ------------------------------------------------------------------ years
     def years(self, text):
@@ -167,6 +188,8 @@ class EntityExtractor:
             y1 = int(m.group(1)); y2 = int(str(y1)[:2] + m.group(2))
             return y1, y2, [y1, y2]
         if not yrs:
+            if re.search(r"\b(career|all[- ]time|ever|in total|overall|in history)\b", t):
+                return YEAR_MIN, YEAR_MAX, []          # "in his career": every season, replaces a cached year
             return None, None, []
         if re.search(r"\b(before|prior to|until|up to|earlier than)\s+(the\s+)?(" + "|".join(map(str, yrs)) + r")", t):
             y = yrs[0]
@@ -190,12 +213,33 @@ class EntityExtractor:
                 if p in self.phrases:
                     hit = (p, n)
                     break
+            if not hit:
+                # "Hamiltons wins", "Ferraris points": the name without a trailing s (drivers and teams only)
+                w = toks[i]
+                if len(w) >= 5 and w.endswith("s") and w[:-1] in self.phrases and w not in NOT_PLURAL_NAMES and \
+                        {t for t, _ in self.phrases[w[:-1]]} <= {"driver", "constructor"}:
+                    hit = (w[:-1], 1)
             if hit:
                 p, n = hit
                 out.append((p, self.phrases[p], i))
                 i += n
             else:
                 i += 1
+        return out
+
+    def typo_mentions(self, text, covered):
+        """Words that are not a name but are very close to one ("Leclarc" -> Leclerc): suggested, never guessed."""
+        toks = norm(text).split()
+        out = []
+        for i, w in enumerate(toks):
+            if i in covered or len(w) < 5 or not w.isalpha() or w in COMMON_WORDS or w in self.phrases \
+                    or w in self.forenames:
+                continue
+            if i + 1 < len(toks) and toks[i + 1] == "grand":          # "martian grand prix" is an unknown race, not a typo
+                continue
+            m = difflib.get_close_matches(w, self.single_names, n=1, cutoff=TYPO_CUTOFF)
+            if m:
+                out.append((w, m[0], i))
         return out
 
     def mask(self, text):
@@ -236,7 +280,9 @@ class EntityExtractor:
         e.year_from, e.year_to, e.years = self.years(text)
         e.pronoun = bool(re.search(r"\b(he|his|him|himself|she|her|they|their|them)\b", text.lower()))
         seen_drivers, seen_pos = [], {}
-        for p, cands, pos in self.mentions(text):
+        found = self.mentions(text)
+        covered = {pos + k for p, _, pos in found for k in range(len(p.split()))}
+        for p, cands, pos in found:
             types = {t for t, _ in cands}
             if "race_name" in types:
                 e.race_name = next(i for t, i in cands if t == "race_name")
@@ -255,13 +301,23 @@ class EntityExtractor:
             if types == {"constructor"} or ("constructor" in types and "driver" not in types):
                 ids = sorted({i for t, i in cands if t == "constructor"})
                 if len(ids) == 1:
-                    e.constructor = ids[0]
+                    if e.constructor is not None and e.constructor != ids[0]:
+                        # only one team slot: keep the first team named and say so in the trace ("Ferrari vs Mercedes")
+                        e.notes.append(f"Two teams named; using {self.constructor_name[e.constructor]}, "
+                                       f"ignoring {self.constructor_name[ids[0]]}.")
+                    else:
+                        e.constructor = ids[0]
                 else:
                     e.ambiguous.append(Mention(p, "constructor", ids, pos))
             elif "circuit" in types:
                 ids = sorted({i for t, i in cands if t == "circuit"})
                 if len(ids) == 1:
-                    e.circuit = ids[0]
+                    if e.circuit is not None and e.circuit != ids[0]:
+                        # only one circuit slot: keep the first circuit named and say so in the trace ("Monza vs Monaco")
+                        e.notes.append(f"Two circuits named; using {self.circuit_name[e.circuit]}, "
+                                       f"ignoring {self.circuit_name[ids[0]]}.")
+                    else:
+                        e.circuit = ids[0]
                 else:
                     e.ambiguous.append(Mention(p, "circuit", ids, pos))
             elif "driver" in types:
@@ -283,6 +339,13 @@ class EntityExtractor:
                                    f"{self.constructor_name[e.constructor]}.")
             seen_drivers.sort(key=lambda i: seen_pos[i])
         e.drivers = seen_drivers
+        for w, name, pos in self.typo_mentions(text, covered):
+            cands = self.phrases[name]
+            typ = "driver" if any(t == "driver" for t, _ in cands) else ("constructor" if any(t == "constructor" for t, _ in cands) else "circuit")
+            ids = sorted({i for t, i in cands if t == typ})
+            if typ == "driver":
+                ids = self._resolve_driver(name, set(ids), e.year_from, e.year_to, [])   # years narrow it, no dominance note
+            e.ambiguous.append(Mention(w, typ, ids, pos, note=f"typo:{name}"))
         if not e.race_name:
             m = re.search(r"\b([a-z]+(?: [a-z]+)?) grand prix\b", norm(text))
             if m:
@@ -309,6 +372,26 @@ class EntityExtractor:
             return None, []
         rows = r.sort_values("round").to_dict("records")
         return (int(rows[0]["raceId"]) if len(rows) == 1 else None), rows
+
+    def resolve_renamed_race(self, race_name, year):
+        """'2021 Brazilian Grand Prix' -> the race held that year at the circuit where the Brazilian GP was held nearest
+        in time (the 2021 Sao Paulo GP at Interlagos). Not used when that circuit hosted two races in that nearest year
+        (one-off extra races: Styrian, 70th Anniversary, Sakhir). Returns (raceId, note) or (None, None)."""
+        r = self.races
+        if year is None or ((r["key"] == race_name) & (r["year"] == year)).any():
+            return None, None
+        hist = r[r["key"] == race_name]
+        if hist.empty:
+            return None, None
+        near = hist.loc[(hist["year"] - year).abs().sort_values(kind="stable").index[0]]
+        if ((r["year"] == near["year"]) & (r["circuitId"] == near["circuitId"])).sum() > 1:
+            return None, None
+        cand = r[(r["year"] == year) & (r["circuitId"] == near["circuitId"])]
+        if len(cand) != 1:
+            return None, None
+        c = cand.iloc[0]
+        return int(c["raceId"]), (f"There was no {race_name.title()} in {year}; the race at "
+                                  f"{self.circuit_name[int(c['circuitId'])]} that year was the {year} {c['name']}, used instead.")
 
     def describe(self, typ, i):
         if typ == "driver":

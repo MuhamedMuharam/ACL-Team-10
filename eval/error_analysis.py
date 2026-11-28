@@ -3,7 +3,7 @@
 Sources (all produced by the other eval scripts, or recomputed here without any LLM call):
   intent / entity / query : the 50-question held-out intent set replayed through the deployed pipeline
                             (no gold parameters there, so a stage error is the FIRST stage that went wrong),
-                            plus the routing stage errors of the 42 QA items (qa_<tag>_pipeline.json)
+                            plus the routing stage errors of the QA items (qa_<tag>_pipeline.json)
   generation              : qa_<tag>_turns.jsonl  (answers with missing gold facts, extra numbers/names,
                             false "no data" on answerable items, missed refusals on the insufficient probes)
 
@@ -58,16 +58,16 @@ def run(tag):
 
     p = os.path.join(RES, f"qa_{tag}_pipeline.json")
     if os.path.exists(p):
-        recs = json.load(open(p))
+        recs = json.load(open(p, encoding="utf-8"))
         st = Counter()
         for r in recs:
             from eval.qa_eval import stage_of
             st[stage_of(r)] += 1
-        out += ["2. QA items (42) routing", f"   stage errors: {json.dumps({str(k): v for k, v in st.items()})}", ""]
+        out += [f"2. QA items ({len(recs)}) routing", f"   stage errors: {json.dumps({str(k): v for k, v in st.items()})}", ""]
 
     p = os.path.join(RES, f"qa_{tag}_turns.jsonl")
     if os.path.exists(p):
-        g = pd.DataFrame(map(json.loads, open(p)))
+        g = pd.DataFrame(map(json.loads, open(p, encoding="utf-8")))
         qa = g[(g["type"] != "insufficient") & g["error"].isna()].copy()
         qa["missing_fact"] = qa["correctness"].fillna(1) < 1
         qa["unfaithful"] = qa["faithful"] == False                                  # noqa: E712
@@ -90,7 +90,7 @@ def run(tag):
             if r["false_refusal"]: why.append("said no data")
             out.append(f"   - {r['style']}/{r['model']} {r['id']}: {'; '.join(why)} :: {str(r['answer'])[:160]!r}")
     text = "\n".join(out)
-    open(os.path.join(RES, f"error_analysis_{tag}.txt"), "w").write(text + "\n")
+    open(os.path.join(RES, f"error_analysis_{tag}.txt"), "w", encoding="utf-8").write(text + "\n")
     print(text)
 
 

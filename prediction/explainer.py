@@ -88,11 +88,11 @@ PLAIN = {   # words a fan would use, for the explanation fidelity check and the 
 class PodiumModel:
     def __init__(self):
         self.pipe = joblib.load(os.path.join(MODELS, "podium_lr.joblib"))
-        self.meta = json.load(open(os.path.join(MODELS, "model_meta.json")))
+        self.meta = json.load(open(os.path.join(MODELS, "model_meta.json"), encoding="utf-8"))
         self.features = self.meta["features"]
         self.threshold = float(self.meta["threshold"])
         self.background = pd.read_csv(os.path.join(MODELS, "shap_background.csv"))[self.features]
-        self.global_imp = json.load(open(os.path.join(MODELS, "shap_global.json")))
+        self.global_imp = json.load(open(os.path.join(MODELS, "shap_global.json"), encoding="utf-8"))
         self._shap = None
         self._lime = None
 

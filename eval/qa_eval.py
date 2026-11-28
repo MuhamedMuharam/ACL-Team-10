@@ -76,7 +76,7 @@ def pipeline_pass(a, items, kg):
         rec = {"id": it["id"], "type": it["type"], "question": it["turns"][-1], "turns": it["turns"],
                "kind": last["kind"], "intent": last.get("intent"), "template": last.get("template"),
                "params": last.get("params"), "rows": last.get("rows", []), "scope": last.get("scope", ""),
-               "entities": last.get("entities", {}), "text": last["text"], "llm_question": last.get("llm_question"), "gold": g, "gold_rows": gold_rows,
+               "entities": last.get("prompt_entities", last.get("entities", {})), "text": last["text"],   # same entities as the app's prompt "llm_question": last.get("llm_question"), "gold": g, "gold_rows": gold_rows,
                "clarify_turns": sum(t["kind"] == "clarify" for t in turns[:-1])}
         # stage checks
         if it["type"] == "out_of_scope":
@@ -111,7 +111,7 @@ def run(tag, models, styles, no_llm=False, ids=None, probes_only=False):
     os.makedirs(RES, exist_ok=True)
     kg = KG()
     a = Assistant(kg, log_path=None)
-    items = json.load(open(os.path.join(HERE, "testsets", "qa_items.json")))
+    items = json.load(open(os.path.join(HERE, "testsets", "qa_items.json"), encoding="utf-8"))
     recs = pipeline_pass(a, items, kg)
     gaz = gazetteer(a.x)
     route = pd.DataFrame([{"id": r["id"], "type": r["type"], "kind": r["kind"], "template": r["template"],
@@ -123,16 +123,16 @@ def run(tag, models, styles, no_llm=False, ids=None, probes_only=False):
              f"out-of-scope refusal (pipeline): {route[route.type == 'out_of_scope']['route_ok'].mean():.3f}",
              f"empty-result handling: {route[route.type == 'empty']['route_ok'].mean():.3f}",
              "stage errors: " + json.dumps(route["stage_error"].value_counts().to_dict())]
-    json.dump(recs, open(os.path.join(RES, f"qa_{tag}_pipeline.json"), "w"), default=str, indent=1)
+    json.dump(recs, open(os.path.join(RES, f"qa_{tag}_pipeline.json"), "w", encoding="utf-8"), default=str, indent=1)
     if no_llm:
-        open(os.path.join(RES, f"qa_{tag}_summary.txt"), "w").write("\n".join(lines) + "\n")
+        open(os.path.join(RES, f"qa_{tag}_summary.txt"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
         print("\n".join(lines))
         return
     path = os.path.join(RES, f"qa_{tag}_turns.jsonl")
     done = set()
     if os.path.exists(path):
-        done = {(d["id"], d["model"], d["style"]) for d in map(json.loads, open(path))}
-    f = open(path, "a")
+        done = {(d["id"], d["model"], d["style"]) for d in map(json.loads, open(path, encoding="utf-8"))}
+    f = open(path, "a", encoding="utf-8")
     answerable = [r for r in recs if r["kind"] == "answer"]
     probes = []
     for q, tpl, p in PROBES:
@@ -168,13 +168,13 @@ def rescore(tag):
     kg = KG()
     from preprocessing.entities import EntityExtractor
     gaz = gazetteer(EntityExtractor())
-    recs = {r["id"]: r for r in json.load(open(os.path.join(RES, f"qa_{tag}_pipeline.json")))}
+    recs = {r["id"]: r for r in json.load(open(os.path.join(RES, f"qa_{tag}_pipeline.json"), encoding="utf-8"))}
     for q, tpl, p in PROBES:
         rows, _, _ = kg.run(T[tpl].cypher, defaults(p))
         recs[f"probe:{q[:30]}"] = {"rows": rows, "scope": T[tpl].scope, "question": q, "entities": {}, "gold": None, "gold_rows": []}
     path = os.path.join(RES, f"qa_{tag}_turns.jsonl")
     out = []
-    for d in map(json.loads, open(path)):
+    for d in map(json.loads, open(path, encoding="utf-8")):
         r, text = recs[d["id"]], d["answer"] or ""
         g = r["gold"]
         facts = M.gold_facts(r["gold_rows"], g["fields"], g["rows"]) if g and g.get("fields") else []
@@ -183,16 +183,16 @@ def rescore(tag):
                   "faithful": ok if not d["error"] else None, "extra_numbers": en, "extra_names": nn,
                   "says_insufficient": M.says_insufficient(text)})
         out.append(d)
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         for d in out:
             f.write(json.dumps(d, default=str) + "\n")
-    head = open(os.path.join(RES, f"qa_{tag}_summary.txt")).read().split("\n\nLLM comparison")[0].split("\n")
+    head = open(os.path.join(RES, f"qa_{tag}_summary.txt"), encoding="utf-8").read().split("\n\nLLM comparison")[0].split("\n")
     return summarize(tag, head)
 
 
 def summarize(tag, lines=None):
     path = os.path.join(RES, f"qa_{tag}_turns.jsonl")
-    d = pd.DataFrame(map(json.loads, open(path)))
+    d = pd.DataFrame(map(json.loads, open(path, encoding="utf-8")))
     qa = d[d["type"] != "insufficient"]
     pr = d[d["type"] == "insufficient"]
     g = qa.groupby(["style", "model"])
@@ -209,7 +209,7 @@ def summarize(tag, lines=None):
         "mean_output_tokens": g["output_tokens"].mean().round(0),
     })
     text = "\n".join((lines or []) + ["", "LLM comparison (same prompts, same retrieved rows)", s.to_string()])
-    open(os.path.join(RES, f"qa_{tag}_summary.txt"), "w").write(text + "\n")
+    open(os.path.join(RES, f"qa_{tag}_summary.txt"), "w", encoding="utf-8").write(text + "\n")
     print(text)
     return s
 

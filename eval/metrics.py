@@ -16,6 +16,11 @@ NUM = re.compile(r"(?<![\w.])-?\d+(?:[.,]\d+)?(?![\w])")
 DASHES = re.compile("[\u2010\u2011\u2012\u2013\u2014\u2212]")
 WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
                                     "fifteen sixteen seventeen eighteen nineteen twenty".split())}
+# positions written as ordinals: "finished 11th", "qualified 1st", "came third"
+ORDINAL = re.compile(r"(?<![\w.])(\d+)(?:st|nd|rd|th)\b")
+ORDINAL_WORDS = {w: i + 1 for i, w in enumerate("first second third fourth fifth sixth seventh eighth ninth tenth eleventh "
+                                                "twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth "
+                                                "nineteenth twentieth".split())}
 
 
 def _n(s):
@@ -51,6 +56,8 @@ def fact_present(value, answer):
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         nums = {x.replace(",", "") for x in NUM.findall(_n(answer))}
         nums |= {str(WORDS[w]) for w in re.findall(r"[a-z]+", _n(answer)) if w in WORDS}     # "six drivers"
+        nums |= set(ORDINAL.findall(_n(answer)))                                              # "finished 11th"
+        nums |= {str(ORDINAL_WORDS[w]) for w in re.findall(r"[a-z]+", _n(answer)) if w in ORDINAL_WORDS}  # "came third"
         return bool({x.replace(",", "") for x in num_forms(value)} & nums)
     s = _n(value)
     if re.fullmatch(r"-?\d+(\.\d+)?", s):

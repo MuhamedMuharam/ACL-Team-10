@@ -49,6 +49,12 @@ P = {
         (r"\bwhich (team|constructor) scored the most\b", 2.5), (r"\b(line-?up|entry list|calendar|rounds)\b", 2.5),
         (r"\bhow (large|big)\b.*\b(field|grid|line-?up|season)\b", 2), (r"\bdifferent (team|constructor)s?\b", 3),
         (r"\btopped the points\b", 2),
+        # v5: every race of a season ("Who won each race in 2021?", "Which races did Ferrari win in 2019?")
+        (r"\b(each|every|all( of)?( the)?) (races?|grands? prix|rounds?)\b|\brace (winners|results)\b|\bwinners? of (each|every|all)\b"
+         r"|\bresults of the races\b|\b(which|what) (races|grands? prix)\b.*\b(win|won)\b|\bwith (the|their|its) winners\b", 3.5),
+        (r"\bhow many (different )?(drivers|teams|constructors) (won|have won|took a win)\b", 3.5),
+        # v4: "Who won the 1988 championship?", "Who was world champion in 1994?" (a year or "drivers'" in between)
+        (r"\b(won|win|wins|take|took|clinch\w*|secure\w*)\b.*\b(championships?|titles?|crown)\b", 3), (r"\b(world )?champion\b", 2.5),
     ],
     "constructor_performance": [
         (r"\breliab\w*\b", 3), (r"\b(finish|finishing|classification) rate\b", 3), (r"\bdnf\w*\b", 1.5),
@@ -67,7 +73,7 @@ P = {
     "race_facts": [
         (r"\bwho won the\b", 2.5), (r"\b(winner|won|podium|top three|top 3)\b.*\bgrand prix\b", 2.5), (r"\bgrand prix\b", 1),
         (r"\bwhere is\b", 3), (r"\b(located|location|which country|what country|which city|coordinates)\b", 3),
-        (r"\b(races?|grands? prix) (held|hosted|run|staged)\b", 3), (r"\bhow many (times|races|grands prix)\b.*\b(held|host\w*|at|staged)\b", 2.5),
+        (r"\b(races?|grands? prix) ((were|was|have been|has been) )?(held|hosted|run|staged)\b", 3), (r"\bhow many (times|races|grands prix)\b(?!.*\b(pit\w*|stops?|stopped|come in|came in|poles?|qualif\w*|win|won|wins|podiums?|finish\w*)\b).*\b(held|host\w*|at|staged)\b", 2.5),
         (r"\bhost(ed|s)?\b", 2), (r"\bwhich years\b", 1.5), (r"\bmost (wins|victories) at\b", 2.5), (r"\bwho (has )?won (the )?most\b.*\bat\b", 2.5),
         (r"\bfinished (on the podium|in the top three)\b.*\bgrand prix\b", 1.5), (r"\bpodium (of|at|in) the\b", 2),
         (r"\b(record|most)\b.*\b(wins|victories)\b.*\bat\b", 2.5), (r"\bchequered flag first\b", 2.5),
@@ -116,6 +122,11 @@ def classify(text, ents=None):
     if ents is not None:
         if len(ents.drivers) >= 2 or (ents.drivers and ents.ambiguous and any(m.type == "driver" for m in ents.ambiguous)):
             scores["head_to_head"] += 2.5
+        if ents.drivers and ents.constructor is None and scores["constructor_performance"] > 0 and \
+                re.search(r"\b(retire\w*|dnfs?|did not finish|failures?|breakdowns?|reliab\w*|ended .* early)\b", t):
+            # v6: "Leclerc's retirements at Monaco" is about the driver (driver_retirements), not a team
+            scores["driver_profile"] += scores["constructor_performance"] + 1.0
+            scores["constructor_performance"] = 0.0
         if ents.constructor is not None and not ents.drivers:
             # a team question: driver-level cues ("points", "wins") describe the team
             scores["constructor_performance"] += 1.0 + 0.6 * scores["driver_performance"]

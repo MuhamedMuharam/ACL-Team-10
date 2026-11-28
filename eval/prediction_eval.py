@@ -46,7 +46,7 @@ def run(models):
     gaz = gazetteer()
     out, rows = [], []
     path = os.path.join(RES, "prediction_eval.jsonl")
-    cached = {(d["case"], d["model"]): d for d in map(json.loads, open(path))} if os.path.exists(path) else {}
+    cached = {(d["case"], d["model"]): d for d in map(json.loads, open(path, encoding="utf-8"))} if os.path.exists(path) else {}
     for label, did, rid in CASES:
         info = svc.info(did, rid)
         res = svc.run(info, info["defaults"], info["unknown_defaults"], models=[])
@@ -72,7 +72,7 @@ def run(models):
             out.append(d)
             print(f"   {mdl:22} fid={d['top3_mentioned']} prob={d['probability_stated']} causal={d['causal_language']} "
                   f"faithful={ok} {en[:4]} {a['latency_ms']}ms {a['error'] or ''}")
-    with open(os.path.join(RES, "prediction_eval.jsonl"), "w") as f:
+    with open(os.path.join(RES, "prediction_eval.jsonl"), "w", encoding="utf-8") as f:
         for d in out:
             f.write(json.dumps(d, default=str) + "\n")
     summarize(out)
@@ -80,7 +80,7 @@ def run(models):
 
 def summarize(out=None):
     if out is None:
-        out = [json.loads(l) for l in open(os.path.join(RES, "prediction_eval.jsonl"))]
+        out = [json.loads(l) for l in open(os.path.join(RES, "prediction_eval.jsonl"), encoding="utf-8")]
     d = pd.DataFrame(out)
     ok = d[d["error"].isna()]
     cases = d.drop_duplicates("case")[["case", "probability", "predicted_podium", "actual", "unknown", "top3_shap"]]
@@ -101,7 +101,7 @@ def summarize(out=None):
                       "per model", s.to_string(), "",
                       "fidelity_top3 = share of the 3 largest |SHAP| features the explanation names; causal_language = share",
                       "of explanations flagged for causal wording (lower is better); faithfulness = no number/name outside the context."])
-    open(os.path.join(RES, "prediction_eval_summary.txt"), "w").write(text + "\n")
+    open(os.path.join(RES, "prediction_eval_summary.txt"), "w", encoding="utf-8").write(text + "\n")
     print(text)
     return s
 

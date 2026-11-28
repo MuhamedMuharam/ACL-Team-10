@@ -15,7 +15,7 @@ CONFIG = os.path.join(REPO, "milestone2", "config.txt")
 def read_config(path=CONFIG):
     cfg = {}
     if os.path.exists(path):
-        for line in open(path):
+        for line in open(path, encoding="utf-8"):
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.strip().split("=", 1)
                 cfg[k.strip().upper()] = v.strip()

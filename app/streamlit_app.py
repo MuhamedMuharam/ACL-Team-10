@@ -99,7 +99,7 @@ def show_trace(t):
     with st.expander("Retrieval trace", expanded=False):
         c1, c2 = st.columns(2)
         c1.markdown(f"**Intent:** `{t.get('intent')}` (by {t.get('method')}{', follow-up' if t.get('followup') else ''})")
-        c1.markdown(f"**Entities:** {json.dumps(t.get('entities', {}), ensure_ascii=False)}")
+        c1.markdown(f"**Entities:** {json.dumps(t.get('prompt_entities', t.get('entities', {})), ensure_ascii=False)}")   # what the query / LLM used
         for note in t.get("entity_notes", []):
             c1.caption(note)
         c2.markdown(f"**Template:** `{t.get('template')}`  ·  {t.get('rows') and len(t['rows'])} rows  ·  {t.get('cypher_ms')} ms")
@@ -208,8 +208,11 @@ def chat_view():
     q = st.chat_input("e.g. How many podiums did Leclerc get in 2022?")
     if q:
         ss.chat.append({"role": "user", "text": q})
-        with st.spinner("Retrieving ..."):
-            t = BOT.handle(ss.session, q, models=models, few_shot=few)
+        with st.chat_message("user"):                   # show the question at once, before the (slow) retrieval + LLM calls
+            st.markdown(q)
+        with st.chat_message("assistant"):              # the spinner sits where the answer will appear
+            with st.spinner("Searching the knowledge graph and asking the models ..."):
+                t = BOT.handle(ss.session, q, models=models, few_shot=few)
         ss.chat.append({"role": "assistant", "turn": t})
         st.rerun()
 
@@ -373,7 +376,7 @@ def log_prediction(info, values, unknown, res):
            "probability": res.get("probability"), "predicted_podium": res.get("predicted_podium"),
            "explanations": [{k: e.get(k) for k in ("model", "text", "error", "latency_ms", "input_tokens", "output_tokens", "fidelity")}
                             for e in res.get("explanations", [])]}
-    with open(PRED_LOG, "a") as fh:
+    with open(PRED_LOG, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec, default=str) + "\n")
 
 

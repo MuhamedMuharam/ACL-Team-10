@@ -5,7 +5,8 @@ strong on short-sentence similarity benchmarks (MTEB) for its size, which suits 
 
   0. Entity mentions are replaced by placeholders first (EntityExtractor.mask: DRIVER, TEAM, CIRCUIT, RACE,
      YEAR), so the similarity reflects what is asked, not who it is about. Without masking, leave-one-out
-     accuracy on the examples was 0.467; see README / report.
+     accuracy on the examples was 0.333 at the thresholds chosen for it by the same rule, vs 0.678 with masking
+     (eval/results/embedding_thresholds_loo_nomask.txt and embedding_thresholds_loo.txt).
   1. The example phrasings of each in-domain intent (intent_examples.py) are embedded once (normalised).
   2. A message is embedded and compared by cosine similarity; an intent's score = mean of its top-3 example
      similarities (more stable than a single nearest example).
@@ -111,5 +112,5 @@ if __name__ == "__main__":
     print("chosen:", best)
     out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eval", "results",
                        "embedding_thresholds_loo" + ("" if "--no-mask" not in sys.argv else "_nomask") + ".txt")
-    open(out, "w").write(f"leave-one-out over {len(c.texts)} example phrasings, model {MODEL_NAME}, "
+    open(out, "w", encoding="utf-8").write(f"leave-one-out over {len(c.texts)} example phrasings, model {MODEL_NAME}, "
                          f"masking={'--no-mask' not in sys.argv}\nchosen: {best}\n\n" + pd.DataFrame(rows).to_string(index=False) + "\n")

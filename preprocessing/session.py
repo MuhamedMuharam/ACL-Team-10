@@ -61,7 +61,9 @@ class Session:
                 s["circuit"] = None; s["race_name"] = None; s["raceId"] = None
             if intent != "head_to_head" and "driver2" not in replaced:
                 s["driver2"] = None
-            if intent not in ("constructor_performance", "head_to_head") and "constructor" not in replaced:
+            # a new head-to-head question does not inherit a cached team either ("Ferrari at Monza" -> "Norris vs Piastri
+            # at Monza" must not look for them at Ferrari); the template already keeps only races in the same team
+            if intent != "constructor_performance" and "constructor" not in replaced:
                 s["constructor"] = None
         s["intent"] = intent
         return s, replaced
