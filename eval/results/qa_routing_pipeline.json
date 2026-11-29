@@ -54,14 +54,15 @@
   "params": {
    "driverId": 1,
    "circuitId": 9,
+   "constructorId": null,
    "yearFrom": 1950,
-   "yearTo": 2019,
-   "constructorId": null
+   "yearTo": 2019
   },
   "rows": [
    {
     "driver": "Lewis Hamilton",
     "circuit": "Silverstone Circuit",
+    "team": null,
     "starts": 13,
     "wins": 6,
     "podiums": 9,
@@ -70,13 +71,13 @@
     "last_year": 2019
    }
   ],
-  "scope": "Starts exclude 'Did not qualify', 'Did not prequalify' and 'Withdrew' entries; Grand Prix results only.",
+  "scope": "Starts exclude 'Did not qualify', 'Did not prequalify' and 'Withdrew' entries; Grand Prix results only. If the team column is set, only results for that team.",
   "entities": {
    "driver": "Lewis Hamilton",
    "circuit": "Silverstone Circuit",
    "seasons": "1950-2019"
   },
-  "text": "driver: Lewis Hamilton; circuit: Silverstone Circuit; starts: 13; wins: 6; podiums: 9; avg finish order: 3.46; first year: 2007; last year: 2019. Scope: Starts exclude 'Did not qualify', 'Did not prequalify' and 'Withdrew' entries; Grand Prix results only.",
+  "text": "driver: Lewis Hamilton; circuit: Silverstone Circuit; starts: 13; wins: 6; podiums: 9; avg finish order: 3.46; first year: 2007; last year: 2019. Scope: Starts exclude 'Did not qualify', 'Did not prequalify' and 'Withdrew' entries; Grand Prix results only. If the team column is set, only results for that team.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -137,14 +138,16 @@
   "template": "driver_by_season",
   "params": {
    "driverId": 846,
-   "yearFrom": 1950,
-   "yearTo": 2024,
+   "circuitId": null,
    "constructorId": null,
-   "circuitId": null
+   "yearFrom": 1950,
+   "yearTo": 2024
   },
   "rows": [
    {
     "driver": "Lando Norris",
+    "team": null,
+    "circuit": null,
     "season": 2019,
     "race_entries": 21,
     "points": 49.0,
@@ -153,6 +156,8 @@
    },
    {
     "driver": "Lando Norris",
+    "team": null,
+    "circuit": null,
     "season": 2020,
     "race_entries": 17,
     "points": 97.0,
@@ -161,6 +166,8 @@
    },
    {
     "driver": "Lando Norris",
+    "team": null,
+    "circuit": null,
     "season": 2021,
     "race_entries": 22,
     "points": 160.0,
@@ -169,6 +176,8 @@
    },
    {
     "driver": "Lando Norris",
+    "team": null,
+    "circuit": null,
     "season": 2022,
     "race_entries": 22,
     "points": 116.0,
@@ -177,6 +186,8 @@
    },
    {
     "driver": "Lando Norris",
+    "team": null,
+    "circuit": null,
     "season": 2023,
     "race_entries": 22,
     "points": 184.0,
@@ -185,6 +196,8 @@
    },
    {
     "driver": "Lando Norris",
+    "team": null,
+    "circuit": null,
     "season": 2024,
     "race_entries": 24,
     "points": 344.0,
@@ -192,11 +205,11 @@
     "podiums": 13
    }
   ],
-  "scope": "Grand Prix results only (no sprint races); at most 25 seasons are listed.",
+  "scope": "Grand Prix results only (no sprint races); at most 25 seasons are listed. If the team column is set, only results for that team. If the circuit column is set, only races at that circuit.",
   "entities": {
    "driver": "Lando Norris"
   },
-  "text": "driver: Lando Norris; season: 2019; race entries: 21; points: 49; wins: 0; podiums: 0 | driver: Lando Norris; season: 2020; race entries: 17; points: 97; wins: 0; podiums: 1 | driver: Lando Norris; season: 2021; race entries: 22; points: 160; wins: 0; podiums: 4 | driver: Lando Norris; season: 2022; race entries: 22; points: 116; wins: 0; podiums: 1 | driver: Lando Norris; season: 2023; race entries: 22; points: 184; wins: 0; podiums: 7 | driver: Lando Norris; season: 2024; race entries: 24; points: 344; wins: 4; podiums: 13. Scope: Grand Prix results only (no sprint races); at most 25 seasons are listed.",
+  "text": "driver: Lando Norris; season: 2019; race entries: 21; points: 49; wins: 0; podiums: 0 | driver: Lando Norris; season: 2020; race entries: 17; points: 97; wins: 0; podiums: 1 | driver: Lando Norris; season: 2021; race entries: 22; points: 160; wins: 0; podiums: 4 | driver: Lando Norris; season: 2022; race entries: 22; points: 116; wins: 0; podiums: 1 | driver: Lando Norris; season: 2023; race entries: 22; points: 184; wins: 0; podiums: 7 | driver: Lando Norris; season: 2024; race entries: 24; points: 344; wins: 4; podiums: 13. Scope: Grand Prix results only (no sprint races); at most 25 seasons are listed. If the team column is set, only results for that team. If the circuit column is set, only races at that circuit.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -214,10 +227,10 @@
   "intent": "constructor_performance",
   "template": "constructor_reliability",
   "params": {
+   "circuitId": null,
    "constructorId": 3,
    "yearFrom": 2014,
    "yearTo": 2021,
-   "circuitId": null,
    "driverId": null
   },
   "rows": [
@@ -293,10 +306,10 @@
   "intent": "constructor_performance",
   "template": "constructor_retirements",
   "params": {
+   "circuitId": null,
    "constructorId": 210,
    "yearFrom": 2018,
    "yearTo": 2022,
-   "circuitId": null,
    "driverId": null
   },
   "rows": [
@@ -372,10 +385,10 @@
   "intent": "head_to_head",
   "template": "h2h_race",
   "params": {
-   "driverId": 846,
    "driverId2": 817,
-   "constructorId": 1,
+   "driverId": 846,
    "circuitId": null,
+   "constructorId": 1,
    "yearFrom": 1950,
    "yearTo": 2024
   },
@@ -416,10 +429,10 @@
   "intent": "head_to_head",
   "template": "h2h_qualifying",
   "params": {
-   "driverId": 1,
    "driverId2": 822,
-   "constructorId": null,
+   "driverId": 1,
    "circuitId": null,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024
   },
@@ -457,10 +470,10 @@
   "intent": "head_to_head",
   "template": "h2h_race",
   "params": {
-   "driverId": 844,
    "driverId2": 832,
-   "constructorId": 6,
+   "driverId": 844,
    "circuitId": null,
+   "constructorId": 6,
    "yearFrom": 1950,
    "yearTo": 2024
   },
@@ -733,11 +746,11 @@
   "intent": "qualifying_grid",
   "template": "race_grid_gains",
   "params": {
+   "driverId": null,
    "raceId": 1065,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024,
-   "constructorId": null,
-   "driverId": null,
    "circuitId": null
   },
   "rows": [
@@ -777,13 +790,13 @@
     "places_gained": 3
    }
   ],
-  "scope": "Classified finishers that started from a grid slot (pit-lane starts, grid 0, are excluded).",
+  "scope": "Classified finishers that started from a grid slot (pit-lane starts, grid 0, are excluded); optionally one driver or one team's drivers.",
   "entities": {
    "circuit": "Autodromo Nazionale di Monza",
    "race": "2021 Italian Grand Prix",
    "seasons": "2021"
   },
-  "text": "race: 2021 Italian Grand Prix; driver: Valtteri Bottas; grid: 19; finish: 3; places gained: 16 | race: 2021 Italian Grand Prix; driver: George Russell; grid: 14; finish: 9; places gained: 5 | race: 2021 Italian Grand Prix; driver: Sergio P\u00e9rez; grid: 8; finish: 5; places gained: 3 | race: 2021 Italian Grand Prix; driver: Robert Kubica; grid: 17; finish: 14; places gained: 3 | race: 2021 Italian Grand Prix; driver: Mick Schumacher; grid: 18; finish: 15; places gained: 3. Scope: Classified finishers that started from a grid slot (pit-lane starts, grid 0, are excluded).",
+  "text": "race: 2021 Italian Grand Prix; driver: Valtteri Bottas; grid: 19; finish: 3; places gained: 16 | race: 2021 Italian Grand Prix; driver: George Russell; grid: 14; finish: 9; places gained: 5 | race: 2021 Italian Grand Prix; driver: Sergio P\u00e9rez; grid: 8; finish: 5; places gained: 3 | race: 2021 Italian Grand Prix; driver: Robert Kubica; grid: 17; finish: 14; places gained: 3 | race: 2021 Italian Grand Prix; driver: Mick Schumacher; grid: 18; finish: 15; places gained: 3. Scope: Classified finishers that started from a grid slot (pit-lane starts, grid 0, are excluded); optionally one driver or one team's drivers.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -802,15 +815,16 @@
   "template": "driver_qualifying",
   "params": {
    "driverId": 830,
+   "circuitId": null,
    "constructorId": null,
    "yearFrom": 2023,
-   "yearTo": 2023,
-   "circuitId": null
+   "yearTo": 2023
   },
   "rows": [
    {
     "driver": "Max Verstappen",
     "team": null,
+    "circuit": null,
     "first_season": 2023,
     "last_season": 2023,
     "qualifying_sessions": 22,
@@ -819,12 +833,12 @@
     "avg_qualifying_position": 3.0
    }
   ],
-  "scope": "If the team column is set, only sessions driven for that team. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
+  "scope": "If the team column is set, only sessions driven for that team; if the circuit column is set, only sessions at that circuit. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
   "entities": {
    "driver": "Max Verstappen",
    "seasons": "2023"
   },
-  "text": "driver: Max Verstappen; first season: 2023; last season: 2023; qualifying sessions: 22; poles: 13; q3 appearances: 19; avg qualifying position: 3. Scope: If the team column is set, only sessions driven for that team. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
+  "text": "driver: Max Verstappen; first season: 2023; last season: 2023; qualifying sessions: 22; poles: 13; q3 appearances: 19; avg qualifying position: 3. Scope: If the team column is set, only sessions driven for that team; if the circuit column is set, only sessions at that circuit. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -842,39 +856,44 @@
   "intent": "qualifying_grid",
   "template": "season_poles",
   "params": {
+   "constructorId": null,
    "yearFrom": 2012,
    "yearTo": 2012,
-   "constructorId": null,
    "driverId": null,
    "circuitId": null
   },
   "rows": [
    {
     "driver": "Lewis Hamilton",
+    "team": null,
     "poles": 8
    },
    {
     "driver": "Sebastian Vettel",
+    "team": null,
     "poles": 6
    },
    {
     "driver": "Fernando Alonso",
+    "team": null,
     "poles": 2
    },
    {
     "driver": "Jenson Button",
+    "team": null,
     "poles": 1
    },
    {
     "driver": "Mark Webber",
+    "team": null,
     "poles": 1
    }
   ],
-  "scope": "Qualifying position 1 per race; qualifying is recorded from 1994.",
+  "scope": "Qualifying position 1 per race; qualifying is recorded from 1994. If the team column is set, only results for that team.",
   "entities": {
    "seasons": "2012"
   },
-  "text": "driver: Lewis Hamilton; poles: 8 | driver: Sebastian Vettel; poles: 6 | driver: Fernando Alonso; poles: 2 | driver: Jenson Button; poles: 1 | driver: Mark Webber; poles: 1. Scope: Qualifying position 1 per race; qualifying is recorded from 1994.",
+  "text": "driver: Lewis Hamilton; poles: 8 | driver: Sebastian Vettel; poles: 6 | driver: Fernando Alonso; poles: 2 | driver: Jenson Button; poles: 1 | driver: Mark Webber; poles: 1. Scope: Qualifying position 1 per race; qualifying is recorded from 1994. If the team column is set, only results for that team.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -892,16 +911,17 @@
   "intent": "pit_stops",
   "template": "race_fastest_stops",
   "params": {
-   "raceId": 1115,
    "driverId": null,
+   "raceId": 1115,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024,
-   "constructorId": null,
    "circuitId": null
   },
   "rows": [
    {
     "race": "2023 Qatar Grand Prix",
+    "team": null,
     "driver": "Oscar Piastri",
     "stop": 3,
     "lap": 43,
@@ -910,6 +930,7 @@
    },
    {
     "race": "2023 Qatar Grand Prix",
+    "team": null,
     "driver": "Charles Leclerc",
     "stop": 3,
     "lap": 43,
@@ -918,6 +939,7 @@
    },
    {
     "race": "2023 Qatar Grand Prix",
+    "team": null,
     "driver": "Yuki Tsunoda",
     "stop": 2,
     "lap": 22,
@@ -926,6 +948,7 @@
    },
    {
     "race": "2023 Qatar Grand Prix",
+    "team": null,
     "driver": "Lando Norris",
     "stop": 2,
     "lap": 27,
@@ -934,6 +957,7 @@
    },
    {
     "race": "2023 Qatar Grand Prix",
+    "team": null,
     "driver": "Lando Norris",
     "stop": 3,
     "lap": 44,
@@ -941,12 +965,12 @@
     "milliseconds": 27677
    }
   ],
-  "scope": "Pit-lane time as recorded (pit-stop data exists from 2011); no constructor link for pit stops in the graph; with a driver: only his stops.",
+  "scope": "Pit-lane time as recorded (pit-stop data exists from 2011); with a driver: only his stops; with a team: only stops of drivers who raced for that team in this race.",
   "entities": {
    "race": "2023 Qatar Grand Prix",
    "seasons": "2023"
   },
-  "text": "race: 2023 Qatar Grand Prix; driver: Oscar Piastri; stop: 3; lap: 43; duration s: 27.489; milliseconds: 27489 | race: 2023 Qatar Grand Prix; driver: Charles Leclerc; stop: 3; lap: 43; duration s: 27.513; milliseconds: 27513 | race: 2023 Qatar Grand Prix; driver: Yuki Tsunoda; stop: 2; lap: 22; duration s: 27.596; milliseconds: 27596 | race: 2023 Qatar Grand Prix; driver: Lando Norris; stop: 2; lap: 27; duration s: 27.611; milliseconds: 27611 | race: 2023 Qatar Grand Prix; driver: Lando Norris; stop: 3; lap: 44; duration s: 27.677; milliseconds: 27677. Scope: Pit-lane time as recorded (pit-stop data exists from 2011); no constructor link for pit stops in the graph; with a driver: only his stops.",
+  "text": "race: 2023 Qatar Grand Prix; driver: Oscar Piastri; stop: 3; lap: 43; duration s: 27.489; milliseconds: 27489 | race: 2023 Qatar Grand Prix; driver: Charles Leclerc; stop: 3; lap: 43; duration s: 27.513; milliseconds: 27513 | race: 2023 Qatar Grand Prix; driver: Yuki Tsunoda; stop: 2; lap: 22; duration s: 27.596; milliseconds: 27596 | race: 2023 Qatar Grand Prix; driver: Lando Norris; stop: 2; lap: 27; duration s: 27.611; milliseconds: 27611 | race: 2023 Qatar Grand Prix; driver: Lando Norris; stop: 3; lap: 44; duration s: 27.677; milliseconds: 27677. Scope: Pit-lane time as recorded (pit-stop data exists from 2011); with a driver: only his stops; with a team: only stops of drivers who raced for that team in this race.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -964,11 +988,11 @@
   "intent": "pit_stops",
   "template": "race_stop_counts",
   "params": {
-   "raceId": 1080,
    "driverId": null,
+   "raceId": 1080,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024,
-   "constructorId": null,
    "circuitId": null
   },
   "rows": [
@@ -1087,12 +1111,12 @@
     "race_avg_stops": 2.79
    }
   ],
-  "scope": "Only drivers with at least one recorded stop are counted (pit-stop data from 2011); the race average always covers every driver.",
+  "scope": "Only drivers with at least one recorded stop are counted (pit-stop data from 2011); the race average always covers every driver; with a driver or team, only those rows are listed.",
   "entities": {
    "race": "2022 Monaco Grand Prix",
    "seasons": "2022"
   },
-  "text": "race: 2022 Monaco Grand Prix; driver: Lance Stroll; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Lando Norris; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Nicholas Latifi; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Yuki Tsunoda; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Alexander Albon; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Charles Leclerc; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Lewis Hamilton; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Max Verstappen; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Pierre Gasly; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Sebastian Vettel; stops: 3; race avg stops: 2.79 | (9 more rows). Scope: Only drivers with at least one recorded stop are counted (pit-stop data from 2011); the race average always covers every driver.",
+  "text": "race: 2022 Monaco Grand Prix; driver: Lance Stroll; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Lando Norris; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Nicholas Latifi; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Yuki Tsunoda; stops: 4; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Alexander Albon; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Charles Leclerc; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Lewis Hamilton; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Max Verstappen; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Pierre Gasly; stops: 3; race avg stops: 2.79 | race: 2022 Monaco Grand Prix; driver: Sebastian Vettel; stops: 3; race avg stops: 2.79 | (9 more rows). Scope: Only drivers with at least one recorded stop are counted (pit-stop data from 2011); the race average always covers every driver; with a driver or team, only those rows are listed.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -1112,14 +1136,15 @@
   "params": {
    "driverId": 1,
    "circuitId": null,
+   "constructorId": null,
    "yearFrom": 2022,
-   "yearTo": 2022,
-   "constructorId": null
+   "yearTo": 2022
   },
   "rows": [
    {
     "driver": "Lewis Hamilton",
     "circuit": null,
+    "team": null,
     "first_season": 2022,
     "last_season": 2022,
     "races_with_stops": 21,
@@ -1129,12 +1154,12 @@
     "avg_stop_ms_under_60s": 24320.0
    }
   ],
-  "scope": "Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs); if the circuit column is set, only races at that circuit.",
+  "scope": "Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs); if the circuit column is set, only races at that circuit; if the team column is set, only races driven for that team.",
   "entities": {
    "driver": "Lewis Hamilton",
    "seasons": "2022"
   },
-  "text": "driver: Lewis Hamilton; first season: 2022; last season: 2022; races with stops: 21; stops: 38; stops per race: 1.81; fastest stop ms: 14155; avg stop ms under 60s: 24320. Scope: Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs); if the circuit column is set, only races at that circuit.",
+  "text": "driver: Lewis Hamilton; first season: 2022; last season: 2022; races with stops: 21; stops: 38; stops per race: 1.81; fastest stop ms: 14155; avg stop ms under 60s: 24320. Scope: Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs); if the circuit column is set, only races at that circuit; if the team column is set, only races driven for that team.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -1152,44 +1177,49 @@
   "intent": "season_history",
   "template": "season_points_table",
   "params": {
+   "constructorId": null,
    "yearFrom": 2021,
    "yearTo": 2021,
-   "constructorId": null,
    "driverId": null,
    "circuitId": null
   },
   "rows": [
    {
     "driver": "Max Verstappen",
+    "team": null,
     "points": 388.5,
     "wins": 10
    },
    {
     "driver": "Lewis Hamilton",
+    "team": null,
     "points": 385.5,
     "wins": 8
    },
    {
     "driver": "Valtteri Bottas",
+    "team": null,
     "points": 219.0,
     "wins": 1
    },
    {
     "driver": "Sergio P\u00e9rez",
+    "team": null,
     "points": 190.0,
     "wins": 1
    },
    {
     "driver": "Carlos Sainz",
+    "team": null,
     "points": 163.5,
     "wins": 0
    }
   ],
-  "scope": "Sum of Grand Prix points in the graph; sprint points (2021+) are not included, so totals can differ from the official standings.",
+  "scope": "Sum of Grand Prix points in the graph; sprint points (2021+) are not included, so totals can differ from the official standings. If the team column is set, only results for that team.",
   "entities": {
    "seasons": "2021"
   },
-  "text": "driver: Max Verstappen; points: 388.5; wins: 10 | driver: Lewis Hamilton; points: 385.5; wins: 8 | driver: Valtteri Bottas; points: 219; wins: 1 | driver: Sergio P\u00e9rez; points: 190; wins: 1 | driver: Carlos Sainz; points: 163.5; wins: 0. Scope: Sum of Grand Prix points in the graph; sprint points (2021+) are not included, so totals can differ from the official standings.",
+  "text": "driver: Max Verstappen; points: 388.5; wins: 10 | driver: Lewis Hamilton; points: 385.5; wins: 8 | driver: Valtteri Bottas; points: 219; wins: 1 | driver: Sergio P\u00e9rez; points: 190; wins: 1 | driver: Carlos Sainz; points: 163.5; wins: 0. Scope: Sum of Grand Prix points in the graph; sprint points (2021+) are not included, so totals can differ from the official standings. If the team column is set, only results for that team.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -1394,11 +1424,11 @@
   "intent": "qualifying_grid",
   "template": "race_qualifying",
   "params": {
-   "raceId": 1056,
    "driverId": null,
+   "raceId": 1056,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024,
-   "constructorId": null,
    "circuitId": null
   },
   "rows": [
@@ -1493,12 +1523,12 @@
     "q3": "1:11.779"
    }
   ],
-  "scope": "Qualifying session result (from 1994); pole = qualifying position 1, which can differ from the starting grid after penalties; top 10 listed.",
+  "scope": "Qualifying session result (from 1994); with a team, only that team's drivers; pole = qualifying position 1, which can differ from the starting grid after penalties; top 10 listed.",
   "entities": {
    "race": "2021 Monaco Grand Prix",
    "seasons": "2021"
   },
-  "text": "race: 2021 Monaco Grand Prix; qualifying position: 1; driver: Charles Leclerc; constructor: Ferrari; q1: 1:11.113; q2: 1:10.597; q3: 1:10.346 | race: 2021 Monaco Grand Prix; qualifying position: 2; driver: Max Verstappen; constructor: Red Bull; q1: 1:11.124; q2: 1:10.650; q3: 1:10.576 | race: 2021 Monaco Grand Prix; qualifying position: 3; driver: Valtteri Bottas; constructor: Mercedes; q1: 1:10.938; q2: 1:10.695; q3: 1:10.601 | race: 2021 Monaco Grand Prix; qualifying position: 4; driver: Carlos Sainz; constructor: Ferrari; q1: 1:11.324; q2: 1:10.806; q3: 1:10.611 | race: 2021 Monaco Grand Prix; qualifying position: 5; driver: Lando Norris; constructor: McLaren; q1: 1:11.321; q2: 1:11.031; q3: 1:10.620 | race: 2021 Monaco Grand Prix; qualifying position: 6; driver: Pierre Gasly; constructor: AlphaTauri; q1: 1:11.560; q2: 1:11.179; q3: 1:10.900 | race: 2021 Monaco Grand Prix; qualifying position: 7; driver: Lewis Hamilton; constructor: Mercedes; q1: 1:11.622; q2: 1:11.116; q3: 1:11.095 | race: 2021 Monaco Grand Prix; qualifying position: 8; driver: Sebastian Vettel; constructor: Aston Martin; q1: 1:12.078; q2: 1:11.309; q3: 1:11.419 | race: 2021 Monaco Grand Prix; qualifying position: 9; driver: Sergio P\u00e9rez; constructor: Red Bull; q1: 1:11.644; q2: 1:11.019; q3: 1:11.573 | race: 2021 Monaco Grand Prix; qualifying position: 10; driver: Antonio Giovinazzi; constructor: Alfa Romeo; q1: 1:11.658; q2: 1:11.409; q3: 1:11.779. Scope: Qualifying session result (from 1994); pole = qualifying position 1, which can differ from the starting grid after penalties; top 10 listed.",
+  "text": "race: 2021 Monaco Grand Prix; qualifying position: 1; driver: Charles Leclerc; constructor: Ferrari; q1: 1:11.113; q2: 1:10.597; q3: 1:10.346 | race: 2021 Monaco Grand Prix; qualifying position: 2; driver: Max Verstappen; constructor: Red Bull; q1: 1:11.124; q2: 1:10.650; q3: 1:10.576 | race: 2021 Monaco Grand Prix; qualifying position: 3; driver: Valtteri Bottas; constructor: Mercedes; q1: 1:10.938; q2: 1:10.695; q3: 1:10.601 | race: 2021 Monaco Grand Prix; qualifying position: 4; driver: Carlos Sainz; constructor: Ferrari; q1: 1:11.324; q2: 1:10.806; q3: 1:10.611 | race: 2021 Monaco Grand Prix; qualifying position: 5; driver: Lando Norris; constructor: McLaren; q1: 1:11.321; q2: 1:11.031; q3: 1:10.620 | race: 2021 Monaco Grand Prix; qualifying position: 6; driver: Pierre Gasly; constructor: AlphaTauri; q1: 1:11.560; q2: 1:11.179; q3: 1:10.900 | race: 2021 Monaco Grand Prix; qualifying position: 7; driver: Lewis Hamilton; constructor: Mercedes; q1: 1:11.622; q2: 1:11.116; q3: 1:11.095 | race: 2021 Monaco Grand Prix; qualifying position: 8; driver: Sebastian Vettel; constructor: Aston Martin; q1: 1:12.078; q2: 1:11.309; q3: 1:11.419 | race: 2021 Monaco Grand Prix; qualifying position: 9; driver: Sergio P\u00e9rez; constructor: Red Bull; q1: 1:11.644; q2: 1:11.019; q3: 1:11.573 | race: 2021 Monaco Grand Prix; qualifying position: 10; driver: Antonio Giovinazzi; constructor: Alfa Romeo; q1: 1:11.658; q2: 1:11.409; q3: 1:11.779. Scope: Qualifying session result (from 1994); with a team, only that team's drivers; pole = qualifying position 1, which can differ from the starting grid after penalties; top 10 listed.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -1516,11 +1546,11 @@
   "intent": "qualifying_grid",
   "template": "race_qualifying",
   "params": {
-   "raceId": 1080,
    "driverId": 844,
+   "raceId": 1080,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024,
-   "constructorId": null,
    "circuitId": null
   },
   "rows": [
@@ -1534,13 +1564,13 @@
     "q3": "1:11.376"
    }
   ],
-  "scope": "Qualifying session result (from 1994); pole = qualifying position 1, which can differ from the starting grid after penalties; top 10 listed.",
+  "scope": "Qualifying session result (from 1994); with a team, only that team's drivers; pole = qualifying position 1, which can differ from the starting grid after penalties; top 10 listed.",
   "entities": {
    "driver": "Charles Leclerc",
    "race": "2022 Monaco Grand Prix",
    "seasons": "2022"
   },
-  "text": "race: 2022 Monaco Grand Prix; qualifying position: 1; driver: Charles Leclerc; constructor: Ferrari; q1: 1:12.569; q2: 1:11.864; q3: 1:11.376. Scope: Qualifying session result (from 1994); pole = qualifying position 1, which can differ from the starting grid after penalties; top 10 listed.",
+  "text": "race: 2022 Monaco Grand Prix; qualifying position: 1; driver: Charles Leclerc; constructor: Ferrari; q1: 1:12.569; q2: 1:11.864; q3: 1:11.376. Scope: Qualifying session result (from 1994); with a team, only that team's drivers; pole = qualifying position 1, which can differ from the starting grid after penalties; top 10 listed.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -1558,15 +1588,16 @@
   "intent": "qualifying_grid",
   "template": "circuit_poles",
   "params": {
-   "circuitId": 6,
    "driverId": null,
+   "circuitId": 6,
+   "constructorId": null,
    "yearFrom": 1950,
-   "yearTo": 2024,
-   "constructorId": null
+   "yearTo": 2024
   },
   "rows": [
    {
     "circuit": "Circuit de Monaco",
+    "team": null,
     "driver": "Charles Leclerc",
     "poles": 3,
     "years": [
@@ -1577,6 +1608,7 @@
    },
    {
     "circuit": "Circuit de Monaco",
+    "team": null,
     "driver": "Daniel Ricciardo",
     "poles": 2,
     "years": [
@@ -1586,6 +1618,7 @@
    },
    {
     "circuit": "Circuit de Monaco",
+    "team": null,
     "driver": "Fernando Alonso",
     "poles": 2,
     "years": [
@@ -1595,6 +1628,7 @@
    },
    {
     "circuit": "Circuit de Monaco",
+    "team": null,
     "driver": "Kimi R\u00e4ikk\u00f6nen",
     "poles": 2,
     "years": [
@@ -1604,6 +1638,7 @@
    },
    {
     "circuit": "Circuit de Monaco",
+    "team": null,
     "driver": "Lewis Hamilton",
     "poles": 2,
     "years": [
@@ -1612,11 +1647,11 @@
     ]
    }
   ],
-  "scope": "Qualifying position 1 at that circuit; qualifying is recorded from 1994, so earlier poles are not counted.",
+  "scope": "Qualifying position 1 at that circuit; qualifying is recorded from 1994, so earlier poles are not counted. If the team column is set, only results for that team.",
   "entities": {
    "circuit": "Circuit de Monaco"
   },
-  "text": "circuit: Circuit de Monaco; driver: Charles Leclerc; poles: 3; years: 2021, 2022, 2024 | circuit: Circuit de Monaco; driver: Daniel Ricciardo; poles: 2; years: 2016, 2018 | circuit: Circuit de Monaco; driver: Fernando Alonso; poles: 2; years: 2006, 2007 | circuit: Circuit de Monaco; driver: Kimi R\u00e4ikk\u00f6nen; poles: 2; years: 2005, 2017 | circuit: Circuit de Monaco; driver: Lewis Hamilton; poles: 2; years: 2015, 2019. Scope: Qualifying position 1 at that circuit; qualifying is recorded from 1994, so earlier poles are not counted.",
+  "text": "circuit: Circuit de Monaco; driver: Charles Leclerc; poles: 3; years: 2021, 2022, 2024 | circuit: Circuit de Monaco; driver: Daniel Ricciardo; poles: 2; years: 2016, 2018 | circuit: Circuit de Monaco; driver: Fernando Alonso; poles: 2; years: 2006, 2007 | circuit: Circuit de Monaco; driver: Kimi R\u00e4ikk\u00f6nen; poles: 2; years: 2005, 2017 | circuit: Circuit de Monaco; driver: Lewis Hamilton; poles: 2; years: 2015, 2019. Scope: Qualifying position 1 at that circuit; qualifying is recorded from 1994, so earlier poles are not counted. If the team column is set, only results for that team.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -1677,8 +1712,8 @@
   "intent": "constructor_performance",
   "template": "constructor_at_circuit",
   "params": {
-   "constructorId": 6,
    "circuitId": 14,
+   "constructorId": 6,
    "yearFrom": 1950,
    "yearTo": 2024,
    "driverId": null
@@ -1719,16 +1754,17 @@
   "intent": "pit_stops",
   "template": "race_fastest_stops",
   "params": {
-   "raceId": 1115,
    "driverId": 830,
+   "raceId": 1115,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024,
-   "constructorId": null,
    "circuitId": null
   },
   "rows": [
    {
     "race": "2023 Qatar Grand Prix",
+    "team": null,
     "driver": "Max Verstappen",
     "stop": 2,
     "lap": 34,
@@ -1737,6 +1773,7 @@
    },
    {
     "race": "2023 Qatar Grand Prix",
+    "team": null,
     "driver": "Max Verstappen",
     "stop": 1,
     "lap": 17,
@@ -1745,6 +1782,7 @@
    },
    {
     "race": "2023 Qatar Grand Prix",
+    "team": null,
     "driver": "Max Verstappen",
     "stop": 3,
     "lap": 51,
@@ -1752,13 +1790,13 @@
     "milliseconds": 29726
    }
   ],
-  "scope": "Pit-lane time as recorded (pit-stop data exists from 2011); no constructor link for pit stops in the graph; with a driver: only his stops.",
+  "scope": "Pit-lane time as recorded (pit-stop data exists from 2011); with a driver: only his stops; with a team: only stops of drivers who raced for that team in this race.",
   "entities": {
    "driver": "Max Verstappen",
    "race": "2023 Qatar Grand Prix",
    "seasons": "2023"
   },
-  "text": "race: 2023 Qatar Grand Prix; driver: Max Verstappen; stop: 2; lap: 34; duration s: 28.103; milliseconds: 28103 | race: 2023 Qatar Grand Prix; driver: Max Verstappen; stop: 1; lap: 17; duration s: 28.233; milliseconds: 28233 | race: 2023 Qatar Grand Prix; driver: Max Verstappen; stop: 3; lap: 51; duration s: 29.726; milliseconds: 29726. Scope: Pit-lane time as recorded (pit-stop data exists from 2011); no constructor link for pit stops in the graph; with a driver: only his stops.",
+  "text": "race: 2023 Qatar Grand Prix; driver: Max Verstappen; stop: 2; lap: 34; duration s: 28.103; milliseconds: 28103 | race: 2023 Qatar Grand Prix; driver: Max Verstappen; stop: 1; lap: 17; duration s: 28.233; milliseconds: 28233 | race: 2023 Qatar Grand Prix; driver: Max Verstappen; stop: 3; lap: 51; duration s: 29.726; milliseconds: 29726. Scope: Pit-lane time as recorded (pit-stop data exists from 2011); with a driver: only his stops; with a team: only stops of drivers who raced for that team in this race.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -1835,9 +1873,9 @@
   "intent": "season_history",
   "template": "season_race_winners",
   "params": {
-   "yearFrom": 2012,
    "driverId": null,
    "constructorId": null,
+   "yearFrom": 2012,
    "yearTo": 2012,
    "circuitId": null
   },
@@ -2065,9 +2103,9 @@
   "intent": "season_history",
   "template": "season_race_winners",
   "params": {
-   "yearFrom": 2019,
    "driverId": null,
    "constructorId": 6,
+   "yearFrom": 2019,
    "yearTo": 2019,
    "circuitId": null
   },
@@ -2168,8 +2206,8 @@
   "intent": "constructor_performance",
   "template": "constructor_reliability",
   "params": {
-   "constructorId": 6,
    "circuitId": 14,
+   "constructorId": 6,
    "yearFrom": 1950,
    "yearTo": 2024,
    "driverId": null
@@ -2207,10 +2245,10 @@
   "intent": "head_to_head",
   "template": "h2h_race",
   "params": {
-   "driverId": 846,
    "driverId2": 857,
-   "constructorId": null,
+   "driverId": 846,
    "circuitId": 14,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024
   },
@@ -2253,14 +2291,15 @@
   "params": {
    "driverId": 1,
    "circuitId": 9,
+   "constructorId": null,
    "yearFrom": 1950,
-   "yearTo": 2024,
-   "constructorId": null
+   "yearTo": 2024
   },
   "rows": [
    {
     "driver": "Lewis Hamilton",
     "circuit": "Silverstone Circuit",
+    "team": null,
     "first_season": 2011,
     "last_season": 2024,
     "races_with_stops": 15,
@@ -2270,12 +2309,12 @@
     "avg_stop_ms_under_60s": 28423.0
    }
   ],
-  "scope": "Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs); if the circuit column is set, only races at that circuit.",
+  "scope": "Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs); if the circuit column is set, only races at that circuit; if the team column is set, only races driven for that team.",
   "entities": {
    "driver": "Lewis Hamilton",
    "circuit": "Silverstone Circuit"
   },
-  "text": "driver: Lewis Hamilton; circuit: Silverstone Circuit; first season: 2011; last season: 2024; races with stops: 15; stops: 27; stops per race: 1.8; fastest stop ms: 23340; avg stop ms under 60s: 28423. Scope: Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs); if the circuit column is set, only races at that circuit.",
+  "text": "driver: Lewis Hamilton; circuit: Silverstone Circuit; first season: 2011; last season: 2024; races with stops: 15; stops: 27; stops per race: 1.8; fastest stop ms: 23340; avg stop ms under 60s: 28423. Scope: Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs); if the circuit column is set, only races at that circuit; if the team column is set, only races driven for that team.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -2295,36 +2334,39 @@
   "params": {
    "driverId": 844,
    "circuitId": 6,
+   "constructorId": null,
    "yearFrom": 1950,
-   "yearTo": 2024,
-   "constructorId": null
+   "yearTo": 2024
   },
   "rows": [
    {
     "driver": "Charles Leclerc",
     "circuit": "Circuit de Monaco",
+    "team": null,
     "outcome": "Classified finish",
     "entries": 3
    },
    {
     "driver": "Charles Leclerc",
     "circuit": "Circuit de Monaco",
+    "team": null,
     "outcome": "Collision",
     "entries": 2
    },
    {
     "driver": "Charles Leclerc",
     "circuit": "Circuit de Monaco",
+    "team": null,
     "outcome": "Driveshaft",
     "entries": 1
    }
   ],
-  "scope": "'Classified finish' = Finished or +N Laps; top 8 outcomes; if the circuit column is set, only races at that circuit.",
+  "scope": "'Classified finish' = Finished or +N Laps; top 8 outcomes; if the circuit column is set, only races at that circuit; if the team column is set, only races driven for that team.",
   "entities": {
    "driver": "Charles Leclerc",
    "circuit": "Circuit de Monaco"
   },
-  "text": "driver: Charles Leclerc; circuit: Circuit de Monaco; outcome: Classified finish; entries: 3 | driver: Charles Leclerc; circuit: Circuit de Monaco; outcome: Collision; entries: 2 | driver: Charles Leclerc; circuit: Circuit de Monaco; outcome: Driveshaft; entries: 1. Scope: 'Classified finish' = Finished or +N Laps; top 8 outcomes; if the circuit column is set, only races at that circuit.",
+  "text": "driver: Charles Leclerc; circuit: Circuit de Monaco; outcome: Classified finish; entries: 3 | driver: Charles Leclerc; circuit: Circuit de Monaco; outcome: Collision; entries: 2 | driver: Charles Leclerc; circuit: Circuit de Monaco; outcome: Driveshaft; entries: 1. Scope: 'Classified finish' = Finished or +N Laps; top 8 outcomes; if the circuit column is set, only races at that circuit; if the team column is set, only races driven for that team.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -2343,15 +2385,16 @@
   "template": "driver_qualifying",
   "params": {
    "driverId": 1,
+   "circuitId": null,
    "constructorId": 131,
    "yearFrom": 1950,
-   "yearTo": 2024,
-   "circuitId": null
+   "yearTo": 2024
   },
   "rows": [
    {
     "driver": "Lewis Hamilton",
     "team": "Mercedes",
+    "circuit": null,
     "first_season": 2013,
     "last_season": 2024,
     "qualifying_sessions": 246,
@@ -2360,12 +2403,12 @@
     "avg_qualifying_position": 3.98
    }
   ],
-  "scope": "If the team column is set, only sessions driven for that team. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
+  "scope": "If the team column is set, only sessions driven for that team; if the circuit column is set, only sessions at that circuit. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
   "entities": {
    "driver": "Lewis Hamilton",
    "constructor": "Mercedes"
   },
-  "text": "driver: Lewis Hamilton; team: Mercedes; first season: 2013; last season: 2024; qualifying sessions: 246; poles: 81; q3 appearances: 223; avg qualifying position: 3.98. Scope: If the team column is set, only sessions driven for that team. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
+  "text": "driver: Lewis Hamilton; team: Mercedes; first season: 2013; last season: 2024; qualifying sessions: 246; poles: 81; q3 appearances: 223; avg qualifying position: 3.98. Scope: If the team column is set, only sessions driven for that team; if the circuit column is set, only sessions at that circuit. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
   "clarify_turns": 0,
   "intent_ok": true,
   "template_ok": true,
@@ -2871,9 +2914,9 @@
   "intent": "season_history",
   "template": "season_race_winners",
   "params": {
-   "yearFrom": 2020,
    "driverId": 830,
    "constructorId": null,
+   "yearFrom": 2020,
    "yearTo": 2020,
    "circuitId": null
   },
@@ -2923,8 +2966,8 @@
   "intent": "constructor_performance",
   "template": "constructor_reliability",
   "params": {
-   "constructorId": 6,
    "circuitId": 14,
+   "constructorId": 6,
    "yearFrom": 1950,
    "yearTo": 2024,
    "driverId": null
@@ -3076,15 +3119,15 @@
   "intent": "pit_stops",
   "template": "race_fastest_stops",
   "params": {
-   "raceId": 76,
    "driverId": null,
+   "raceId": 76,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024,
-   "constructorId": null,
    "circuitId": null
   },
   "rows": [],
-  "scope": "Pit-lane time as recorded (pit-stop data exists from 2011); no constructor link for pit stops in the graph; with a driver: only his stops.",
+  "scope": "Pit-lane time as recorded (pit-stop data exists from 2011); with a driver: only his stops; with a team: only stops of drivers who raced for that team in this race.",
   "entities": {
    "race": "2005 Monaco Grand Prix",
    "seasons": "2005"
@@ -3132,13 +3175,13 @@
   "template": "driver_qualifying",
   "params": {
    "driverId": 30,
+   "circuitId": null,
    "constructorId": null,
    "yearFrom": 1993,
-   "yearTo": 1993,
-   "circuitId": null
+   "yearTo": 1993
   },
   "rows": [],
-  "scope": "If the team column is set, only sessions driven for that team. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
+  "scope": "If the team column is set, only sessions driven for that team; if the circuit column is set, only sessions at that circuit. Qualifying sessions recorded from 1994; pole = qualifying position 1 (not the grid after penalties). Q3 exists from 2006.",
   "entities": {
    "driver": "Michael Schumacher",
    "seasons": "1993"

@@ -222,15 +222,24 @@ class Assistant:
         session.commit(slots)
         session.last_template, session.last_params = r["template"], r["params"]
         tpl = T[r["template"]]
+        scope = tpl.scope
+        if r.get("unused"):
+            # an entity the question named but this kind of answer cannot be restricted to: say so in the trace and
+            # in the scope line, never drop it silently (retrieval/router.py NOT_APPLICABLE)
+            labels = [f"{k} {v}" for k, v in self.entity_view(slots).items()
+                      if {"seasons": "years"}.get(k, k) in r["unused"]]
+            turn["unused_entities"] = labels
+            if labels:
+                scope = scope + " These figures are not restricted to: " + "; ".join(labels) + "."
         rows, cols, ms = self.kg.run(tpl.cypher, r["params"])
         turn.update({"template": tpl.name, "cypher": tpl.cypher.strip(), "params": r["params"], "rows": rows,
-                     "columns": cols, "cypher_ms": round(ms), "scope": tpl.scope})
+                     "columns": cols, "cypher_ms": round(ms), "scope": scope})
         if tpl.evidence and rows:
             nodes, edges = self.kg.run_graph(tpl.evidence, r["params"])
             turn["evidence"] = {"cypher": tpl.evidence.strip(), "nodes": nodes, "edges": edges}
         if not rows:
             return self._finish(turn, session, "no_data", NO_DATA, t0)
-        turn["fallback"] = direct_reading(rows, tpl.scope)
+        turn["fallback"] = direct_reading(rows, scope)
         question = message
         prev = getattr(session, "last_question", None)
         if turn.get("followup") and prev:           # "And in 2018?" alone does not say what is asked
@@ -239,7 +248,7 @@ class Assistant:
         session.last_question = asked_for if asked_for else (question if not turn.get("followup") else prev)
         turn["llm_question"] = question
         turn["prompt_entities"] = self._prompt_entities(turn["entities"], r["params"], set(replaced))
-        prompt = build_answer_prompt(question, intent, turn["prompt_entities"], rows, tpl.scope, few_shot=few_shot)
+        prompt = build_answer_prompt(question, intent, turn["prompt_entities"], rows, scope, few_shot=few_shot)
         turn["prompt"] = prompt
         turn["answers"] = []
         for mdl in (models or []):

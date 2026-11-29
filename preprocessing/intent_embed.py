@@ -48,20 +48,29 @@ class EmbeddingIntentClassifier:
             texts += exs
         self.texts = texts
         self.labels = np.array(self.labels)
+        # the 90 example phrasings, embedded once at start-up (matrix 90 x 384). normalize_embeddings=True scales every
+        # vector to length 1, so a plain dot product between two of them IS their cosine similarity (see scores()).
         self.E = self.model.encode([self.prep(t) for t in texts], normalize_embeddings=True, show_progress_bar=False)
 
     def scores(self, text, exclude=None):
+        """Score of every intent for one message: cosine similarity to each example, top-3 mean per intent."""
+        # the message (entities masked first), embedded and normalised to length 1 like the examples
         v = self.model.encode([self.prep(text)], normalize_embeddings=True, show_progress_bar=False)[0]
+        # COSINE SIMILARITY: cos(a, b) = a.b / (|a| |b|) and |a| = |b| = 1, so it is the dot product. One matrix
+        # product gives the similarity of the message to all 90 examples at once (same values as
+        # sklearn.metrics.pairwise.cosine_similarity(self.E, v[None]) from Lab 6, without normalising twice).
         sims = self.E @ v
-        if exclude is not None:
+        if exclude is not None:                      # leave-one-out tuning: an example must not match itself
             sims = sims.copy(); sims[exclude] = -1
         out = {}
         for intent in EXAMPLES:
+            # an intent's score = mean of its 3 most similar examples (steadier than the single nearest example)
             s = np.sort(sims[self.labels == intent])[::-1][:TOP_K]
             out[intent] = float(s.mean())
         return out
 
     def decide(self, sc):
+        """Best intent, or None (ask to rephrase) if its score is below MIN_SCORE or within MARGIN of the second."""
         ranked = sorted(sc.items(), key=lambda kv: -kv[1])
         (b, bs), (_, ss) = ranked[0], ranked[1]
         if bs < self.min_score:

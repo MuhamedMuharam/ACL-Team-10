@@ -102,6 +102,8 @@ def show_trace(t):
         c1.markdown(f"**Entities:** {json.dumps(t.get('prompt_entities', t.get('entities', {})), ensure_ascii=False)}")   # what the query / LLM used
         for note in t.get("entity_notes", []):
             c1.caption(note)
+        if t.get("unused_entities"):
+            c1.caption("Named but not used by this kind of answer: " + "; ".join(t["unused_entities"]))
         c2.markdown(f"**Template:** `{t.get('template')}`  ·  {t.get('rows') and len(t['rows'])} rows  ·  {t.get('cypher_ms')} ms")
         c2.markdown(f"**Scope:** {t.get('scope', '')}")
         ev = t.get("evidence")

@@ -22,14 +22,16 @@ prediction question ──► prediction view: pre-race features (prediction/) �
    or from the environment variables `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`.
 2. Data: put the Kaggle F1 CSVs (the same 14 files as Milestone 1) in a folder `data/` in the repo root. The entity
    extractor and the pre-race feature builder read them at start-up; the folder is git-ignored.
-3. Install: `python -m venv .venv && .venv/bin/pip install -r requirements-m3.txt`. scikit-learn must be 1.9.1, the
-   version that saved `models/podium_lr.joblib`.
+3. Install (Python 3.13): `python -m venv .venv && .venv/bin/pip install -r requirements-m3.txt`
+   (Windows: `py -3.13 -m venv .venv` then `.venv\Scripts\pip install -r requirements-m3.txt`). scikit-learn must be
+   1.9.1, the version that saved `models/podium_lr.joblib`.
 4. LLM key (free Groq account): set `GROQ_API_KEY` in the environment, or create `llm_config.txt` in the repo root
    with the line `GROQ_API_KEY=...`. The file is in `.gitignore` and is never committed. Without a key the app still
    works and shows the direct reading of the rows.
-5. Run: `.venv/bin/streamlit run app/streamlit_app.py` and open http://localhost:8501.
-6. Tests: `.venv/bin/python -m pytest -q` (the graph tests need Neo4j running; `tests/test_followups_offline.py`
-   does not).
+5. Run: `.venv/bin/streamlit run app/streamlit_app.py` (Windows: `.venv\Scripts\streamlit run app/streamlit_app.py`)
+   and open http://localhost:8501. The first start downloads the embedding model (BAAI/bge-small-en-v1.5).
+6. Tests: `.venv/bin/python -m pytest -q` (Windows: `.venv\Scripts\python -m pytest -q`); the graph tests need Neo4j
+   running, `tests/test_followups_offline.py` and `tests/test_routing_coverage.py` do not.
 
 The model file is already in `models/`. To rebuild it from the M1 data and check it against the M1 numbers:
 `.venv/bin/python scripts/export_model.py`. The app never retrains anything.
@@ -58,8 +60,11 @@ relationship or property.
 10 intents (9 answerable + out of scope), 32 templates. Every template is a fixed Cypher string with `$parameters`
 (entity ids and years from the extractor, never user text), returns named columns and ends with an aggregation or a
 `LIMIT`. 30 templates use 2+ hops, 6 require more than one entity (driver + circuit, driver + race, team + circuit, two
-drivers, two seasons), several more take an optional circuit, team or driver filter, and 27 are new
-compared with the five M2 queries.
+drivers, two seasons), and 27 are new compared with the five M2 queries. Every template also takes every optional
+filter the schema supports for it (driver / team / circuit / seasons, `$x IS NULL OR ...`, no change when not given):
+the router fills all template parameters the same way (`retrieval/router.py` `fill`), a named entity that a kind of
+answer cannot use is reported as unused instead of being dropped (`NOT_APPLICABLE`), and
+`tests/test_routing_coverage.py` checks this over generated questions.
 Every template was run on the live graph and matched against the same computation in pandas on the raw CSVs
 (`tests/test_templates_live.py`).
 

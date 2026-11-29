@@ -79,8 +79,8 @@ def is_followup(text, ents, intent_found, cache):
         return False
     if FOLLOWUP.search(text):
         return True
-    if ents.pronoun and cache.get("driver") and not ents.drivers:      # "how many poles did he get?"
-        return True
+    if ents.pronoun and not ents.drivers and ents.constructor is None and (cache.get("driver") or cache.get("constructor") is not None):
+        return True                                    # "how many poles did he get?", "how reliable were they?" (the cached subject)
     if intent_found is None and (ents.named_slots() or ents.pronoun or ents.ambiguous):
         return True
     return False
