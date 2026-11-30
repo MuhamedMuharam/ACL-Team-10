@@ -53,8 +53,8 @@ def main():
     df = load_tables()
     mt = build_model_table(df)
 
-    # The rebuilt table must equal the one the notebook saved (outputs/f1_modeling_table.csv).
-    saved_path = os.path.join(REPO, "outputs", "f1_modeling_table.csv")
+    # The rebuilt table must equal the one the notebook saved (milestone1/outputs/f1_modeling_table.csv).
+    saved_path = os.path.join(REPO, "milestone1", "outputs", "f1_modeling_table.csv")
     if os.path.exists(saved_path):
         saved = pd.read_csv(saved_path, parse_dates=["date"])
         a = mt.set_index(["raceId", "driverId"]).sort_index()
@@ -64,9 +64,9 @@ def main():
         diff = {c: float(np.nanmax(np.abs(a[c].astype(float) - b[c].astype(float)))) if a[c].notna().any() else 0.0 for c in cols}
         nan_mismatch = {c: int((a[c].isna() != b[c].isna()).sum()) for c in cols}
         assert max(diff.values()) < 1e-6 and sum(nan_mismatch.values()) == 0, (diff, nan_mismatch)
-        print(f"modeling table matches outputs/f1_modeling_table.csv: {len(a)} rows, max abs diff {max(diff.values()):.1e}")
+        print(f"modeling table matches milestone1/outputs/f1_modeling_table.csv: {len(a)} rows, max abs diff {max(diff.values()):.1e}")
     else:
-        print("outputs/f1_modeling_table.csv not found, skipping the table comparison")
+        print("milestone1/outputs/f1_modeling_table.csv not found, skipping the table comparison")
 
     mt["split"] = split_of(mt["year"])
     train, val, test = (mt[mt["split"] == s] for s in ("train", "validation", "test"))

@@ -15,6 +15,19 @@ prediction question ──► prediction view: pre-race features (prediction/) �
                                          + pre-race graph facts (strictly before the race) ──► LLM explanation
 ```
 
+## Repository map
+
+| folder | milestone | what is in it |
+|---|---|---|
+| `milestone1/` | M1 | podium-prediction notebook, decisions log, report and outputs ([milestone1/README.md](milestone1/README.md)) |
+| `milestone2/` | M2 | the script that builds the Neo4j knowledge graph, its CSVs and verification queries ([milestone2/README.md](milestone2/README.md)) |
+| everything else | M3 | the assistant: the code folders under Layout, `models/` (the saved M1 model), `eval/`, `tests/`, `report/` (M3 report draft) |
+| `data/` | M1 + M3 | the Kaggle CSVs (git-ignored; read by the M1 notebook and by the M3 app) |
+
+Reading order for the M3 code follows one question: `app/streamlit_app.py` → `app/pipeline.py` → `preprocessing/` →
+`retrieval/router.py` → `retrieval/templates.py` → `llm/prompts.py` → `llm/providers.py`. Predictions go
+`app/pipeline.py` → `prediction/explainer.py` → `prediction/prerace_features.py`.
+
 ## How to run
 
 1. Start Neo4j with the Milestone 2 graph (51,113 nodes, 163,510 relationships). Locally we use Docker:
@@ -22,8 +35,8 @@ prediction question ──► prediction view: pre-race features (prediction/) �
    or from the environment variables `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`.
 2. Data: put the Kaggle F1 CSVs (the same 14 files as Milestone 1) in a folder `data/` in the repo root. The entity
    extractor and the pre-race feature builder read them at start-up; the folder is git-ignored.
-3. Install (Python 3.13): `python -m venv .venv && .venv/bin/pip install -r requirements-m3.txt`
-   (Windows: `py -3.13 -m venv .venv` then `.venv\Scripts\pip install -r requirements-m3.txt`). scikit-learn must be
+3. Install (Python 3.13): `python -m venv .venv && .venv/bin/pip install -r requirements.txt`
+   (Windows: `py -3.13 -m venv .venv` then `.venv\Scripts\pip install -r requirements.txt`). scikit-learn must be
    1.9.1, the version that saved `models/podium_lr.joblib`.
 4. LLM key (free Groq account): set `GROQ_API_KEY` in the environment, or create `llm_config.txt` in the repo root
    with the line `GROQ_API_KEY=...`. The file is in `.gitignore` and is never committed. Without a key the app still
@@ -46,8 +59,10 @@ The model file is already in `models/`. To rebuild it from the M1 data and check
 | `prediction/` | M1 cleaning and features (`m1_features.py`), the pre-race feature builder (`prerace_features.py`), model + SHAP/LIME + explanation (`explainer.py`) |
 | `app/` | the pipeline that ties a turn together (`pipeline.py`) and the Streamlit app (`streamlit_app.py`) |
 | `eval/` | test sets, evaluation scripts and their saved results (`eval/results/`) |
+| `scripts/` | `export_model.py`: rebuilds the M1 model from `data/` and saves it to `models/` |
 | `models/` | saved pipeline, threshold, valid input ranges, SHAP background, global importance |
-| `tests/` | 60 tests: leakage, templates vs pandas, conversation flows, explainer |
+| `report/` | the M3 report draft (`m3_sections_draft.md`) |
+| `tests/` | tests: leakage, templates vs pandas, conversation flows, explainer |
 
 ## The graph schema is unchanged
 
@@ -209,32 +224,3 @@ two of them wrong; one debutant with unknown form):
 
 The unfaithful gpt-oss explanations add numbers they computed themselves ("grid and qualifying together about 58%")
 or round 37.6% to 37%; ALLaM invents contribution values.
-
----
-
-# F1 Podium Prediction — Milestone 1
-
-Predict, for every driver on the starting grid of a Formula 1 race, whether he finishes on the podium (top 3), using only information known after qualifying and before the race starts.
-
-Kaggle notebook: [ACL Project – Team 10](https://www.kaggle.com/code/muhamedmuharam/notebook699276446c)
-
-Dataset: [Formula 1 World Championship (1950–2024)](https://www.kaggle.com/datasets/rohanrao/formula-1-world-championship-1950-2020) (Kaggle / Ergast), 14 relational tables.
-
-## Files
-
-| file | what it is |
-|---|---|
-| `F1_Podium_Prediction.ipynb` | the run-all notebook (saved with all outputs): audit, cleaning, EDA, data-engineering questions, features, split, preprocessing experiments, models, ablation, explainability, inference |
-| `DECISIONS.md` | every decision we made (D1–D30), why, and where the evidence is in the notebook |
-| `requirements.txt` | Python packages (minimum versions; the exact versions of the saved run are listed in it and printed in the notebook's first cell) |
-| `outputs/` (created on run) | cleaned tables, modeling table, model comparison, ablation results, all figures |
-
-## How to run
-
-**On Kaggle:** create a notebook, add the dataset above as input, upload `F1_Podium_Prediction.ipynb`, turn **Internet on** (Settings → Internet; the first cell installs `lime`, `shap` or `statsmodels` if they are missing and stops with a clear message if it cannot), and press **Run All**. The notebook finds the data under `/kaggle/input/` and writes outputs to `/kaggle/working/`.
-
-**Locally:** put the 14 CSV files in a folder called `data/` next to the notebook, `pip install -r requirements.txt`, then run all cells. Outputs go to `outputs/`.
-
-A full run takes about 40 minutes on a cloud CPU (most of it in retraining the neural network for the ablation, the network's SHAP values and the bootstrap intervals).
-
-The cleaning, the data-engineering answers, the logistic regression and gradient boosting are deterministic. Random forest and the neural networks can move slightly under other library versions; the notebook reports their spread over random seeds.

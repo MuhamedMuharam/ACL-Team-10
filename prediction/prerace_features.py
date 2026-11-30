@@ -1,6 +1,6 @@
 """Pre-race features for ONE driver at ONE race, computed from the Milestone 1 CSVs.
 
-The 18 features follow the Milestone 1 definitions (see prediction/m1_features.py and DECISIONS.md), but here
+The 18 features follow the Milestone 1 definitions (see prediction/m1_features.py and milestone1/DECISIONS.md), but here
 they are built for a single (driver, race) and every historical value is read only from races that took
 place strictly BEFORE the scored race:
 

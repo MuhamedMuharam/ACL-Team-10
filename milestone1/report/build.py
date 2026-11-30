@@ -1,7 +1,7 @@
 """Build the report: report/report_*.html parts -> report/report.html -> PDF with page numbers.
 
-Run from the repository root after the notebook has written outputs/figures:
-    .venv/bin/python report/build.py
+Run from the repository root after the notebook has written milestone1/outputs/figures:
+    .venv/bin/python milestone1/report/build.py
 """
 import glob, io, os, subprocess, tempfile
 from pypdf import PdfReader, PdfWriter

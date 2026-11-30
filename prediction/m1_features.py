@@ -1,9 +1,9 @@
-"""Milestone 1 cleaning and feature engineering, ported 1:1 from F1_Podium_Prediction.ipynb.
+"""Milestone 1 cleaning and feature engineering, ported 1:1 from milestone1/F1_Podium_Prediction.ipynb.
 
 Only the steps that the model table depends on are kept (cells 15, 17, 23, 25-35, 58-74 of the notebook);
-plots and printed checks are left out. The decision numbers (D4, D7, D13, ...) refer to DECISIONS.md.
+plots and printed checks are left out. The decision numbers (D4, D7, D13, ...) refer to milestone1/DECISIONS.md.
 
-build_model_table() returns the same table the notebook writes to outputs/f1_modeling_table.csv, and
+build_model_table() returns the same table the notebook writes to milestone1/outputs/f1_modeling_table.csv, and
 scripts/export_model.py checks that equality before it fits the model.
 """
 import html

@@ -9,7 +9,7 @@ desktop.ini
 .env
 kaggle.json
 .venv/
-report/report.html
+milestone1/report/report.html
 
 # Milestone 3
 !models/*.csv
