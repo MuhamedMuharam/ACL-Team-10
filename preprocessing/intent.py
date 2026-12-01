@@ -1,10 +1,11 @@
 """The deployed intent classifier: rules first, embedding similarity as the fallback.
 
-Why (eval/results/intent_*_final.txt): on the held-out set, written after the rules were last changed, the rules
-alone and the embedding classifier alone both reach 0.880. The rules' misses are mostly "no cue" (they ask),
-the embedding's misses are mostly confident wrong routes. Rules first + embedding only when no rule pattern fires
-reaches 0.920 held-out and 0.967 on the labelled set. Out of scope still comes only from the explicit rule,
-never from similarity.
+Why (eval/results/intent_*_final.txt): on the held-out set, written after the rules were frozen (five questions
+later reworded so they do not resemble the classifier examples), the rules alone and the embedding classifier
+alone both reach 0.820. The rules' misses are mostly "no cue" (they ask), the embedding's misses are mostly
+confident wrong routes. Rules first + embedding only when no rule pattern fires reaches 0.860 held-out and 0.983
+on the labelled set. (0.880 held-out after the v7 rule fix, intent_*_v7.txt; not a fair score, since that fix
+came after seeing the failure.) Out of scope still comes only from the explicit rule, never from similarity.
 """
 from preprocessing.intent_rules import classify as rule_classify
 
