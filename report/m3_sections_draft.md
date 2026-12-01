@@ -30,7 +30,9 @@ All numbers below come from the files in `eval/results/` (the file is named afte
    and "does not provide information", which ALLaM used; only ALLaM few-shot changed (run2 0.125 → 0.250).
 9. **Two QA items had the wrong gold field**, found after seeing the outputs: "How many pit stops did each driver
    make?" was scored on the race average, and "How reliable was Williams?" on the entry counts. Both now score the
-   field the question asks for (per-driver stops; reliability). One ambiguous item ("Hill's wins in 1996") was not
+   field the question asks for (per-driver stops; reliability). The same happened in run5 with two new items
+   (`dp5` also required the grid slot, `sh5` the winning drivers); after the fix both deployed models score 1.000
+   (`qa_run5_summary.txt`; as run: `qa_run5_summary_as_run.txt`, 0.98). One ambiguous item ("Hill's wins in 1996") was not
    ambiguous at all, since only Damon raced in 1996, and was replaced. These are test-set errors, so the before numbers
    are kept.
 

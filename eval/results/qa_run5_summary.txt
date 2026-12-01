@@ -17,5 +17,5 @@ stage errors: {}
 LLM comparison (same prompts, same retrieved rows)
                            answers  api_errors  correctness  correctness_routed_ok  faithfulness  insufficient_refusal  false_refusal  mean_latency_ms  mean_input_tokens  mean_output_tokens
 style model                                                                                                                                                                                  
-zero  openai/gpt-oss-120b       51           0         0.98                   0.98           1.0                   1.0            0.0            385.0              567.0                83.0
-      qwen/qwen3.8-27b          51           0         0.98                   0.98           1.0                   1.0            0.0            467.0              552.0                41.0
+zero  openai/gpt-oss-120b       51           0          1.0                    1.0           1.0                   1.0            0.0            385.0              567.0                83.0
+      qwen/qwen3.8-27b          51           0          1.0                    1.0           1.0                   1.0            0.0            467.0              552.0                41.0

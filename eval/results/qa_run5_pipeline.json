@@ -2821,8 +2821,7 @@
     "raceId": 1019
    },
    "fields": [
-    "finish",
-    "grid"
+    "finish"
    ],
    "rows": 1
   },
@@ -3611,8 +3610,7 @@
     "constructorId": 6
    },
    "fields": [
-    "race",
-    "winner"
+    "race"
    ],
    "rows": 3
   },

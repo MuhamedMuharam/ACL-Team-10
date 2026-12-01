@@ -167,7 +167,7 @@ before the race date. The actual finish is shown next to the prediction for comp
 | what | script | result file |
 |---|---|---|
 | intent classifiers, 60 labelled + 50 held-out questions | `eval/intent_eval.py` | `intent_intent_*_final.txt` |
-| QA: 63 items (40 standard, 9 follow-up, 5 ambiguous, 4 out-of-scope, 5 empty; runs 1-4 used the first 42, the last 21 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt` |
+| QA: 63 items (40 standard, 9 follow-up, 5 ambiguous, 4 out-of-scope, 5 empty; runs 1-4 used the first 42, the last 21 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt`, `qa_run5_summary.txt` |
 | before/after on the weakest metric | `eval/qa_eval.py` (run1 vs run2) | `before_after_refusal.txt` |
 | prediction explanations: 6 test-season cases x 4 models | `eval/prediction_eval.py` | `prediction_eval_summary.txt` |
 | error analysis by stage | `eval/error_analysis.py` | `error_analysis_run2.txt` |
@@ -206,6 +206,19 @@ dropped by one or two partial answers. Full table: `before_after_refusal.txt`.
 **More probes (run4).** 8 probes were few (one wrong refusal moved the rate by 0.125), so we added 12 and ran all 20
 with the deployed prompt (`qa_run4_probes_summary.txt`). Zero-shot: qwen, gpt-oss-120b and gpt-oss-20b refuse 20/20,
 ALLaM 10/20. Few-shot: qwen and gpt-oss-120b 20/20, gpt-oss-20b 19/20, ALLaM 6/20. The ranking is the same as with 8.
+
+**Final check with the deployed setup (run5).** After the retrieval and follow-up changes, the two deployed models
+(zero-shot) were run on 60 QA items (51 answerable + 4 out-of-scope + 5 empty) and the 20 probes (`qa_run5_summary.txt`):
+
+| model | correctness | faithfulness | refuses when rows lack the answer | false "no data" | latency | input tokens |
+|---|---|---|---|---|---|---|
+| qwen3.8-27b | 1.000 | 1.000 | 1.000 (20/20) | 0.000 | 467 ms | 552 |
+| gpt-oss-120b | 1.000 | 1.000 | 1.000 (20/20) | 0.000 | 385 ms | 567 |
+
+Routing was 60/60. Two items (`dp5`, `sh5`) first scored 0.98 because their gold fields asked for more than the
+question (the grid slot for "where did Norris finish?", the winning drivers for "which races did Ferrari win?").
+The test set was corrected and the saved answers re-scored without new LLM calls; the summary as run is kept in
+`qa_run5_summary_as_run.txt`.
 
 **Deployed:** qwen3.8-27b and gpt-oss-120b side by side, zero-shot (as good or better than few-shot for both after
 the fix, at less than half the input tokens). Few-shot can be switched on in the sidebar. On the free Groq tier each model has a daily token limit (200,000 for
