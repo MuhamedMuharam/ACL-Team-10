@@ -73,6 +73,9 @@ All numbers below come from the files in `eval/results/` (the file is named afte
 * The refusal check is a phrase list, so an unusual way of saying "no data" can still be missed.
 * The faithfulness check only looks for numbers and driver/team names that are not in the context. A wrong claim
   written without a number (for example "his best season") is not caught; the qualitative sheet is there for that.
+  It also misses a real number put in the wrong place: in the qualitative sheet ALLaM says Jenson Button won once in
+  2011 (he won 3 times), and the check always allows 1, 2 and 3 (for wording like "top 3"), so the answer counts as
+  faithful. Only the correctness metric, which compares with the expected values, catches this kind of error.
 * gpt-oss output token counts include its hidden reasoning tokens, so they are not comparable with qwen and ALLaM.
 * The free Groq tier also limits tokens per day (200,000 for qwen3.8-27b, reached while generating the qualitative
   sheet); after that the app shows "API connection error" for that model until the window frees up.

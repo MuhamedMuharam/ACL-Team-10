@@ -283,9 +283,13 @@ overwrite a sheet that already has ratings.
 
 **Causal wording, yes/no:** yes if the text says or implies that a feature causes, guarantees or leads to a podium
 (for example "he will finish on the podium because he starts first"); no otherwise. Saying a feature raised or
-lowered the predicted probability is not causal.
+lowered the predicted probability is not causal. Quick test: a sentence about the model ("the estimate", "the
+model relies on") is no; a sentence about the race itself ("he will", "starting 3rd gives him a better chance of a
+podium") is yes. Only prediction rows can be yes.
 
 Refusal and clarification rows have the same text for every model (no LLM is involved), so give them the same score.
+A refusal (fixed or written by a model) is rated on how it reads, so a clear refusal is not a 1; whether refusing
+was right is measured by the refusal metrics.
 Rater 2 hides the rater-1 columns before starting. Edit the CSV in Google Sheets or Numbers and save it back as CSV
 with the same name.
 
