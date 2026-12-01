@@ -2,6 +2,26 @@
 
 40 questions (4 per intent, held-out set) x 4 models, zero-shot. Fluency 1-5 and causal wording are rated by two people in qualitative_sheet.csv.
 
+## How to rate (both raters, each on their own)
+
+**Fluency, 1-5** (how it reads, not whether it is correct; correctness is measured automatically):
+
+| score | meaning |
+|---|---|
+| 5 | natural and clear, reads like a person wrote it, answers the question directly |
+| 4 | clear, with a small awkwardness (slightly stiff or a bit long) |
+| 3 | understandable but clumsy (repetitive, list-like, or the answer is buried) |
+| 2 | hard to follow (broken sentences, confusing order) |
+| 1 | unreadable, or not an answer to the question |
+
+**Causal wording, yes/no:** yes if the text says or implies that a feature causes, guarantees or leads to a podium
+(for example "he will finish on the podium because he starts first"); no otherwise. Saying a feature raised or
+lowered the predicted probability is not causal.
+
+Refusal and clarification rows have the same text for every model (no LLM is involved), so give them the same score.
+Rater 2 hides the rater-1 columns before starting. Edit the CSV in Google Sheets or Numbers and save it back as CSV
+with the same name.
+
 ## 1. Did Jenson Button pick up any wins in 2011?
 
 *intent driver_performance → answer*

@@ -24,6 +24,8 @@ from retrieval.kg import KG
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "results")
 PER_INTENT = 4
+RUBRIC = '## How to rate (both raters, each on their own)\n\n**Fluency, 1-5** (how it reads, not whether it is correct; correctness is measured automatically):\n\n| score | meaning |\n|---|---|\n| 5 | natural and clear, reads like a person wrote it, answers the question directly |\n| 4 | clear, with a small awkwardness (slightly stiff or a bit long) |\n| 3 | understandable but clumsy (repetitive, list-like, or the answer is buried) |\n| 2 | hard to follow (broken sentences, confusing order) |\n| 1 | unreadable, or not an answer to the question |\n\n**Causal wording, yes/no:** yes if the text says or implies that a feature causes, guarantees or leads to a podium\n(for example "he will finish on the podium because he starts first"); no otherwise. Saying a feature raised or\nlowered the predicted probability is not causal.\n\nRefusal and clarification rows have the same text for every model (no LLM is involved), so give them the same score.\nRater 2 hides the rater-1 columns before starting. Edit the CSV in Google Sheets or Numbers and save it back as CSV\nwith the same name.\n'
+RATER_COLS = ("rater1_fluency_1to5", "rater2_fluency_1to5", "rater1_causal_yes_no", "rater2_causal_yes_no", "notes")
 
 
 def questions():
@@ -31,8 +33,11 @@ def questions():
     return h.groupby("intent", sort=False).head(PER_INTENT).reset_index(drop=True)
 
 
-def run(models, few_shot=True):
+def run(models, few_shot=True, force=False):
     os.makedirs(RES, exist_ok=True)
+    old = os.path.join(RES, "qualitative_sheet.csv")
+    if os.path.exists(old) and not force and pd.read_csv(old)[list(RATER_COLS)].notna().any().any():
+        raise SystemExit("qualitative_sheet.csv already has ratings; rerun with --force to start a new, empty sheet")
     kg = KG()
     a = Assistant(kg, log_path=None)
     svc = PredictionService(kg=kg, builder=None)
@@ -68,11 +73,11 @@ def run(models, few_shot=True):
                 rows.append({**base, "model": mdl, "answer": t["text"], "auto_faithful": None, "auto_causal": None})
         print(f"{i + 1:2} {q['intent']:24} {t['kind']:8} {q['question'][:70]}")
     d = pd.DataFrame(rows)
-    for c in ("rater1_fluency_1to5", "rater2_fluency_1to5", "rater1_causal_yes_no", "rater2_causal_yes_no", "notes"):
+    for c in RATER_COLS:
         d[c] = ""
     d.to_csv(os.path.join(RES, "qualitative_sheet.csv"), index=False)
     md = ["# Qualitative sheet", "", f"{len(qs)} questions ({PER_INTENT} per intent, held-out set) x {len(models)} models, "
-          f"{'few' if few_shot else 'zero'}-shot. Fluency 1-5 and causal wording are rated by two people in qualitative_sheet.csv.", ""]
+          f"{'few' if few_shot else 'zero'}-shot. Fluency 1-5 and causal wording are rated by two people in qualitative_sheet.csv.", "", RUBRIC]
     for (item, question, intent, kind), g in d.groupby(["item", "question", "intent", "kind"], sort=False):
         md.append(f"## {item}. {question}\n\n*intent {intent} → {kind}*\n")
         for _, r in g.iterrows():
@@ -86,5 +91,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=",".join(providers.models()))
     ap.add_argument("--zero-shot", action="store_true")
+    ap.add_argument("--force", action="store_true", help="overwrite a sheet that already has ratings")
     a = ap.parse_args()
-    run(a.models.split(","), few_shot=not a.zero_shot)
+    run(a.models.split(","), few_shot=not a.zero_shot, force=a.force)

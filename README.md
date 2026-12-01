@@ -237,3 +237,26 @@ two of them wrong; one debutant with unknown form):
 
 The unfaithful gpt-oss explanations add numbers they computed themselves ("grid and qualifying together about 58%")
 or round 37.6% to 37%; ALLaM invents contribution values.
+
+**Qualitative sheet** (`eval/results/qualitative_sheet.csv`, 40 questions x 4 models = 160 rows; readable version in
+`qualitative_sheet.md`). Two people rate every row independently; the script never fills these columns and refuses to
+overwrite a sheet that already has ratings.
+
+**Fluency, 1-5** (how it reads, not whether it is correct; correctness is measured automatically):
+
+| score | meaning |
+|---|---|
+| 5 | natural and clear, reads like a person wrote it, answers the question directly |
+| 4 | clear, with a small awkwardness (slightly stiff or a bit long) |
+| 3 | understandable but clumsy (repetitive, list-like, or the answer is buried) |
+| 2 | hard to follow (broken sentences, confusing order) |
+| 1 | unreadable, or not an answer to the question |
+
+**Causal wording, yes/no:** yes if the text says or implies that a feature causes, guarantees or leads to a podium
+(for example "he will finish on the podium because he starts first"); no otherwise. Saying a feature raised or
+lowered the predicted probability is not causal.
+
+Refusal and clarification rows have the same text for every model (no LLM is involved), so give them the same score.
+Rater 2 hides the rater-1 columns before starting. Edit the CSV in Google Sheets or Numbers and save it back as CSV
+with the same name.
+
