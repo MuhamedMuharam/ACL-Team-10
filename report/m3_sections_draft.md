@@ -49,12 +49,19 @@ All numbers below come from the files in `eval/results/` (the file is named afte
     head-to-head and nothing recognised "classified" or "entries". Found in the held-out set and in the qualitative
     sheet; the rules now count both words as reliability (`tests/test_intent_rules.py`). The reported held-out
     accuracy stays 0.860, the result with the rules frozen.
+13. **The other six held-out intent errors.** Each had a general cause: "climb through the field" was not known as
+    positions gained, "size of the field" matched nothing, "calendar" meant one season even for a circuit, "which
+    country" meant a circuit even with a driver named, "how did his races usually end" missed the word "usually", and
+    "laps led" was not marked as unanswerable. We fixed the patterns (v8, tested on other wordings), not the sentences.
+    Held-out went 0.860 -> 0.880 (v7) -> 1.000 (v8), but those questions had been seen. A fresh set of 20 questions,
+    committed before v8, scored 1.000 before and after: the fixes broke nothing, but the set was too plain to show a gain.
 
 ## Remaining limitations
 
 * The same people wrote the system and the test questions, so routing accuracy on the 42 QA items (1.000) is
   optimistic. The held-out intent set (0.860 after five questions were reworded) is the fairer number, and it is small (50
-  questions). One held-out failure was fixed after it was seen (problem 12), so 0.880 after that fix is not a fair score.
+  questions). Its failures were fixed after they were seen (problems 12-13), so 1.000 after the fixes is not a fair
+  score, and the fresh set of 20 that we wrote instead turned out too easy (1.000 before and after) to show a gain.
 * 20 insufficient-context probes (8 until run4); one wrong refusal still changes the rate by 0.05. The before/after
   prompt comparison used only the first 8.
 * Live SHAP for one row differs from the M1 batch values by about ±0.004 (random background draws); the top-3 order is

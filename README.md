@@ -116,11 +116,25 @@ set and never has to ask. Confusion matrices: `eval/results/intent_intent_*_fina
 five held-out questions were reworded so they no longer resemble the classifier examples (before that the hybrid
 scored 0.920 on the held-out set).
 
-**One fix after the held-out run (v7).** "How many classified finishes did Williams manage in 2019 compared to
-entries?" was sent to head-to-head by "compared to", and the app asked for two drivers. The rules now treat
-"classified" and "entries" as reliability words (`tests/test_intent_rules.py`). With that fix the held-out hybrid
-accuracy is 0.880 (`intent_intent_*_v7.txt`), but this is not a fair measure any more: the fix was made after seeing
-that held-out failure. 0.860 stays the reported number; a fair re-measure needs new questions.
+**Fixes after the held-out run (v7, v8).** All 7 held-out failures were looked at and the rule behind each was made
+more general, never the exact sentence. v7: "classified" and "entries" count as reliability (the Williams question
+went to head-to-head because of "compared to"). v8: "climb through the field" / "biggest climb" = positions gained;
+"size of the field" = how many drivers; a circuit "on the calendar" = how many Grands Prix it hosted; "which country"
+with a driver named = nationality; "how did X's races usually end" = retirement reasons; "laps led" = out of scope (no
+such data). Tests: `tests/test_intent_rules.py` (other wordings than the test questions).
+
+| deployed hybrid | labelled (60) | held-out (50) | fresh (20) |
+|---|---|---|---|
+| frozen rules (`*_final.txt`, fresh: `*_v7.txt`) | 0.983 | **0.860** | 1.000 |
+| after v7 (`*_v7.txt`) | 0.983 | 0.880 | 1.000 |
+| after v8 (`*_v8.txt`) | 0.983 | 1.000 | 1.000 |
+
+The held-out gains are not a fair score: the fixes were made after seeing those failures, so 0.860 stays the reported
+held-out number. To measure fairly we wrote a **fresh set of 20 questions** (2 per intent, `eval/testsets/intent_fresh.csv`)
+and committed it before the v8 fixes. The classifier already scored 1.000 on it before v8 and still does after, so the
+fresh set shows the fixes broke nothing, but it cannot show a gain: its questions turned out to be phrased plainly.
+We did not rewrite it after seeing that result. The labelled set (0.983) and the 63 QA items (routing 1.000,
+`qa_routing_v8_summary.txt`) are unchanged.
 
 ## Entities, clarifications and the session cache
 
@@ -174,7 +188,7 @@ before the race date. The actual finish is shown next to the prediction for comp
 
 | what | script | result file |
 |---|---|---|
-| intent classifiers, 60 labelled + 50 held-out questions | `eval/intent_eval.py` | `intent_intent_*_final.txt` |
+| intent classifiers, 60 labelled + 50 held-out + 20 fresh questions | `eval/intent_eval.py` | `intent_intent_*_final.txt`, `*_v7.txt`, `*_v8.txt` |
 | QA: 63 items (40 standard, 9 follow-up, 5 ambiguous, 4 out-of-scope, 5 empty; runs 1-4 used the first 42, the last 21 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt`, `qa_run5_summary.txt` |
 | before/after on the weakest metric | `eval/qa_eval.py` (run1 vs run2) | `before_after_refusal.txt` |
 | prediction explanations: 6 test-season cases x 4 models | `eval/prediction_eval.py` | `prediction_eval_summary.txt` |
@@ -186,8 +200,8 @@ read from that template's output when the evaluation runs.
 
 **Pipeline.** All 42 QA items of runs 1-4 are routed to the right template with the right parameters, all 4 out-of-scope
 questions are refused, and all 4 empty-result questions get "no data". This is optimistic (we wrote both the system and
-the items); on the 50 held-out questions the current pipeline handles 44 correctly, and the 6 failures are intent errors
-(`error_analysis_v7.txt`; one of them, the Williams question above, was fixed after it was seen).
+the items); on the 50 held-out questions the pipeline handled 43 correctly with the frozen rules and handles all 50
+after the v7/v8 fixes (`error_analysis_v8.txt`), which were made after seeing those failures (see the intent section).
 
 **LLMs** (same prompt and same retrieved rows for every model; run2 prompt; 34 answerable items, 8 probes):
 

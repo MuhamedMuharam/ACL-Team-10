@@ -4,8 +4,8 @@ Why (eval/results/intent_*_final.txt): on the held-out set, written after the ru
 later reworded so they do not resemble the classifier examples), the rules alone and the embedding classifier
 alone both reach 0.820. The rules' misses are mostly "no cue" (they ask), the embedding's misses are mostly
 confident wrong routes. Rules first + embedding only when no rule pattern fires reaches 0.860 held-out and 0.983
-on the labelled set. (0.880 held-out after the v7 rule fix, intent_*_v7.txt; not a fair score, since that fix
-came after seeing the failure.) Out of scope still comes only from the explicit rule, never from similarity.
+on the labelled set. (Held-out 0.880 after the v7 rule fix and 1.000 after v8, intent_*_v7/v8.txt; not fair
+scores, since those fixes came after seeing the failures. A fresh set of 20 scores 1.000 before and after v8.) Out of scope still comes only from the explicit rule, never from similarity.
 """
 from preprocessing.intent_rules import classify as rule_classify
 
