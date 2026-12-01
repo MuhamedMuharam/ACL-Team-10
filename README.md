@@ -106,13 +106,21 @@ out of scope comes from the out-of-scope patterns, or from a question with no Fo
 
 | classifier | labelled set (60) | held-out set (50) | asked to rephrase (held-out) |
 |---|---|---|---|
-| rules | 0.967 | 0.880 | 0.060 |
-| embedding | 0.867 | 0.880 | 0.020 |
-| **hybrid (deployed)**: rules first, embedding when no rule fires | 0.967 | **0.920** | 0.000 |
+| rules | 0.967 | 0.820 | 0.080 |
+| embedding | 0.867 | 0.820 | 0.060 |
+| **hybrid (deployed)**: rules first, embedding when no rule fires | 0.983 | **0.860** | 0.000 |
 
 The labelled set was used while writing the rules, so its numbers are optimistic. The held-out set was written after
 the rules were frozen and is the fair comparison. The hybrid is deployed because it is the most accurate on the held-out
-set and never has to ask. Confusion matrices: `eval/results/intent_intent_*_final.txt`.
+set and never has to ask. Confusion matrices: `eval/results/intent_intent_*_final.txt`. These are the numbers after
+five held-out questions were reworded so they no longer resemble the classifier examples (before that the hybrid
+scored 0.920 on the held-out set).
+
+**One fix after the held-out run (v7).** "How many classified finishes did Williams manage in 2019 compared to
+entries?" was sent to head-to-head by "compared to", and the app asked for two drivers. The rules now treat
+"classified" and "entries" as reliability words (`tests/test_intent_rules.py`). With that fix the held-out hybrid
+accuracy is 0.880 (`intent_intent_*_v7.txt`), but this is not a fair measure any more: the fix was made after seeing
+that held-out failure. 0.860 stays the reported number; a fair re-measure needs new questions.
 
 ## Entities, clarifications and the session cache
 
@@ -178,7 +186,8 @@ read from that template's output when the evaluation runs.
 
 **Pipeline.** All 42 QA items of runs 1-4 are routed to the right template with the right parameters, all 4 out-of-scope
 questions are refused, and all 4 empty-result questions get "no data". This is optimistic (we wrote both the system and
-the items); on the 50 held-out questions the pipeline handles 46 correctly, and the 4 failures are intent errors.
+the items); on the 50 held-out questions the current pipeline handles 44 correctly, and the 6 failures are intent errors
+(`error_analysis_v7.txt`; one of them, the Williams question above, was fixed after it was seen).
 
 **LLMs** (same prompt and same retrieved rows for every model; run2 prompt; 34 answerable items, 8 probes):
 

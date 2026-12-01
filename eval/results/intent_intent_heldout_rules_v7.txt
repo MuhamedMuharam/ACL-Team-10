@@ -1,0 +1,38 @@
+rules classifier on intent_heldout (v7)
+n = 50 | accuracy = 0.840 | asked to rephrase = 0.080
+
+confusion matrix (rows = true intent, columns = predicted; ASK = asked the user to rephrase)
+      DP  CP  H2H  RF  QG  PS  SH  PROF  PRED  OOS  ASK
+DP     4   0    0   0   0   0   0     0     0    0    1
+CP     0   5    0   0   0   0   0     0     0    0    0
+H2H    0   0    5   0   0   0   0     0     0    0    0
+RF     0   0    0   4   0   0   1     0     0    0    0
+QG     0   0    0   1   4   0   0     0     0    0    0
+PS     0   0    0   0   0   5   0     0     0    0    0
+SH     0   0    0   0   0   0   3     0     0    0    2
+PROF   1   0    0   1   0   0   0     3     0    0    0
+PRED   0   0    0   0   0   0   0     0     5    0    0
+OOS    0   0    0   0   0   0   0     0     0    4    1
+
+per-intent accuracy
+intent
+driver_performance         0.8
+constructor_performance    1.0
+head_to_head               1.0
+race_facts                 0.8
+qualifying_grid            0.8
+pit_stops                  1.0
+season_history             0.6
+driver_profile             0.6
+podium_prediction          1.0
+out_of_scope               0.8
+
+errors:
+  [driver_performance -> nan] How has Carlos Sainz fared at Silverstone over the years?
+  [race_facts -> season_history] How often has Interlagos been on the calendar?
+  [qualifying_grid -> race_facts] At the 2023 Las Vegas Grand Prix, who had the biggest climb through the field?
+  [season_history -> nan] What was the size of the 2010 driver field?
+  [season_history -> nan] Who were the top five scorers of 2012?
+  [driver_profile -> race_facts] Which country does Kevin Magnussen represent?
+  [driver_profile -> driver_performance] How did Lance Stroll's races usually end?
+  [out_of_scope -> nan] How many laps did Hamilton lead at Silverstone in 2020?

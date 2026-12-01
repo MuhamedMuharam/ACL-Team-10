@@ -61,6 +61,8 @@ P = {
         (r"\bhow often did .* (cars? )?finish\b", 2.5), (r"\b(retire\w*|breakdowns?|failures?|break down|mechanical)\b", 1.5),
         (r"\b(team|constructor)\b", 0.5), (r"\b(cars?)\b", 0.5), (r"\bdependab\w*\b", 3),
         (r"\b(reached|saw|made it to) the (chequered|checkered) flag\b", 2.5), (r"\bended .* races? early\b", 2.5),
+        # v7 (after the held-out run): "classified finishes ... compared to entries" is reliability, not a head-to-head
+        (r"\bclassified( finish\w*)?\b", 2.5), (r"\b(entries|entered)\b", 1),
     ],
     "driver_performance": [
         (r"\b(wins?|won|victories|victory)\b", 1.5), (r"\bpodiums?\b", 1.5), (r"\bpoints?\b", 1.2), (r"\bscored?\b", 1),

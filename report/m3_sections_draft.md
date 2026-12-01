@@ -44,10 +44,17 @@ All numbers below come from the files in `eval/results/` (the file is named afte
     only saw "And in 2018?", not that the question was who won. The pipeline now passes a follow-up together with the
     question it follows; all 5 follow-up items are then correct for every model and style (`qa_run3_followups_summary.txt`).
 
+12. **"Compared to" meant head-to-head even for a team.** "How many classified finishes did Williams manage in 2019
+    compared to entries?" made the app ask which two drivers to compare, because "compared to" scored for
+    head-to-head and nothing recognised "classified" or "entries". Found in the held-out set and in the qualitative
+    sheet; the rules now count both words as reliability (`tests/test_intent_rules.py`). The reported held-out
+    accuracy stays 0.860, the result with the rules frozen.
+
 ## Remaining limitations
 
 * The same people wrote the system and the test questions, so routing accuracy on the 42 QA items (1.000) is
-  optimistic. The held-out intent set (0.920) is the fairer number, and it is small (50 questions).
+  optimistic. The held-out intent set (0.860 after five questions were reworded) is the fairer number, and it is small (50
+  questions). One held-out failure was fixed after it was seen (problem 12), so 0.880 after that fix is not a fair score.
 * 20 insufficient-context probes (8 until run4); one wrong refusal still changes the rate by 0.05. The before/after
   prompt comparison used only the first 8.
 * Live SHAP for one row differs from the M1 batch values by about ±0.004 (random background draws); the top-3 order is
