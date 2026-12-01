@@ -1,0 +1,34 @@
+embedding classifier on intent_fresh (v8)
+n = 20 | accuracy = 0.800 | asked to rephrase = 0.050
+
+confusion matrix (rows = true intent, columns = predicted; ASK = asked the user to rephrase)
+      DP  CP  H2H  RF  QG  PS  SH  PROF  PRED  OOS  ASK
+DP     2   0    0   0   0   0   0     0     0    0    0
+CP     0   2    0   0   0   0   0     0     0    0    0
+H2H    0   0    2   0   0   0   0     0     0    0    0
+RF     0   0    0   2   0   0   0     0     0    0    0
+QG     0   0    0   1   1   0   0     0     0    0    0
+PS     0   0    0   0   0   2   0     0     0    0    0
+SH     0   0    0   1   0   0   0     0     0    0    1
+PROF   0   0    0   0   0   0   0     2     0    0    0
+PRED   0   0    0   0   0   0   0     0     2    0    0
+OOS    0   0    0   0   0   0   0     0     1    1    0
+
+per-intent accuracy
+intent
+driver_performance         1.0
+constructor_performance    1.0
+head_to_head               1.0
+race_facts                 1.0
+qualifying_grid            0.5
+pit_stops                  1.0
+season_history             0.0
+driver_profile             1.0
+podium_prediction          1.0
+out_of_scope               0.5
+
+errors:
+  [qualifying_grid -> race_facts] Who took pole position for the 2019 Monaco Grand Prix?
+  [season_history -> race_facts] Who was crowned world champion in 2009?
+  [season_history -> nan] How many rounds did the 1975 season have?
+  [out_of_scope -> podium_prediction] What is the top speed of a Formula 1 car?

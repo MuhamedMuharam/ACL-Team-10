@@ -32,6 +32,9 @@ P = {
         (r"\b(places?|positions?) (gained|made up)\b", 3), (r"\bfrom the (back|grid)\b", 1.5),
         (r"\bgrid\b", 1), (r"\bstarting (position|slot|spot|place)\b", 2), (r"\bstarted (from )?(p\d|on pole|\w+ on the grid)\b", 1),
         (r"\bimprove\w*\b.*\b(start\w*|grid)\b", 2), (r"\bfrom p1\b|\bstart(ed)? from p1\b", 2),
+        # v8: other ways to say "positions gained"
+        (r"\b(climb\w*|charg\w*|mov\w* up|progress\w*|came) (through|up) the (field|order|pack)\b", 3),
+        (r"\bbiggest (climb|gain|charge|comeback)\b", 2.5),
     ],
     "pit_stops": [
         (r"\bpit[- ]?(stop|stops|lane|crew|work)\b", 3), (r"\bstops?\b", 1.5), (r"\b(stopped|pitted|pitting|pits)\b", 2.5),
@@ -47,6 +50,7 @@ P = {
         (r"\b(standings|points table|classification)\b", 2), (r"\bseason (overview|summary)\b", 2.5),
         (r"\btop (teams?|constructors?|drivers)\b", 1.5), (r"\b(constructors'?|drivers'?) (championship|title)\b", 2),
         (r"\bwhich (team|constructor) scored the most\b", 2.5), (r"\b(line-?up|entry list|calendar|rounds)\b", 2.5),
+        (r"\b(size of|how (big|large) was) the\b.*\bfield\b|\bdriver field\b|\bfield size\b", 3),  # v8
         (r"\bhow (large|big)\b.*\b(field|grid|line-?up|season)\b", 2), (r"\bdifferent (team|constructor)s?\b", 3),
         (r"\btopped the points\b", 2),
         # v5: every race of a season ("Who won each race in 2021?", "Which races did Ferrari win in 2019?")
@@ -74,6 +78,7 @@ P = {
     ],
     "race_facts": [
         (r"\bwho won the\b", 2.5), (r"\b(winner|won|podium|top three|top 3)\b.*\bgrand prix\b", 2.5), (r"\bgrand prix\b", 1),
+        (r"\b(been|appeared|featured) on the calendar\b", 3),  # v8: "How often has Interlagos been on the calendar?"
         (r"\bwhere is\b", 3), (r"\b(located|location|which country|what country|which city|coordinates)\b", 3),
         (r"\b(races?|grands? prix) ((were|was|have been|has been) )?(held|hosted|run|staged)\b", 3), (r"\bhow many (times|races|grands prix)\b(?!.*\b(pit\w*|stops?|stopped|come in|came in|poles?|qualif\w*|win|won|wins|podiums?|finish\w*)\b).*\b(held|host\w*|at|staged)\b", 2.5),
         (r"\bhost(ed|s)?\b", 2), (r"\bwhich years\b", 1.5), (r"\bmost (wins|victories) at\b", 2.5), (r"\bwho (has )?won (the )?most\b.*\bat\b", 2.5),
@@ -86,9 +91,10 @@ P = {
         (r"\bnationality\b|\bwhere is .* from\b|\bwhat country is .* from\b", 3), (r"\b(profile|biography|bio)\b", 3),
         (r"\bwhich teams did\b|\bteams? (has|did) .* (drive|race)\w* for\b|\bdrove for\b|\braced for\b", 3),
         (r"\b(car number|permanent number|driver code)\b", 3),
-        (r"\bhow did .* races end\b|\b(why|how) did .* retire\b|\bretirement reasons\b", 2.5),
+        (r"\bhow did .* races? (usually |normally |typically |mostly )?end\b|\b(why|how) did .* retire\b|\bretirement reasons\b", 2.5),
         (r"\bcomes? from\b", 3), (r"\b(outfits|teams) .*\b(driven|raced) for\b|\bdriven for\b", 3),
         (r"\brace number\b", 3), (r"\breasons?\b.*\b(fail\w* to finish|retire\w*|dnf)\b", 3), (r"\bwhen was .* born\b", 3),
+        (r"\brepresent\w*\b", 3),  # v8: "Which country does X represent?"
     ],
 }
 
@@ -102,6 +108,7 @@ OOS = [
     r"\b(engine (mode|map|supplier)|downforce|aero|setup|telemetry|horsepower|fuel load)\b",
     r"\b(2025|2026|2027|2028|2029|2030|next season|next year)\b", r"\bpenalt(y|ies) (points|on (his|the) (super)?licen[cs]e)\b",
     r"\b(overtakes?|overtaking moves|crash(es)? on lap|safety cars?|red flags?|radio)\b",
+    r"\blaps? (led|in the lead)\b|\b(lead|led) (the most |\d+ |many )?laps\b|\blaps did .* lead\b",  # v8: no laps-led data
 ]
 F1_WORDS = r"\b(f1|formula ?1|formula one|grand prix|gp|race|races|raced|driver|drivers|team|teams|constructor|season|circuit|track|podium|pole|qualif\w*|pit|wins?|won|points|champion\w*|grid|finish\w*)\b"
 
@@ -139,6 +146,11 @@ def classify(text, ents=None):
         if ents.drivers and ents.race_name and ents.year_from == ents.year_to and ents.year_from is not None \
                 and re.search(r"\b(will|could|would|going to|likely)\b", t):
             scores["podium_prediction"] += 2
+        if ents.drivers and ents.circuit is None and not ents.race_name and re.search(r"\b(which|what) country\b", t):
+            scores["driver_profile"] += 1.0                       # v8: "Which country does Magnussen represent?"
+            scores["race_facts"] *= 0.3
+        if ents.circuit is not None and not ents.drivers and ents.year_from is None:
+            scores["season_history"] *= 0.5                       # v8: a circuit with no year is not a one-season question
         if ents.race_name and scores["pit_stops"] == 0 and scores["qualifying_grid"] == 0:
             scores["race_facts"] += 1.0
         if ents.drivers and not ents.circuit and not ents.race_name:
