@@ -1,0 +1,21 @@
+question,intent
+How many points did Sebastian Vettel collect in 2013?,driver_performance
+How many Grands Prix has Oscar Piastri won in his career?,driver_performance
+How dependable were McLaren's cars in 2017?,constructor_performance
+What were the main reasons Haas cars dropped out of races in 2023?,constructor_performance
+"Between Vettel and Webber at Red Bull, who usually finished higher?",head_to_head
+Did Norris or Piastri qualify better as McLaren teammates?,head_to_head
+Who took pole position for the 2019 Monaco Grand Prix?,qualifying_grid
+Which driver gained the most places at the 2021 Hungarian Grand Prix?,qualifying_grid
+What was the average pit stop time at the 2022 Italian Grand Prix?,pit_stops
+How many times did Fernando Alonso pit in 2023?,pit_stops
+Who was crowned world champion in 2009?,season_history
+How many rounds did the 1975 season have?,season_history
+Who finished second at the 2016 Japanese Grand Prix?,race_facts
+In which country is the Red Bull Ring?,race_facts
+When was Charles Leclerc born?,driver_profile
+What is Fernando Alonso's permanent car number?,driver_profile
+Can Lando Norris finish in the top three at the 2024 Abu Dhabi Grand Prix?,podium_prediction
+How likely is a podium for Oscar Piastri at the 2024 Dutch Grand Prix?,podium_prediction
+What is the top speed of a Formula 1 car?,out_of_scope
+Who will drive for Ferrari in 2027?,out_of_scope
