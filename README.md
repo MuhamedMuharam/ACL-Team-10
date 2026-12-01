@@ -123,17 +123,23 @@ went to head-to-head because of "compared to"). v8: "climb through the field" / 
 with a driver named = nationality; "how did X's races usually end" = retirement reasons; "laps led" = out of scope (no
 such data). Tests: `tests/test_intent_rules.py` (other wordings than the test questions).
 
-| deployed hybrid | labelled (60) | held-out (50) | fresh (20) |
-|---|---|---|---|
-| frozen rules (`*_final.txt`, fresh: `*_v7.txt`) | 0.983 | **0.860** | 1.000 |
-| after v7 (`*_v7.txt`) | 0.983 | 0.880 | 1.000 |
-| after v8 (`*_v8.txt`) | 0.983 | 1.000 | 1.000 |
+| deployed hybrid | labelled (60) | held-out (50) | fresh (20) | independent (20) |
+|---|---|---|---|---|
+| frozen rules (`*_final.txt`, fresh: `*_v7.txt`) | 0.983 | **0.860** | 1.000 | **0.950** |
+| after v7 (`*_v7.txt`) | 0.983 | 0.880 | 1.000 | 0.950 |
+| after v8 (`*_v8.txt`) | 0.983 | 1.000 | 1.000 | 0.950 |
 
 The held-out gains are not a fair score: the fixes were made after seeing those failures, so 0.860 stays the reported
 held-out number. To measure fairly we wrote a **fresh set of 20 questions** (2 per intent, `eval/testsets/intent_fresh.csv`)
 and committed it before the v8 fixes. The classifier already scored 1.000 on it before v8 and still does after, so the
 fresh set shows the fixes broke nothing, but it cannot show a gain: its questions turned out to be phrased plainly.
-We did not rewrite it after seeing that result. The labelled set (0.983) and the 63 QA items (routing 1.000,
+We did not rewrite it after seeing that result. Instead a separate agent, given only the descriptions of the ten
+intents (no rules, examples, test questions or fixes), wrote an **independent set of 20 questions**
+(`eval/testsets/intent_independent.csv`), committed before any classifier ran on it. All three rule versions score
+0.950 on it (`intent_intent_independent_*_indep_*.txt`); the one miss, "who took the win at Monza in 2018?", goes to
+driver performance in every version and is left unfixed so the set stays unseen. So the fixes repair the phrasings
+they were written for and break nothing, but they do not raise the score on new questions: 0.950 on unseen questions
+is the best estimate of the deployed classifier. The labelled set (0.983) and the 63 QA items (routing 1.000,
 `qa_routing_v8_summary.txt`) are unchanged.
 
 ## Entities, clarifications and the session cache

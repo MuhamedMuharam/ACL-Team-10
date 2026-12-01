@@ -55,13 +55,17 @@ All numbers below come from the files in `eval/results/` (the file is named afte
     "laps led" was not marked as unanswerable. We fixed the patterns (v8, tested on other wordings), not the sentences.
     Held-out went 0.860 -> 0.880 (v7) -> 1.000 (v8), but those questions had been seen. A fresh set of 20 questions,
     committed before v8, scored 1.000 before and after: the fixes broke nothing, but the set was too plain to show a gain.
+    So a separate agent that saw only the intent descriptions wrote 20 more questions, committed before testing. The
+    frozen, v7 and v8 rules all score 0.950 on them (one miss: "who took the win at Monza in 2018?" -> driver
+    performance, left unfixed). Honest result: the fixes do not raise accuracy on unseen questions; 0.950 is our
+    best estimate for new users' questions.
 
 ## Remaining limitations
 
 * The same people wrote the system and the test questions, so routing accuracy on the 42 QA items (1.000) is
   optimistic. The held-out intent set (0.860 after five questions were reworded) is the fairer number, and it is small (50
   questions). Its failures were fixed after they were seen (problems 12-13), so 1.000 after the fixes is not a fair
-  score, and the fresh set of 20 that we wrote instead turned out too easy (1.000 before and after) to show a gain.
+  score. On 20 independent questions written by a separate agent every rule version scores 0.950 (problem 13).
 * 20 insufficient-context probes (8 until run4); one wrong refusal still changes the rate by 0.05. The before/after
   prompt comparison used only the first 8.
 * Live SHAP for one row differs from the M1 batch values by about ±0.004 (random background draws); the top-3 order is
