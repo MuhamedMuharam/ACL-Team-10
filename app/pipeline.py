@@ -152,7 +152,10 @@ class Assistant:
                      "entities_named": sorted(ents.named_slots())})
 
         if intent == "out_of_scope":
-            return self._finish(turn, session, "refuse", REFUSAL, t0)            # cache untouched, no trace
+            late = re.search(r"\b(202[5-9]|2030)\b", message_to_parse)
+            text = (f"My knowledge graph covers {YEAR_MIN}-{YEAR_MAX}, so I have no data for {late.group(1)}. "
+                    f"Try a season up to {YEAR_MAX}, for example 'How many podiums did Leclerc get in 2022?'") if late else REFUSAL
+            return self._finish(turn, session, "refuse", text, t0)                # cache untouched, no trace
         if intent is None:
             reason = c.get("reason")
             msg = ("I'm not sure what you are asking. Could you rephrase it? For example: 'How many wins did Hamilton "

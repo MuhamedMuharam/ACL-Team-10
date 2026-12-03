@@ -53,6 +53,10 @@ ss.setdefault("view", "Chat")
 ss.setdefault("pred_req", None)
 ss.setdefault("pred_result", None)
 
+# apply a view switch requested during the previous run (must happen before the "view" radio is created)
+if ss.get("goto_view"):
+    ss.view = ss.pop("goto_view")
+
 
 # ---------------------------------------------------------------------- helpers
 def node_name(n):
@@ -216,6 +220,10 @@ def chat_view():
             with st.spinner("Searching the knowledge graph and asking the models ..."):
                 t = BOT.handle(ss.session, q, models=models, few_shot=few)
         ss.chat.append({"role": "assistant", "turn": t})
+        if t.get("kind") == "predict" and t.get("prediction_request"):
+            ss.pred_req = t["prediction_request"]      # same effect as open_prediction(), minus the view assignment
+            ss.pred_result = None
+            ss.goto_view = "Prediction"                # applied at the top of the next run, before the radio exists
         st.rerun()
 
 
