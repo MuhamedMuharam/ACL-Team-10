@@ -116,12 +116,10 @@ set and never has to ask. Confusion matrices: `eval/results/intent_intent_*_fina
 five held-out questions were reworded so they no longer resemble the classifier examples (before that the hybrid
 scored 0.920 on the held-out set).
 
-**Fixes after the held-out run (v7, v8).** All 7 held-out failures were looked at and the rule behind each was made
-more general, never the exact sentence. v7: "classified" and "entries" count as reliability (the Williams question
-went to head-to-head because of "compared to"). v8: "climb through the field" / "biggest climb" = positions gained;
-"size of the field" = how many drivers; a circuit "on the calendar" = how many Grands Prix it hosted; "which country"
-with a driver named = nationality; "how did X's races usually end" = retirement reasons; "laps led" = out of scope (no
-such data). Tests: `tests/test_intent_rules.py` (other wordings than the test questions).
+**Fixes after the held-out run (v7, v8).** Each of the 7 held-out failures was fixed by making its rule more
+general, never the exact sentence: v7 "classified" / "entries" = reliability; v8 "climb through the field", "size of
+the field", "on the calendar", "which country" + a driver, "races usually end", and "laps led" = out of scope. Other
+wordings are tested in `tests/test_intent_rules.py`.
 
 | deployed hybrid | labelled (60) | held-out (50) | fresh (20) | independent (20) |
 |---|---|---|---|---|
@@ -129,18 +127,13 @@ such data). Tests: `tests/test_intent_rules.py` (other wordings than the test qu
 | after v7 (`*_v7.txt`) | 0.983 | 0.880 | 1.000 | 0.950 |
 | after v8 (`*_v8.txt`) | 0.983 | 1.000 | 1.000 | 0.950 |
 
-The held-out gains are not a fair score: the fixes were made after seeing those failures, so 0.860 stays the reported
-held-out number. To measure fairly we wrote a **fresh set of 20 questions** (2 per intent, `eval/testsets/intent_fresh.csv`)
-and committed it before the v8 fixes. The classifier already scored 1.000 on it before v8 and still does after, so the
-fresh set shows the fixes broke nothing, but it cannot show a gain: its questions turned out to be phrased plainly.
-We did not rewrite it after seeing that result. Instead a separate agent, given only the descriptions of the ten
-intents (no rules, examples, test questions or fixes), wrote an **independent set of 20 questions**
-(`eval/testsets/intent_independent.csv`), committed before any classifier ran on it. All three rule versions score
-0.950 on it (`intent_intent_independent_*_indep_*.txt`); the one miss, "who took the win at Monza in 2018?", goes to
-driver performance in every version and is left unfixed so the set stays unseen. So the fixes repair the phrasings
-they were written for and break nothing, but they do not raise the score on new questions: 0.950 on unseen questions
-is the best estimate of the deployed classifier. The labelled set (0.983) and the 63 QA items (routing 1.000,
-`qa_routing_v8_summary.txt`) are unchanged.
+The held-out gains are not a fair score (the failures were seen), so **0.860** stays the reported held-out number.
+Two unseen sets check the fixes: a **fresh** set (`eval/testsets/intent_fresh.csv`, 20 questions written before v8)
+scores 1.000 before and after, so nothing broke; an **independent** set (`eval/testsets/intent_independent.csv`, 20
+questions written by a separate agent from the intent descriptions only, committed before any run) scores **0.950**
+with every rule version (its one miss, "who took the win at Monza in 2018?", is left unfixed). The fixes do not raise
+accuracy on new questions: 0.950 is the best estimate for unseen questions. QA routing stays 63/63
+(`qa_routing_v8_summary.txt`).
 
 ## Entities, clarifications and the session cache
 
