@@ -308,7 +308,7 @@ def prediction_view():
         lime = st.checkbox("Also compute LIME (about 5 s)")
         go = st.form_submit_button("Predict", type="primary")
     if go:
-        if not manual and "grid_penalty" not in unknown and values.get("grid_pos") is not None and values.get("quali_position") is not None \
+        if not manual and "grid_penalty" not in unknown and "grid_penalty" not in given and values.get("grid_pos") is not None and values.get("quali_position") is not None \
                 and ("grid_pos" in given or "quali_position" in given):
             values["grid_penalty"] = values["grid_pos"] - values["quali_position"]      # keep it consistent with a changed grid
         with st.spinner("Predicting and explaining ..."):
