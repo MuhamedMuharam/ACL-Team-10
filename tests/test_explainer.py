@@ -85,3 +85,10 @@ def test_causal_flag_ignores_negation():
     from prediction.explainer import CAUSAL
     assert not CAUSAL.search("These are what the model relies on, not causes.")
     assert CAUSAL.search("His grid slot caused the podium.")
+
+
+def test_prediction_cases_are_labelled_with_their_race(svc):
+    from eval.prediction_eval import CASES
+    for label, driver_id, race_id in CASES:
+        race = svc.info(driver_id, race_id)["race"].replace("Grand Prix", "GP")
+        assert label.endswith(race), (label, race)

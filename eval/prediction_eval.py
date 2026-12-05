@@ -28,7 +28,7 @@ CASES = [  # (label, driverId, raceId)
     ("TP Verstappen, 2023 Belgian GP", 830, 1110),
     ("FP Verstappen, 2024 Australian GP", 830, 1123),
     ("FN Gasly, 2023 Dutch GP", 842, 1111),
-    ("FN Leclerc, 2024 race 1144", 844, 1144),
+    ("FN Leclerc, 2024 Abu Dhabi GP", 844, 1144),
     ("TN Stroll, 2023 Saudi Arabian GP", 840, 1099),
     ("TN Bearman (debut), 2024 Saudi Arabian GP", 860, 1122),
 ]
