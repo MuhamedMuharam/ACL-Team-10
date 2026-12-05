@@ -149,8 +149,10 @@ def test_size_of_the_field_gets_the_season_overview(a, q):
 @pytest.mark.parametrize("q", [
     "Who scored the most points in 2021?", "Who led the points in 2021?", "Who led the field in points in 2021?",
     "Who led the driver field in points in 2021?", "What was the size of the gap at the top of the 2021 standings?",
+    "What was the size of the title margin over the field in 2021?",
+    "What was the size of the points lead over the rest of the field in 2021?",
 ])
-def test_points_questions_stay_on_the_points_table(a, q):
+def test_points_and_standings_questions_stay_on_the_points_table(a, q):
     t = chat(a, q)[-1]
     assert (t["intent"], t["template"]) == ("season_history", "season_points_table"), q
 
