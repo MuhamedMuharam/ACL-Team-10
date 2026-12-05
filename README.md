@@ -54,7 +54,7 @@ The model file is already in `models/`. To rebuild it from the M1 data and check
 | folder | what it does |
 |---|---|
 | `preprocessing/` | entity extraction (`entities.py`), rule-based and embedding intent classifiers (`intent_rules.py`, `intent_embed.py`, `intent.py`), session cache (`session.py`) |
-| `retrieval/` | Neo4j connection (`kg.py`), the 32 parameterised Cypher templates and their evidence queries (`templates.py`), router (`router.py`), a pandas version of every template for cross-checking (`pandas_reference.py`) |
+| `retrieval/` | Neo4j connection (`kg.py`), the 33 parameterised Cypher templates and their evidence queries (`templates.py`), router (`router.py`), a pandas version of every template for cross-checking (`pandas_reference.py`) |
 | `llm/` | prompts (`prompts.py`), Groq calls (`providers.py`), the no-LLM direct reading (`fallback.py`) |
 | `prediction/` | M1 cleaning and features (`m1_features.py`), the pre-race feature builder (`prerace_features.py`), model + SHAP/LIME + explanation (`explainer.py`) |
 | `app/` | the pipeline that ties a turn together (`pipeline.py`) and the Streamlit app (`streamlit_app.py`) |
@@ -72,10 +72,10 @@ relationship or property.
 
 ## Intents and templates
 
-10 intents (9 answerable + out of scope), 32 templates. Every template is a fixed Cypher string with `$parameters`
+10 intents (9 answerable + out of scope), 33 templates. Every template is a fixed Cypher string with `$parameters`
 (entity ids and years from the extractor, never user text), returns named columns and ends with an aggregation or a
-`LIMIT`. 30 templates use 2+ hops, 6 require more than one entity (driver + circuit, driver + race, team + circuit, two
-drivers, two seasons), and 27 are new compared with the five M2 queries. Every template also takes every optional
+`LIMIT`. 31 templates use 2+ hops, 6 require more than one entity (driver + circuit, driver + race, team + circuit, two
+drivers, two seasons), and 28 are new compared with the five M2 queries. Every template also takes every optional
 filter the schema supports for it (driver / team / circuit / seasons, `$x IS NULL OR ...`, no change when not given):
 the router fills all template parameters the same way (`retrieval/router.py` `fill`), a named entity that a kind of
 answer cannot use is reported as unused instead of being dropped (`NOT_APPLICABLE`), and
@@ -90,7 +90,7 @@ Every template was run on the live graph and matched against the same computatio
 | head_to_head | Norris or Ricciardo at McLaren? | h2h_race, h2h_qualifying |
 | race_facts | Who won the 2019 German Grand Prix? | race_podium, circuit_races, circuit_info, circuit_winners |
 | qualifying_grid | Who took the most poles in 2012? | driver_qualifying, season_poles, race_grid_gains, race_qualifying, circuit_poles |
-| pit_stops | Fastest stop at the 2023 Qatar GP? | race_fastest_stops, race_stop_counts, driver_pit_summary |
+| pit_stops | Fastest stop at the 2023 Qatar GP? | race_fastest_stops, race_stop_extremes, race_stop_counts, driver_pit_summary |
 | season_history | Who led the points in 2021? | season_points_table, season_constructor_table, season_overview, team_changes, season_race_winners |
 | driver_profile | Who is Charles Leclerc? | driver_profile, driver_retirements |
 | podium_prediction | Will Verstappen get a podium at Spa 2023 from P6? | prediction view (+ 3 `ctx_*` pre-race templates) |

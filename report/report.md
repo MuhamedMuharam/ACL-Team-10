@@ -72,7 +72,7 @@ flowchart TD
         N[("Driver, Constructor, Circuit, Season, Race,<br/>Result, Qualifying, PitStop, Status")]
     end
 
-    RT --> CY["32 parameterised Cypher templates<br/>retrieval/templates.py"]
+    RT --> CY["33 parameterised Cypher templates<br/>retrieval/templates.py"]
     CY --> N
     N --> ROWS["Rows + scope + evidence subgraph"]
     ROWS -->|no rows| ND["'The knowledge graph does not have the data'"]
@@ -173,7 +173,7 @@ reuses the cached driver. An out-of-scope message does not touch the cache. The 
 Each intent handles different questions, not paraphrases of one (for example driver_performance covers season
 totals, career totals, per-season tables, a circuit record and a single race result).
 
-### 4.1 The 32 Cypher templates (`retrieval/templates.py`)
+### 4.1 The 33 Cypher templates (`retrieval/templates.py`)
 
 Every template is a fixed Cypher string with `$parameters` (graph ids and years from the extractor, never user text),
 follows the M2 relationship directions, returns named columns and ends with an aggregation or `LIMIT`. Every optional
@@ -203,6 +203,7 @@ same computation in pandas on the raw CSVs (`retrieval/pandas_reference.py`, `te
 | | race_qualifying | 2 | race | ✓ |
 | | circuit_poles | 3 | circuit | ✓ |
 | pit_stops | race_fastest_stops | 2 | race | ✓ |
+| | race_stop_extremes | 2 | race | ✓ |
 | | race_stop_counts | 2 | race | ✓ |
 | | driver_pit_summary | 3 | driver | ✓ |
 | season_history | season_points_table | 3 | season | (M2) |
@@ -216,9 +217,9 @@ same computation in pandas on the raw CSVs (`retrieval/pandas_reference.py`, `te
 | | ctx_constructor_reliability_before | 2 | team, date, season | ✓ |
 | | ctx_driver_season_before | 3 | driver, date, season | ✓ |
 
-Brief requirements: **≥ 3 types with 2+ hops** (all 8 answerable intents have one; 30 of 32 templates); **≥ 2 types
+Brief requirements: **≥ 3 types with 2+ hops** (all 8 answerable intents have one; 31 of 33 templates); **≥ 2 types
 with more than one entity** (head-to-head, driver at a circuit, driver + race, team + circuit, team changes);
-**≥ 6 new vs the five M2 queries** (27 of 32 templates are new).
+**≥ 6 new vs the five M2 queries** (28 of 33 templates are new).
 
 Example (`driver_at_circuit`, Result → Race → Circuit plus Result → Status):
 

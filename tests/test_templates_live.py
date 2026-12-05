@@ -43,7 +43,10 @@ CASES = {
     "race_fastest_stops": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 800}, {"raceId": 961},   # 961: two stops tie for fastest
                            {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "driverId": HAM},   # HAM: out on lap 1, no stops
                            {"raceId": 1115, "constructorId": REDBULL}],
-    "race_stop_counts": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "constructorId": REDBULL}],
+    "race_stop_extremes": [{"raceId": 1031}, {"raceId": 1061}, {"raceId": 1100},          # 1061, 1100: red-flag stops over 60 s
+                           {"raceId": 1058}, {"raceId": 1031, "driverId": HAM},           # 1058: two stops tie for fastest
+                           {"raceId": 1121, "constructorId": FERRARI}],
+    "race_stop_counts": [{"raceId": 1116},{"raceId": 1110}, {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "constructorId": REDBULL}],
     "driver_race_result": [{"driverId": NOR, "raceId": 1019}, {"driverId": VER, "raceId": 1073}, {"driverId": NOR, "raceId": 900}],
     "constructor_at_circuit": [{"constructorId": FERRARI, "circuitId": MONZA},
                                {"constructorId": MCLAREN, "circuitId": MONACO, "yearFrom": 2000, "yearTo": 2010}],
@@ -135,7 +138,7 @@ def test_template_matches_pandas(kg, tables, name):
             for k, v in e.items():
                 if k in r:
                     assert _eq(r[k], v), (name, params, k, r[k], v)
-            if name in ("h2h_race", "h2h_qualifying", "race_grid_gains", "race_fastest_stops"):
+            if name in ("h2h_race", "h2h_qualifying", "race_grid_gains", "race_fastest_stops", "race_stop_extremes"):
                 for k in e:
                     if k not in ("constructorId", "driverId"):
                         assert k in r, (name, k)
@@ -174,6 +177,7 @@ NO_DATA = {
     "circuit_poles": {"circuitId": BAKU, "yearFrom": 1950, "yearTo": 2015},
     "race_fastest_stops": {"raceId": 800},                                                 # pit stops from 2011
     "race_stop_counts": {"raceId": 800},
+    "race_stop_extremes": {"raceId": 800},
     "driver_pit_summary": {"driverId": HAM, "yearFrom": 2007, "yearTo": 2010},
     "season_points_table": {"yearFrom": 2025},                                             # graph ends in 2024
     "season_constructor_table": {"yearFrom": 2025},
@@ -199,6 +203,7 @@ def test_template_returns_no_rows_when_data_is_missing(kg, name):
 
 
 def test_requirement_counts():
+    assert len(T) == 33                                        # the count the README and the report state
     qa = [t for t in T.values() if t.intent != "podium_prediction"]
     intents = {t.intent for t in qa}
     assert len(intents) >= 8                                   # + podium_prediction + out_of_scope = 10

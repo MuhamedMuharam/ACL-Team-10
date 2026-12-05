@@ -8,6 +8,8 @@ import os
 import numpy as np
 import pandas as pd
 
+from retrieval.templates import SLOW_STOP_MS
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DNQ = {"Did not qualify", "Did not prequalify", "Withdrew"}
 
@@ -192,6 +194,19 @@ def race_fastest_stops(t, p):
     return [{"milliseconds": int(x.milliseconds), "lap": int(x.lap), "driver": x.driver, "constructor": x.constructor} for x in s.itertuples()]
 
 
+def race_stop_extremes(t, p):
+    s = _team_pit(t, t["ps"][t["ps"]["raceId"] == p["raceId"]], p)
+    if p.get("driverId") is not None:
+        s = s[s["driverId"] == p["driverId"]]
+    s = s.merge(t["drivers"][["driverId", "name"]].rename(columns={"name": "driver"}), on="driverId")
+    s = s.sort_values(["milliseconds", "lap", "driver"])
+    regular = s[s["milliseconds"] <= SLOW_STOP_MS]
+    longer = len(s) - len(regular)
+    picks = [("fastest", s.head(1)), ("slowest", regular.tail(1))]
+    return [{"extreme": k, "driver": x.driver, "constructor": x.constructor, "lap": int(x.lap), "milliseconds": int(x.milliseconds),
+             "stops_over_60s": longer} for k, df in picks for x in df.itertuples()]
+
+
 def race_stop_counts(t, p):
     s = t["ps"][t["ps"]["raceId"] == p["raceId"]]
     if s.empty:
@@ -215,7 +230,7 @@ def driver_pit_summary(t, p):
     if s.empty:
         return []
     return [{"races_with_stops": s["raceId"].nunique(), "stops": len(s), "fastest_stop_ms": int(s["milliseconds"].min()),
-             "avg_stop_ms_under_60s": float(round(s.loc[s["milliseconds"] <= 60000, "milliseconds"].mean()))}]
+             "avg_stop_ms_under_60s": float(round(s.loc[s["milliseconds"] <= SLOW_STOP_MS, "milliseconds"].mean()))}]
 
 
 def season_points_table(t, p):
