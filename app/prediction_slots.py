@@ -126,12 +126,47 @@ def _consume_value(text, feature, aliases, given, team=False, driver=False):
     return _consume(text, feature, _value_pattern(feature, prefixes), given)
 
 
-def _consume_natural_rank(text, feature, pattern, given):
-    return _consume(text, feature, re.compile(pattern), given)
+_STANDINGS = r"(?P<kind>constructors?['’]?s?\s+|drivers?['’]?s?\s+)?(?:championship|standings)(?!\w)"
+_RANK_PHRASES = (
+    # "2nd in the championship", "P2 in the drivers' standings", "3 in the constructors' championship"
+    re.compile(r"(?<!\w)(?:p\s*(?P<p>\d{1,3})|(?P<n>\d{1,3})(?P<suffix>st|nd|rd|th)?)\s+in\s+(?:the\s+)?" + _STANDINGS),
+    # "leading the championship", "leads the constructors' standings", "championship leader"
+    re.compile(r"(?<!\w)(?:leading|leads)\s+the\s+" + _STANDINGS + r"|(?<!\w)championship\s+leaders?(?!\w)"),
+)
 
 
-def extract_given(text: str) -> tuple[dict, str]:
-    """Return parsed prediction inputs and the lowercased message with matches blanked."""
+def _team_subject(before, teams):
+    """True when the clause just before a standings phrase names a team ("Ferrari leading the championship")."""
+    clause = re.split(r"[,.;!?]|\band\b|\bwhile\b", before)[-1]
+    if re.search(r"(?<!\w)(?:team|constructor)s?(?:['’]s?)?(?!\w)", clause):
+        return True
+    return any(re.search(r"(?<!\w)" + re.escape(t) + r"(?!\w)", clause) for t in teams if t)
+
+
+def _natural_ranks(text, given, teams):
+    for pattern in _RANK_PHRASES:
+        for m in list(pattern.finditer(text)):
+            kind = (m.groupdict().get("kind") or "").strip()
+            number = m.groupdict().get("p") or m.groupdict().get("n")
+            if number is not None and not (m.group("p") or m.group("suffix") or kind):
+                continue                                          # "3 in the championship": too vague to read as a rank
+            if kind.startswith("constructor"):
+                feature = "con_rank_before"
+            elif kind.startswith("driver"):
+                feature = "drv_rank_before"
+            else:
+                feature = "con_rank_before" if _team_subject(text[max(0, m.start() - 60):m.start()], teams) else "drv_rank_before"
+            given.setdefault(feature, int(number) if number is not None else 1)
+            text = text[:m.start()] + " " * (m.end() - m.start()) + text[m.end():]
+    return text
+
+
+def extract_given(text: str, teams=()) -> tuple[dict, str]:
+    """Return parsed prediction inputs and the lowercased message with matches blanked.
+
+    teams: lowercased team names and aliases, so that "Ferrari leading the championship" sets the team's rank.
+    """
+    teams = tuple(teams)
     remaining = str(text).lower()
     given = {}
 
@@ -144,10 +179,21 @@ def extract_given(text: str) -> tuple[dict, str]:
         ("con_avg_finish_last5", ()),
         ("con_mech_rate_last10", (
             _phrase_with_suffix("con_mech_rate_last10", "mechanical failure rate"),
-            _team_phrase_with_suffix("con_mech_rate_last10", "team reliability"),
         )),
     ):
         remaining = _consume_value(remaining, feature, aliases, given, team=True)
+
+    # "team reliability 0.95" is the share of races WITHOUT a mechanical failure: failure rate = 1 - reliability
+    reliability = _value_pattern("con_mech_rate_last10", [
+        _team_phrase_with_suffix("con_mech_rate_last10", "team reliability"),
+        _phrase_with_suffix("con_mech_rate_last10", "reliability"),
+    ])
+    found = {}
+    remaining = _consume(remaining, "con_mech_rate_last10", reliability, found)
+    if "con_mech_rate_last10" in found and "con_mech_rate_last10" not in given:
+        r = found["con_mech_rate_last10"]
+        r = r / 100 if 1 < r <= 100 else r                      # "reliability 95" means 95 %
+        given["con_mech_rate_last10"] = round(1 - r, 4)
 
     for feature, aliases in (
         ("drv_pts_share_before", ()),
@@ -186,31 +232,10 @@ def extract_given(text: str) -> tuple[dict, str]:
     remaining = _consume(remaining, "field_size", field_pattern, given)
     remaining = _consume(remaining, "field_size", natural_field, given)
 
-    remaining = _consume_value(remaining, "quali_position", (), given)
-    remaining = _consume_value(remaining, "grid_pos", (_phrase("grid position"),), given)
+    remaining = _consume_value(remaining, "quali_position", (r"(?<!\w)quali(?:fying)?(?=\s*[:=])",), given)
+    remaining = _consume_value(remaining, "grid_pos", (_phrase("grid position"), r"(?<!\w)grid(?=\s*[:=])"), given)
 
-    # Check constructor standings before driver standings so their phrases cannot be consumed as driver ranks.
-    rank_number = _number_pattern("con_rank_before")
-    remaining = _consume_natural_rank(
-        remaining, "con_rank_before",
-        r"(?<!\w)(?P<number>" + rank_number + r")(?:st|nd|rd|th)?\s+in\s+(?:the\s+)?"
-        r"constructors?(?:['’]s?)?\s+(?:championship|standings)(?!\w)",
-        given,
-    )
-    rank_number = _number_pattern("drv_rank_before")
-    remaining = _consume_natural_rank(
-        remaining, "drv_rank_before",
-        r"(?<!\w)(?P<number>" + rank_number + r")(?:st|nd|rd|th)?\s+in\s+(?:the\s+)?"
-        r"drivers?(?:['’]s?)?\s+(?:championship|standings)(?!\w)"
-        r"|(?<!\w)p\s*(?P<number2>" + rank_number + r")(?:st|nd|rd|th)?\s+in\s+"
-        r"(?:the\s+)?(?:championship|standings)(?!\w)",
-        given,
-    )
-    remaining = _consume(
-        remaining, "drv_rank_before",
-        re.compile(r"\b(?:leading|leads)\s+the\s+championship\b|\bchampionship\s+leader\b"),
-        given, constant=1,
-    )
+    remaining = _natural_ranks(remaining, given, teams)
 
     age_prefixes = _prefixes("driver_age", (_phrase("age"), _phrase("aged")), driver=True)
     remaining = _consume(remaining, "driver_age", _value_pattern("driver_age", age_prefixes), given)
@@ -232,7 +257,33 @@ def extract_given(text: str) -> tuple[dict, str]:
     )
     remaining = _consume(
         remaining, "experience",
-        re.compile(r"\b(?:debutant|debut|first\s+race|rookie\s+debut)\b"),
+        re.compile(r"\b(?:his|her|their)\s+(?:rookie\s+|f1\s+|formula\s+(?:1|one)\s+)?"
+                   r"(?:debut|first\s+(?:race|start|grand\s+prix))\b|\bdebutant\b"),
         given, constant=0,
     )
     return given, remaining
+
+
+def reconcile_grid(values, given, unknown=()):
+    """Keep grid slot - qualifying position = grid change when the user typed some of the three.
+
+    The grid change is applied after qualifying, so a typed change moves the grid slot (or, when the grid slot was
+    typed, the qualifying position); a typed grid slot or qualifying position recomputes the change. Changes `values`
+    in place and returns an error message when all three were typed and do not add up, otherwise None.
+    """
+    grid, quali, change = (f in given for f in ("grid_pos", "quali_position", "grid_penalty"))
+    g, q, c = values.get("grid_pos"), values.get("quali_position"), values.get("grid_penalty")
+    quali_known = q is not None and "quali_position" not in unknown
+    if change and c is not None:
+        if grid and quali:
+            if g is not None and quali_known and g - q != c:
+                return (f"Grid change vs. qualifying ({c:+g}) must equal grid slot ({g}) minus qualifying position ({q}), "
+                        f"which is {g - q:+g}.")
+        elif grid:
+            if g is not None and "quali_position" not in unknown:
+                values["quali_position"] = g - c
+        elif quali_known:
+            values["grid_pos"] = q + c
+    elif (grid or quali) and "grid_penalty" not in unknown and g is not None and quali_known:
+        values["grid_penalty"] = g - q
+    return None

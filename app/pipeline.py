@@ -292,7 +292,10 @@ class Assistant:
             return {"missing": "Which driver should I predict?"}
         if slots.get("raceId") is None:
             return {"missing": "Which race? Please give the Grand Prix and the year, e.g. 'the 2024 Miami Grand Prix'."}
-        given, rest = extract_given(text)
+        if not hasattr(self, "_team_words"):     # team names and aliases, so "Ferrari leading the championship" is a team rank
+            self._team_words = tuple(sorted({p for p, ids in self.x.phrases.items() if any(t == "constructor" for t, _ in ids)},
+                                            key=len, reverse=True))
+        given, rest = extract_given(text, teams=self._team_words)
         t = rest
         m = re.search(r"\b(?:from|starting|starts|start|grid(?: slot| position)?|on the grid in)\s*(?:p|position\s*)?(\d{1,2})(?:st|nd|rd|th)?\b", t) \
             or re.search(r"\bp(\d{1,2})\b.*\b(start|grid)", t)

@@ -3,7 +3,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app.prediction_slots import extract_given
+import pytest
+
+from app.prediction_slots import extract_given, reconcile_grid
 
 
 CASES = [
@@ -31,11 +33,30 @@ CASES = [
     ("P2 in the championship", {"drv_rank_before": 2}),
     ("on his debut", {"experience": 0}),
     ("podium rate 60%", {"drv_podium_rate_last5": 0.6}),
-    ("constructor reliability, last 10 0.05", {"con_mech_rate_last10": 0.05}),
+    ("constructor reliability, last 10 0.95", {"con_mech_rate_last10": 0.05}),   # reliability = 1 - failure rate
     ("cars on the grid 20", {"field_size": 20}),
     ("grid slot 3.5", {}),
     ("grid slot 99", {"grid_pos": 99}),
     ("predict norris at the 2024 miami grand prix", {}),
+    # reliability is the opposite of the failure rate
+    ("team reliability 0.95", {"con_mech_rate_last10": 0.05}),
+    ("constructor reliability 90%", {"con_mech_rate_last10": 0.1}),
+    ("reliability, last 10: 95", {"con_mech_rate_last10": 0.05}),
+    # only the driver's own debut means 0 previous starts
+    ("predict hamilton at the first race of 2024", {}),
+    ("predict piastri at the 2023 bahrain gp, his first race", {"experience": 0}),
+    ("a debutant", {"experience": 0}),
+    # championship ranks: driver or team, from the words around them
+    ("he is 2nd in the championship", {"drv_rank_before": 2}),
+    ("3rd in the drivers' standings", {"drv_rank_before": 3}),
+    ("team leading the championship", {"con_rank_before": 1}),
+    ("ferrari leading the championship", {"con_rank_before": 1}),
+    ("mercedes are 2nd in the standings and he is 5th in the championship",
+     {"con_rank_before": 2, "drv_rank_before": 5}),
+    ("leads the constructors' championship", {"con_rank_before": 1}),
+    ("3 in the championship", {}),
+    # "Grid: 2", "Qualifying: 4"
+    ("grid: 2, qualifying: 4", {"grid_pos": 2, "quali_position": 4}),
     ("", {}),
     ("Predict Max Verstappen at the 2023 Bahrain Grand Prix. Grid slot 3, Cars on the grid 20, "
      "Qualifying position 3, Gap to fastest Q1 lap 0.4, Grid change vs. qualifying 0, "
@@ -53,10 +74,37 @@ CASES = [
 ]
 
 
-for case_number, (text, expected) in enumerate(CASES, 1):
-    actual = extract_given(text)[0]
-    if actual != expected:
-        print(f"Case {case_number} failed:\n  expected: {expected}\n  actual:   {actual}")
-        raise AssertionError(f"prediction slot extraction failed for case {case_number}")
+TEAMS = ("ferrari", "mercedes", "red bull", "mclaren")
 
-print("all tests passed")
+
+@pytest.mark.parametrize("text,expected", CASES)
+def test_extract_given(text, expected):
+    assert extract_given(text, teams=TEAMS)[0] == expected
+
+
+DATA = {"grid_pos": 2, "quali_position": 2, "grid_penalty": 0.0}     # what the race data says
+
+
+@pytest.mark.parametrize("typed,expected", [
+    ({"quali_position": 3, "grid_penalty": 5}, {"grid_pos": 8, "quali_position": 3, "grid_penalty": 5}),
+    ({"grid_pos": 10, "grid_penalty": 3}, {"grid_pos": 10, "quali_position": 7, "grid_penalty": 3}),
+    ({"grid_penalty": 5}, {"grid_pos": 7, "quali_position": 2, "grid_penalty": 5}),
+    ({"grid_pos": 7}, {"grid_pos": 7, "quali_position": 2, "grid_penalty": 5}),
+    ({"quali_position": 1}, {"grid_pos": 2, "quali_position": 1, "grid_penalty": 1}),
+    ({}, DATA),
+])
+def test_reconcile_grid_keeps_the_three_consistent(typed, expected):
+    values = {**DATA, **typed}
+    assert reconcile_grid(values, typed) is None
+    assert values == expected
+
+
+def test_reconcile_grid_rejects_three_values_that_do_not_add_up():
+    typed = {"grid_pos": 7, "quali_position": 2, "grid_penalty": 4}
+    assert "must equal" in reconcile_grid({**DATA, **typed}, typed)
+
+
+def test_reconcile_grid_leaves_an_unknown_qualifying_position_alone():
+    values = {"grid_pos": 7, "quali_position": None, "grid_penalty": None}
+    assert reconcile_grid(values, {"grid_pos": 7}, unknown=["quali_position", "grid_penalty"]) is None
+    assert values == {"grid_pos": 7, "quali_position": None, "grid_penalty": None}
