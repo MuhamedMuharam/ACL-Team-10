@@ -266,8 +266,14 @@ def team_changes(t, p):
 def driver_profile(t, p):
     d = t["drivers"][t["drivers"]["driverId"] == p["driverId"]].iloc[0]
     r = t["res"][t["res"]["driverId"] == p["driverId"]]
+    starts = r[~r["status"].isin(DNQ)].sort_values(["date", "raceId"])
+    debut = {"first_race": None, "first_race_date": None, "age_at_debut": None}
+    if not starts.empty:
+        x, born = starts.iloc[0], pd.Timestamp(d["dob"])
+        debut = {"first_race": f"{x['year']} {x['name']}", "first_race_date": x["date"].strftime("%Y-%m-%d"),
+                 "age_at_debut": x["date"].year - born.year - ((x["date"].month, x["date"].day) < (born.month, born.day))}
     return [{"nationality": d["nationality"], "date_of_birth": d["dob"], "first_season": int(r["year"].min()),
-             "last_season": int(r["year"].max()), "n_teams": r["constructorId"].nunique()}]
+             "last_season": int(r["year"].max()), "n_teams": r["constructorId"].nunique(), **debut}]
 
 
 def driver_retirements(t, p):

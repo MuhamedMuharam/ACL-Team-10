@@ -13,6 +13,7 @@ from retrieval.templates import T, defaults
 
 HAM, VER, BOT, NOR, RIC, LEC, ALO, SCH, RUS, SAI = 1, 830, 822, 846, 817, 844, 4, 30, 847, 832
 SILVERSTONE, MONZA, MONACO, SPA, BAKU = 9, 14, 6, 13, 73
+HILL, CRESPO = 71, 761                                   # Damon Hill; Alberto Crespo (entered, never started)
 MCLAREN, WILLIAMS, REDBULL, MERCEDES, FERRARI = 1, 3, 9, 131, 6
 
 CASES = {
@@ -63,7 +64,8 @@ CASES = {
                      {"yearFrom": 2024, "yearTo": 2025}],                 # no data: 2025 is not in the graph
     "season_race_winners": [{"yearFrom": 2021}, {"yearFrom": 2019, "constructorId": FERRARI}, {"yearFrom": 2020, "driverId": HAM},
                             {"yearFrom": 1988}, {"yearFrom": 2019, "driverId": NOR}],
-    "driver_profile": [{"driverId": LEC}, {"driverId": ALO}],
+    "driver_profile": [{"driverId": LEC}, {"driverId": ALO}, {"driverId": VER}, {"driverId": HILL},   # HILL: first entry a DNQ
+                       {"driverId": CRESPO}],                                                 # CRESPO: never started
     "driver_retirements": [{"driverId": LEC}, {"driverId": HAM, "yearFrom": 2007, "yearTo": 2012}, {"driverId": LEC, "circuitId": MONACO},
                            {"driverId": HAM, "constructorId": MCLAREN}],
     "ctx_driver_at_circuit_before": [{"driverId": VER, "circuitId": SPA, "beforeDate": "2023-07-30"}],
@@ -132,6 +134,8 @@ def test_template_matches_pandas(kg, tables, name):
             assert (r["nationality"], r["date_of_birth"], r["first_season"], r["last_season"]) == \
                    (e["nationality"], e["date_of_birth"], e["first_season"], e["last_season"])
             assert len(r["teams"]) == e["n_teams"]
+            assert (r["first_race"], r["first_race_date"], r["age_at_debut"]) == \
+                   (e["first_race"], e["first_race_date"], e["age_at_debut"]), params
             continue
         assert len(rows) == len(expected), (name, params, rows, expected)
         for r, e in zip(rows, expected):
@@ -200,6 +204,16 @@ def test_every_template_has_a_no_data_case():
 def test_template_returns_no_rows_when_data_is_missing(kg, name):
     rows, _, _ = kg.run(T[name].cypher, defaults(NO_DATA[name]))
     assert rows == [], (name, rows)
+
+
+@pytest.mark.parametrize("driver, debut", [
+    (VER, ("2015 Australian Grand Prix", "2015-03-15", 17)),
+    (HILL, ("1992 British Grand Prix", "1992-07-12", 31)),         # did not qualify at the 1992 Spanish GP first
+    (CRESPO, (None, None, None)),                                  # entered once, never started: no debut
+])
+def test_debut_is_the_first_start(kg, driver, debut):
+    r = kg.run(T["driver_profile"].cypher, defaults({"driverId": driver}))[0][0]
+    assert (r["first_race"], r["first_race_date"], r["age_at_debut"]) == debut
 
 
 def test_requirement_counts():
