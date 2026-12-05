@@ -22,6 +22,7 @@ import pandas as pd
 import streamlit as st
 
 from app.pipeline import Assistant
+from app.prediction_slots import reconcile_grid
 from llm import providers
 from prediction.explainer import FEATURE_SPEC, PredictionService
 from preprocessing.session import Session
@@ -308,9 +309,10 @@ def prediction_view():
         lime = st.checkbox("Also compute LIME (about 5 s)")
         go = st.form_submit_button("Predict", type="primary")
     if go:
-        if not manual and "grid_penalty" not in unknown and values.get("grid_pos") is not None and values.get("quali_position") is not None \
-                and ("grid_pos" in given or "quali_position" in given):
-            values["grid_penalty"] = values["grid_pos"] - values["quali_position"]      # keep it consistent with a changed grid
+        problem = None if manual else reconcile_grid(values, given, unknown)   # grid slot - qualifying = grid change
+        if problem:
+            st.error("No prediction: fix these inputs first.\n\n- " + problem)
+            return
         with st.spinner("Predicting and explaining ..."):
             res = PRED.run(info, values, unknown, models=models, with_lime=lime)
         ss.pred_result = (did, rid, manual, res)
