@@ -76,11 +76,15 @@ def pipeline_pass(a, items, kg):
         rec = {"id": it["id"], "type": it["type"], "question": it["turns"][-1], "turns": it["turns"],
                "kind": last["kind"], "intent": last.get("intent"), "template": last.get("template"),
                "params": last.get("params"), "rows": last.get("rows", []), "scope": last.get("scope", ""),
-               "entities": last.get("prompt_entities", last.get("entities", {})), "text": last["text"],   # same entities as the app's prompt "llm_question": last.get("llm_question"), "gold": g, "gold_rows": gold_rows,
+               "entities": last.get("prompt_entities", last.get("entities", {})),     # same entities as the app's prompt
+               "text": last["text"], "llm_question": last.get("llm_question"), "gold": g, "gold_rows": gold_rows,
                "clarify_turns": sum(t["kind"] == "clarify" for t in turns[:-1])}
         # stage checks
         if it["type"] == "out_of_scope":
             rec["route_ok"] = last["kind"] == "refuse"
+        elif it["type"] == "prediction":
+            rec["prediction_request"] = last.get("prediction_request")
+            rec["route_ok"] = prediction_ok(last, g, kg)
         elif it["type"] == "empty":
             rec["route_ok"] = last["kind"] == "no_data"
         else:
@@ -93,9 +97,27 @@ def pipeline_pass(a, items, kg):
     return out
 
 
+def prediction_ok(turn, gold, kg):
+    """A prediction item passes when the prediction view opens with the gold driver, race and clues read from the
+    message, and the pre-race inputs the view computes match gold["inputs"]; or, with gold["missing"], when the
+    assistant asks that question."""
+    req = turn.get("prediction_request") or {}
+    if "missing" in gold:
+        return turn["kind"] == "clarify" and req.get("missing", "").startswith(gold["missing"])
+    if turn["kind"] != "predict" or (req.get("driverId"), req.get("raceId"), req.get("given")) != (gold["driverId"], gold["raceId"], gold["given"]):
+        return False
+    if gold.get("inputs"):
+        from prediction.explainer import PredictionService
+        computed = PredictionService(kg=kg).info(gold["driverId"], gold["raceId"])["defaults"]
+        return all(computed.get(k) == v for k, v in gold["inputs"].items())
+    return True
+
+
 def stage_of(rec):
     if rec["type"] in ("out_of_scope", "empty"):
         return None if rec["route_ok"] else ("intent" if rec["type"] == "out_of_scope" else "query")
+    if rec["type"] == "prediction":
+        return None if rec["route_ok"] else ("intent" if rec["intent"] != "podium_prediction" else "entity")
     if rec["kind"] == "clarify":
         return "entity"
     if not rec.get("intent_ok"):
@@ -122,6 +144,7 @@ def run(tag, models, styles, no_llm=False, ids=None, probes_only=False):
              f"routing accuracy: {route['route_ok'].mean():.3f}",
              f"out-of-scope refusal (pipeline): {route[route.type == 'out_of_scope']['route_ok'].mean():.3f}",
              f"empty-result handling: {route[route.type == 'empty']['route_ok'].mean():.3f}",
+             f"prediction requests: {route[route.type == 'prediction']['route_ok'].mean():.3f}",
              "stage errors: " + json.dumps(route["stage_error"].value_counts().to_dict())]
     json.dump(recs, open(os.path.join(RES, f"qa_{tag}_pipeline.json"), "w", encoding="utf-8"), default=str, indent=1)
     if no_llm:
