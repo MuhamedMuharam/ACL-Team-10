@@ -94,6 +94,18 @@ def test_entities_reach_the_template(a, q, template, params):
     assert all(t["params"].get(k) == v for k, v in params.items()), (q, t["params"])
 
 
+@pytest.mark.parametrize("q, template", [
+    ("When did Fernando Alonso make his debut?", "driver_profile"),
+    ("What was Lewis Hamilton's first race?", "driver_profile"),
+    ("When did Norris debut in F1?", "driver_profile"),
+    ("How old was Max Verstappen when he debuted?", "driver_profile"),
+    ("When did Lewis Hamilton get his first race win?", "driver_summary"),        # a first win is not the debut
+])
+def test_debut_questions_get_the_driver_profile(a, q, template):
+    t = chat(a, q)[-1]
+    assert t["template"] == template, (q, t["intent"], t["template"])
+
+
 def test_followup_keeps_the_one_race_driver(a):
     t = chat(a, "Where did Norris finish at the 2019 British Grand Prix?", "and in 2020?", "How many wins did he get in his career?")
     assert t[1]["template"] == "driver_race_result" and t[1]["params"]["driverId"] == 846 and t[1]["params"]["raceId"] == 1034

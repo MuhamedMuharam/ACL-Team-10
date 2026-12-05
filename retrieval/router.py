@@ -144,6 +144,8 @@ def route(intent, s, text):
             return {"missing": "driver", "question": ASK["driver"]}
         if race_now and (c.active("driver") or "race" in c.named):      # "Where did Norris finish at the 2019 British GP?"
             return ok("driver_race_result")
+        if _has(t, r"\bdebut|\bfirst (race|grand prix|gp|start)\b") and not _has(t, r"\bfirst (race |grand prix |gp )?(win|victory|podium|pole)"):
+            return ok("driver_profile")                                 # the debut is a profile fact: "What was Hamilton's first race?"
         if _has(t, r"\b(each|every|per|by) (season|year)\b|season[- ]by[- ]season|year[- ]by[- ]year|breakdown|break down"):
             return ok("driver_by_season")                               # (+ optional team / circuit)
         if s.get("circuit") is not None:

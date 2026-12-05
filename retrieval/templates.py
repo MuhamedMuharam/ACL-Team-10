@@ -617,11 +617,11 @@ MATCH (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(r:Result)-[:FOR_CONSTRUC
 WITH d, c, min(ra.year) AS from_year, max(ra.year) AS to_year ORDER BY from_year
 WITH d, min(from_year) AS first_season, max(to_year) AS last_season,
      collect(c.constructor_name + ' (' + from_year + '-' + to_year + ')') AS teams
-OPTIONAL MATCH (d)<-[:BY_DRIVER]-(sr:Result)-[:FOR_RACE]->(sra:Race), (sr)-[:HAS_STATUS]->(st:Status)
+OPTIONAL MATCH (d)<-[:BY_DRIVER]-(start:Result)-[:FOR_RACE]->(start_race:Race), (start)-[:HAS_STATUS]->(st:Status)
 WHERE NOT st.status IN {DNQ}
-WITH d, first_season, last_season, teams, sra ORDER BY sra.date, sra.raceId
-WITH d, first_season, last_season, teams, head(collect(sra)) AS debut
-RETURN d.forename + ' ' + d.surname AS driver, d.nationality AS nationality, toString(d.dob) AS date_of_birth,
+WITH d, first_season, last_season, teams, start_race ORDER BY start_race.date, start_race.raceId
+WITH d, first_season, last_season, teams, head(collect(start_race)) AS debut
+RETURN {DNAME} AS driver, d.nationality AS nationality, toString(d.dob) AS date_of_birth,
        d.code AS code, d.number AS permanent_number, first_season, last_season, teams,
        debut.year + ' ' + debut.name AS first_race, toString(debut.date) AS first_race_date,
        duration.between(d.dob, debut.date).years AS age_at_debut LIMIT 1""",
@@ -630,7 +630,7 @@ MATCH (d:Driver {driverId: $driverId})<-[:BY_DRIVER]-(r:Result)-[:FOR_CONSTRUCTO
 WITH d, c, min(r.resultId) AS rid
 MATCH p = (d)<-[:BY_DRIVER]-(r:Result {resultId: rid})-[:FOR_CONSTRUCTOR]->(c)
 RETURN p LIMIT 10""",
-    hops=2, scope="Driver properties and the constructors of his result rows; debut = his first start (entries marked Did not "
+    hops=2, scope="Driver properties and the constructors of the driver's result rows; debut = the first start (entries marked Did not "
                   "qualify, Did not prequalify or Withdrew are not starts); age_at_debut in whole years on that date."))
 
 # driver_retirements: how a driver's races ended: classified finishes vs top retirement reasons
