@@ -119,6 +119,7 @@ def test_template_matches_pandas(kg, tables, name):
             if expected:
                 assert len(rows) == expected[0]["drivers"] and rows[0]["stops"] == expected[0]["max_stops"]
                 assert _eq(rows[0]["race_avg_stops"], expected[0]["race_avg_stops"])
+                assert {(r["driver"], r["constructor"], r["stops"]) for r in rows} == expected[0]["rows"], params
             else:
                 assert rows == []
             continue
@@ -134,7 +135,7 @@ def test_template_matches_pandas(kg, tables, name):
             for k, v in e.items():
                 if k in r:
                     assert _eq(r[k], v), (name, params, k, r[k], v)
-            if name in ("h2h_race", "h2h_qualifying", "race_grid_gains"):
+            if name in ("h2h_race", "h2h_qualifying", "race_grid_gains", "race_fastest_stops"):
                 for k in e:
                     if k not in ("constructorId", "driverId"):
                         assert k in r, (name, k)

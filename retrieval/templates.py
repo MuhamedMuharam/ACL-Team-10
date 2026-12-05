@@ -411,14 +411,15 @@ RETURN p ORDER BY ra.date DESC LIMIT 8""",
 # race_fastest_stops: fastest pit stops of one race (optionally only one driver's stops)
 add(Template(
     "race_fastest_stops", "pit_stops",
-    "The fastest pit stops of one race.",
+    "The fastest pit stops of one race, with the constructor of each stop.",
     ["raceId"], """
 OPTIONAL MATCH (tm:Constructor {constructorId: $constructorId})
-MATCH (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(p:PitStop)-[:BY_DRIVER]->(d:Driver)
+MATCH (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(p:PitStop)-[:BY_DRIVER]->(d:Driver),
+      (ra)<-[:FOR_RACE]-(rr:Result)-[:BY_DRIVER]->(d), (rr)-[:FOR_CONSTRUCTOR]->(c:Constructor)
 WHERE ($driverId IS NULL OR d.driverId = $driverId)
-  AND ($constructorId IS NULL OR EXISTS { MATCH (d)<-[:BY_DRIVER]-(rr:Result)-[:FOR_RACE]->(ra) MATCH (rr)-[:FOR_CONSTRUCTOR]->(:Constructor {constructorId: $constructorId}) })
-RETURN ra.year + ' ' + ra.name AS race, tm.constructor_name AS team, d.forename + ' ' + d.surname AS driver, p.stop AS stop, p.lap AS lap,
-       p.duration AS duration_s, p.milliseconds AS milliseconds
+  AND ($constructorId IS NULL OR c.constructorId = $constructorId)
+RETURN ra.year + ' ' + ra.name AS race, tm.constructor_name AS team, d.forename + ' ' + d.surname AS driver,
+       c.constructor_name AS constructor, p.stop AS stop, p.lap AS lap, p.duration AS duration_s, p.milliseconds AS milliseconds
 ORDER BY milliseconds ASC LIMIT 5""",
     evidence="""
 MATCH p = (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(ps:PitStop)-[:BY_DRIVER]->(d:Driver)
@@ -426,23 +427,28 @@ WHERE ($driverId IS NULL OR d.driverId = $driverId)
   AND ($constructorId IS NULL OR EXISTS { MATCH (d)<-[:BY_DRIVER]-(rr:Result)-[:FOR_RACE]->(ra) MATCH (rr)-[:FOR_CONSTRUCTOR]->(:Constructor {constructorId: $constructorId}) })
 RETURN p ORDER BY ps.milliseconds LIMIT 5""",
     optional=["driverId", "constructorId"], hops=2,
-    scope="Pit-lane time as recorded (pit-stop data exists from 2011); with a driver: only his stops; with a team: only stops of drivers who raced for that team in this race."))
+    scope="Pit-lane time as recorded (pit-stop data exists from 2011); constructor = the team on the driver's result in this race; "
+          "with a driver: only his stops; with a team: only stops of drivers who raced for that team in this race."))
 
 # race_stop_counts: number of stops per driver in one race + race average (optionally one driver)
 add(Template(
     "race_stop_counts", "pit_stops",
-    "Number of stops per driver in one race and the race average.",
+    "Number of stops per driver in one race, with each driver's constructor, and the race average.",
     ["raceId"], """
 MATCH (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(p:PitStop)-[:BY_DRIVER]->(d:Driver)
 WITH ra, d, count(p) AS stops
-WITH ra, collect({driverId: d.driverId, driver: d.forename + ' ' + d.surname, stops: stops}) AS per_driver, avg(stops) AS mean_stops
+MATCH (ra)<-[:FOR_RACE]-(rr:Result)-[:BY_DRIVER]->(d), (rr)-[:FOR_CONSTRUCTOR]->(c:Constructor)
+WITH ra, collect({driverId: d.driverId, driver: d.forename + ' ' + d.surname, constructorId: c.constructorId,
+                  constructor: c.constructor_name, stops: stops}) AS per_driver, avg(stops) AS mean_stops
 UNWIND per_driver AS row
 WITH ra, row, mean_stops WHERE ($driverId IS NULL OR row.driverId = $driverId)
-  AND ($constructorId IS NULL OR EXISTS { MATCH (:Driver {driverId: row.driverId})<-[:BY_DRIVER]-(rr:Result)-[:FOR_RACE]->(ra) MATCH (rr)-[:FOR_CONSTRUCTOR]->(:Constructor {constructorId: $constructorId}) })
-RETURN ra.year + ' ' + ra.name AS race, row.driver AS driver, row.stops AS stops, round(mean_stops, 2) AS race_avg_stops
+  AND ($constructorId IS NULL OR row.constructorId = $constructorId)
+RETURN ra.year + ' ' + ra.name AS race, row.driver AS driver, row.constructor AS constructor, row.stops AS stops,
+       round(mean_stops, 2) AS race_avg_stops
 ORDER BY stops DESC, driver LIMIT 25""",
     optional=["driverId", "constructorId"], hops=2,
-    scope="Only drivers with at least one recorded stop are counted (pit-stop data from 2011); the race average always covers every driver; with a driver or team, only those rows are listed."))
+    scope="Only drivers with at least one recorded stop are counted (pit-stop data from 2011); constructor = the team on the driver's result "
+          "in this race; the race average always covers every driver; with a driver or team, only those rows are listed."))
 
 # driver_pit_summary: a driver's pit stops over a season / range: count, per race, fastest, average
 add(Template(

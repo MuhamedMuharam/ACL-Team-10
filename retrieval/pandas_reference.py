@@ -24,6 +24,10 @@ def load(data_dir=os.path.join(REPO, "data")):
     t["res"] = res
     t["q"] = t["qualifying"].merge(t["races"][["raceId", "year"]], on="raceId")
     t["ps"] = t["pit_stops"].merge(t["races"][["raceId", "year", "name"]], on="raceId")
+    # a stop's constructor is the one on the driver's result in the same race (one result per driver and race from 2011)
+    team = t["results"].loc[t["results"]["raceId"].isin(t["ps"]["raceId"]), ["raceId", "driverId", "constructorId"]].merge(
+        t["constructors"][["constructorId", "name"]].rename(columns={"name": "constructor"}), on="constructorId")
+    t["ps"] = t["ps"].merge(team[["raceId", "driverId", "constructor"]], on=["raceId", "driverId"], how="left", validate="many_to_one")
     return t
 
 
@@ -185,7 +189,7 @@ def race_fastest_stops(t, p):
     if p.get("driverId") is not None:
         s = s[s["driverId"] == p["driverId"]]
     s = s.sort_values("milliseconds").head(5)
-    return [{"milliseconds": int(x.milliseconds), "lap": int(x.lap)} for x in s.itertuples()]
+    return [{"milliseconds": int(x.milliseconds), "lap": int(x.lap), "constructor": x.constructor} for x in s.itertuples()]
 
 
 def race_stop_counts(t, p):
@@ -201,7 +205,9 @@ def race_stop_counts(t, p):
         c = c[c.index.isin(keep)]
     if c.empty:
         return []
-    return [{"drivers": len(c), "max_stops": int(c.max()), "race_avg_stops": mean}]
+    who = s.drop_duplicates("driverId").set_index("driverId").join(t["drivers"].set_index("driverId")["name"].rename("driver"))
+    rows = {(who.at[d, "driver"], who.at[d, "constructor"], int(n)) for d, n in c.items()}
+    return [{"drivers": len(c), "max_stops": int(c.max()), "race_avg_stops": mean, "rows": rows}]
 
 
 def driver_pit_summary(t, p):
