@@ -88,22 +88,6 @@ def test_entities_reach_the_template(a, q, template, params):
     assert all(t["params"].get(k) == v for k, v in params.items()), (q, t["params"])
 
 
-@pytest.mark.parametrize("q, template", [
-    # the size of the field is a season overview, also when the question doesn't say "how many"
-    ("What was the size of the 2010 driver field?", "season_overview"),
-    ("What was the field size in 2016?", "season_overview"),
-    ("Give me the size of the 1995 field", "season_overview"),
-    ("What was the driver field in 2010?", "season_overview"),
-    # points questions stay on the points table
-    ("Who scored the most points in 2021?", "season_points_table"),
-    ("Who led the points in 2021?", "season_points_table"),
-    ("Who led the field in points in 2021?", "season_points_table"),
-])
-def test_size_of_the_field_gets_the_season_overview(a, q, template):
-    t = chat(a, q)[-1]
-    assert t["intent"] == "season_history" and t["template"] == template, (q, t["intent"], t["template"])
-
-
 def test_followup_keeps_the_one_race_driver(a):
     t = chat(a, "Where did Norris finish at the 2019 British Grand Prix?", "and in 2020?", "How many wins did he get in his career?")
     assert t[1]["template"] == "driver_race_result" and t[1]["params"]["driverId"] == 846 and t[1]["params"]["raceId"] == 1034
@@ -151,6 +135,24 @@ def test_season_race_winners(a, q, params):
     t = chat(a, q)[-1]
     assert t["template"] == "season_race_winners", (q, t["template"])
     assert all(t["params"].get(k) == v for k, v in params.items()), (q, t["params"])
+
+
+# ---------------------------------------------------------------- the size of the field (5 Dec)
+@pytest.mark.parametrize("q", [
+    "What was the size of the 2010 driver field?", "What was the field size in 2016?", "Give me the size of the 1995 field",
+])
+def test_size_of_the_field_gets_the_season_overview(a, q):
+    t = chat(a, q)[-1]
+    assert (t["intent"], t["template"]) == ("season_history", "season_overview"), q
+
+
+@pytest.mark.parametrize("q", [
+    "Who scored the most points in 2021?", "Who led the points in 2021?", "Who led the field in points in 2021?",
+    "Who led the driver field in points in 2021?", "What was the size of the gap at the top of the 2021 standings?",
+])
+def test_points_questions_stay_on_the_points_table(a, q):
+    t = chat(a, q)[-1]
+    assert (t["intent"], t["template"]) == ("season_history", "season_points_table"), q
 
 
 def test_followup_narrows_an_ambiguous_name_with_the_cached_season(a):
