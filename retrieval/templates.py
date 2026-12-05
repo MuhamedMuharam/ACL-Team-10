@@ -22,7 +22,10 @@ YEAR_MIN, YEAR_MAX = 1950, 2024
 DNQ = "['Did not qualify', 'Did not prequalify', 'Withdrew']"
 CLASSIFIED = "(st.status = 'Finished' OR st.status STARTS WITH '+')"
 DNAME = "d.forename + ' ' + d.surname"
-SLOW_STOP_MS = 60000                   # a stop over 60 s is not a regular stop (red flag, repair): not averaged or ranked
+# The longest regular pit stop. Longer stops (red flags, repairs) are left out of the slowest stop and of the
+# average stop time.
+REGULAR_STOP_MAX_MS = 60000
+REGULAR_STOP_S = REGULAR_STOP_MAX_MS // 1000
 
 
 @dataclass
@@ -455,7 +458,7 @@ ORDER BY stops DESC, driver LIMIT 25""",
 # race_stop_extremes: the fastest stop and the slowest regular stop of one race, plus the count of longer stops
 add(Template(
     "race_stop_extremes", "pit_stops",
-    "The fastest and the slowest pit stop of one race, with the constructor of each; stops over 60 s are counted, not ranked.",
+    f"The fastest and the slowest pit stop of one race, with the constructor of each; stops over {REGULAR_STOP_S} s are counted, not ranked.",
     ["raceId"], f"""
 OPTIONAL MATCH (tm:Constructor {{constructorId: $constructorId}})
 MATCH (ra:Race {{raceId: $raceId}})<-[:FOR_RACE]-(p:PitStop)-[:BY_DRIVER]->(d:Driver),
@@ -466,7 +469,7 @@ WITH ra, tm, p, {DNAME} AS driver, c.constructor_name AS constructor
 ORDER BY p.milliseconds, p.lap, driver
 WITH ra, tm, collect({{driver: driver, constructor: constructor, stop: p.stop, lap: p.lap, duration_s: p.duration,
                       milliseconds: p.milliseconds}}) AS stops
-WITH ra, tm, stops, [s IN stops WHERE s.milliseconds <= {SLOW_STOP_MS}] AS regular
+WITH ra, tm, stops, [s IN stops WHERE s.milliseconds <= {REGULAR_STOP_MAX_MS}] AS regular
 UNWIND [{{extreme: 'fastest', s: head(stops)}}, {{extreme: 'slowest', s: last(regular)}}] AS x
 WITH ra, tm, x, size(stops) - size(regular) AS longer WHERE x.s IS NOT NULL
 RETURN ra.year + ' ' + ra.name AS race, tm.constructor_name AS team, x.extreme AS extreme, x.s.driver AS driver,
@@ -479,13 +482,13 @@ WHERE ($driverId IS NULL OR d.driverId = $driverId)
   AND ($constructorId IS NULL OR c.constructorId = $constructorId)
 WITH ps ORDER BY ps.milliseconds, ps.lap, {DNAME}
 WITH collect(ps) AS stops
-UNWIND [head(stops), last([s IN stops WHERE s.milliseconds <= {SLOW_STOP_MS}])] AS ps
+UNWIND [head(stops), last([s IN stops WHERE s.milliseconds <= {REGULAR_STOP_MAX_MS}])] AS ps
 MATCH p = (ra:Race {{raceId: $raceId}})<-[:FOR_RACE]-(ps)-[:BY_DRIVER]->(d:Driver),
       q = (ra)<-[:FOR_RACE]-(rr:Result)-[:BY_DRIVER]->(d), r = (rr)-[:FOR_CONSTRUCTOR]->(c:Constructor)
 RETURN p, q, r LIMIT 2""",
     optional=["driverId", "constructorId"], hops=2,
-    scope="Pit-lane time as recorded (pit-stop data from 2011); slowest = the slowest stop of 60 s or less; stops over 60 s "
-          "(red flags, repairs) are only counted in stops_over_60s; constructor = the team on the driver's result in this race; "
+    scope=f"Pit-lane time as recorded (pit-stop data from 2011); slowest = the slowest stop of {REGULAR_STOP_S} s or less; stops over "
+          f"{REGULAR_STOP_S} s (red flags, repairs) are only counted in stops_over_60s; constructor = the team on the driver's result in this race; "
           "with a driver or team, only those stops."))
 
 # driver_pit_summary: a driver's pit stops over a season / range: count, per race, fastest, average
@@ -501,13 +504,13 @@ WITH d, min(s.year) AS first_season, max(s.year) AS last_season,
      count(DISTINCT ra) AS races_with_stops, count(p) AS stops,
      round(toFloat(count(p)) / count(DISTINCT ra), 2) AS stops_per_race,
      min(p.milliseconds) AS fastest_stop_ms,
-     round(avg(CASE WHEN p.milliseconds <= {SLOW_STOP_MS} THEN p.milliseconds END)) AS avg_stop_ms_under_60s
+     round(avg(CASE WHEN p.milliseconds <= {REGULAR_STOP_MAX_MS} THEN p.milliseconds END)) AS avg_stop_ms_under_60s
 OPTIONAL MATCH (ci:Circuit {{circuitId: $circuitId}})
 OPTIONAL MATCH (tm:Constructor {{constructorId: $constructorId}})
 RETURN {DNAME} AS driver, ci.circuit_name AS circuit, tm.constructor_name AS team, first_season, last_season, races_with_stops, stops, stops_per_race,
        fastest_stop_ms, avg_stop_ms_under_60s LIMIT 1""",
     optional=["yearFrom", "yearTo", "circuitId", "constructorId"], hops=3,
-    scope="Pit-stop data from 2011; the average leaves out stops over 60 s (red flags, repairs); if the circuit column is set, only races at that circuit; if the team column is set, only races driven for that team."))
+    scope=f"Pit-stop data from 2011; the average leaves out stops over {REGULAR_STOP_S} s (red flags, repairs); if the circuit column is set, only races at that circuit; if the team column is set, only races driven for that team."))
 
 # ---------------------------------------------------------------- 7. season and history
 # season_points_table: top 5 drivers by points in a season (summed race points, not official standings)

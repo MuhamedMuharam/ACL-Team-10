@@ -2,13 +2,14 @@
 
 Used only by tests/test_templates_live.py to cross-check the graph answers. The graph stores the raw
 Ergast values (no M1 cleaning), so these functions use the raw CSVs too.
+Only the 60 s regular-stop cut-off is shared with the templates: it is a definition (CONTEXT.md), not query logic.
 """
 import os
 
 import numpy as np
 import pandas as pd
 
-from retrieval.templates import SLOW_STOP_MS
+from retrieval.templates import REGULAR_STOP_MAX_MS
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DNQ = {"Did not qualify", "Did not prequalify", "Withdrew"}
@@ -200,7 +201,7 @@ def race_stop_extremes(t, p):
         s = s[s["driverId"] == p["driverId"]]
     s = s.merge(t["drivers"][["driverId", "name"]].rename(columns={"name": "driver"}), on="driverId")
     s = s.sort_values(["milliseconds", "lap", "driver"])
-    regular = s[s["milliseconds"] <= SLOW_STOP_MS]
+    regular = s[s["milliseconds"] <= REGULAR_STOP_MAX_MS]
     longer = len(s) - len(regular)
     picks = [("fastest", s.head(1)), ("slowest", regular.tail(1))]
     return [{"extreme": k, "driver": x.driver, "constructor": x.constructor, "lap": int(x.lap), "milliseconds": int(x.milliseconds),
@@ -230,7 +231,7 @@ def driver_pit_summary(t, p):
     if s.empty:
         return []
     return [{"races_with_stops": s["raceId"].nunique(), "stops": len(s), "fastest_stop_ms": int(s["milliseconds"].min()),
-             "avg_stop_ms_under_60s": float(round(s.loc[s["milliseconds"] <= SLOW_STOP_MS, "milliseconds"].mean()))}]
+             "avg_stop_ms_under_60s": float(round(s.loc[s["milliseconds"] <= REGULAR_STOP_MAX_MS, "milliseconds"].mean()))}]
 
 
 def season_points_table(t, p):

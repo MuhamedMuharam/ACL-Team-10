@@ -46,7 +46,7 @@ CASES = {
     "race_stop_extremes": [{"raceId": 1031}, {"raceId": 1061}, {"raceId": 1100},          # 1061, 1100: red-flag stops over 60 s
                            {"raceId": 1058}, {"raceId": 1031, "driverId": HAM},           # 1058: two stops tie for fastest
                            {"raceId": 1121, "constructorId": FERRARI}],
-    "race_stop_counts": [{"raceId": 1116},{"raceId": 1110}, {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "constructorId": REDBULL}],
+    "race_stop_counts": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "constructorId": REDBULL}],
     "driver_race_result": [{"driverId": NOR, "raceId": 1019}, {"driverId": VER, "raceId": 1073}, {"driverId": NOR, "raceId": 900}],
     "constructor_at_circuit": [{"constructorId": FERRARI, "circuitId": MONZA},
                                {"constructorId": MCLAREN, "circuitId": MONACO, "yearFrom": 2000, "yearTo": 2010}],
