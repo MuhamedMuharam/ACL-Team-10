@@ -42,7 +42,7 @@ BEARMAN = "Can Bearman get a podium at the 2024 Saudi Arabian Grand Prix?"
     (BEARMAN, {"missing": "Which race?"}, False),                                          # answered, did not ask
     ("Who won the 2019 German Grand Prix?", {"driverId": 1, "raceId": 1020, "given": {}}, False),  # not a prediction
 ])
-def test_prediction_items_are_scored(a, kg, q, gold, ok):
+def test_prediction_items_pass_only_with_the_right_driver_race_and_clues(a, kg, q, gold, ok):
     rec = pipeline_pass(a, [item(q, gold)], kg)[0]
     assert rec["route_ok"] is ok, rec.get("prediction_request")
     assert (stage_of(rec) is None) is ok

@@ -11,6 +11,7 @@ Run:  .venv/bin/python -m eval.qa_eval --tag run1 [--models a,b] [--styles zero,
 Writes eval/results/qa_<tag>_turns.jsonl (one line per item x model x style), qa_<tag>_summary.txt
 """
 import argparse
+import functools
 import json
 import os
 import time
@@ -97,6 +98,13 @@ def pipeline_pass(a, items, kg):
     return out
 
 
+@functools.lru_cache(maxsize=1)
+def prediction_service(kg):
+    """Built once per run: it loads the M1 feature tables and the model."""
+    from prediction.explainer import PredictionService
+    return PredictionService(kg=kg)
+
+
 def prediction_ok(turn, gold, kg):
     """A prediction item passes when the prediction view opens with the gold driver, race and clues read from the
     message, and the pre-race inputs the view computes match gold["inputs"]; or, with gold["missing"], when the
@@ -107,8 +115,7 @@ def prediction_ok(turn, gold, kg):
     if turn["kind"] != "predict" or (req.get("driverId"), req.get("raceId"), req.get("given")) != (gold["driverId"], gold["raceId"], gold["given"]):
         return False
     if gold.get("inputs"):
-        from prediction.explainer import PredictionService
-        computed = PredictionService(kg=kg).info(gold["driverId"], gold["raceId"])["defaults"]
+        computed = prediction_service(kg).info(gold["driverId"], gold["raceId"])["defaults"]
         return all(computed.get(k) == v for k, v in gold["inputs"].items())
     return True
 
