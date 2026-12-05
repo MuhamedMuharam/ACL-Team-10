@@ -206,8 +206,8 @@ def race_stop_counts(t, p):
     if c.empty:
         return []
     who = s.drop_duplicates("driverId").set_index("driverId").join(t["drivers"].set_index("driverId")["name"].rename("driver"))
-    rows = {(who.at[d, "driver"], who.at[d, "constructor"], int(n)) for d, n in c.items()}
-    return [{"drivers": len(c), "max_stops": int(c.max()), "race_avg_stops": mean, "rows": rows}]
+    per_driver = {(who.at[d, "driver"], who.at[d, "constructor"], int(n)) for d, n in c.items()}
+    return [{"drivers": len(c), "max_stops": int(c.max()), "race_avg_stops": mean, "per_driver": per_driver}]
 
 
 def driver_pit_summary(t, p):
