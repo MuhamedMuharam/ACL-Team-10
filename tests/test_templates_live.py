@@ -40,7 +40,7 @@ CASES = {
                           {"driverId": HAM, "circuitId": SILVERSTONE}],
     "season_poles": [{"yearFrom": 2023}, {"yearFrom": 2010, "yearTo": 2013}, {"yearFrom": 2021, "constructorId": MERCEDES}],
     "race_grid_gains": [{"raceId": 1065}, {"raceId": 1110}, {"raceId": 1065, "constructorId": FERRARI}, {"raceId": 1065, "driverId": HAM}],
-    "race_fastest_stops": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 800},
+    "race_fastest_stops": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 800}, {"raceId": 961},   # 961: two stops tie for fastest
                            {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "driverId": HAM},   # HAM: out on lap 1, no stops
                            {"raceId": 1115, "constructorId": REDBULL}],
     "race_stop_counts": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "constructorId": REDBULL}],

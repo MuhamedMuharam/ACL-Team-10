@@ -420,13 +420,13 @@ WHERE ($driverId IS NULL OR d.driverId = $driverId)
   AND ($constructorId IS NULL OR c.constructorId = $constructorId)
 RETURN ra.year + ' ' + ra.name AS race, tm.constructor_name AS team, d.forename + ' ' + d.surname AS driver,
        c.constructor_name AS constructor, p.stop AS stop, p.lap AS lap, p.duration AS duration_s, p.milliseconds AS milliseconds
-ORDER BY milliseconds ASC LIMIT 5""",
+ORDER BY milliseconds ASC, lap, driver LIMIT 5""",
     evidence="""
 MATCH p = (ra:Race {raceId: $raceId})<-[:FOR_RACE]-(ps:PitStop)-[:BY_DRIVER]->(d:Driver),
       q = (ra)<-[:FOR_RACE]-(rr:Result)-[:BY_DRIVER]->(d), r = (rr)-[:FOR_CONSTRUCTOR]->(c:Constructor)
 WHERE ($driverId IS NULL OR d.driverId = $driverId)
   AND ($constructorId IS NULL OR c.constructorId = $constructorId)
-RETURN p, q, r ORDER BY ps.milliseconds LIMIT 5""",
+RETURN p, q, r ORDER BY ps.milliseconds, ps.lap, d.forename + ' ' + d.surname LIMIT 5""",
     optional=["driverId", "constructorId"], hops=2,
     scope="Pit-lane time as recorded (pit-stop data exists from 2011); constructor = the team on the driver's result in this race; "
           "with a driver: only his stops; with a team: only stops of drivers who raced for that team in this race."))

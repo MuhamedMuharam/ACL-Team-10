@@ -188,8 +188,8 @@ def race_fastest_stops(t, p):
     s = _team_pit(t, t["ps"][t["ps"]["raceId"] == p["raceId"]], p)
     if p.get("driverId") is not None:
         s = s[s["driverId"] == p["driverId"]]
-    s = s.sort_values("milliseconds").head(5)
-    return [{"milliseconds": int(x.milliseconds), "lap": int(x.lap), "constructor": x.constructor} for x in s.itertuples()]
+    s = s.merge(t["drivers"][["driverId", "name"]].rename(columns={"name": "driver"}), on="driverId").sort_values(["milliseconds", "lap", "driver"]).head(5)
+    return [{"milliseconds": int(x.milliseconds), "lap": int(x.lap), "driver": x.driver, "constructor": x.constructor} for x in s.itertuples()]
 
 
 def race_stop_counts(t, p):
