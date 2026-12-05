@@ -503,23 +503,31 @@ RETURN s.year AS season, count(DISTINCT ra) AS races, count(DISTINCT d) AS drive
     hops=3, scope="Every driver with a result row in that season (including non-starters recorded in results)."))
 
 # team_changes: drivers whose main team differed between two seasons
+# The EXISTS checks drop every row when a season has no results, and grouping by the two seasons then returns no row
+# (no data) instead of a row of zeros. When both seasons have results every driver reaches the total, so nobody
+# changing teams gives drivers_changed = 0 (a true zero).
 add(Template(
     "team_changes", "season_history",
-    "Drivers whose main team differed between two seasons.",
+    "Drivers whose main team differed between two seasons. 0 is a true answer; a season without results gives no data.",
     ["yearFrom", "yearTo"], """
 MATCH (s:Season)<-[:IN_SEASON]-(:Race)<-[:FOR_RACE]-(r:Result)-[:BY_DRIVER]->(d:Driver),
       (r)-[:FOR_CONSTRUCTOR]->(c:Constructor)
 WHERE s.year IN [$yearFrom, $yearTo]
+  AND EXISTS { (:Season {year: $yearFrom})<-[:IN_SEASON]-(:Race)<-[:FOR_RACE]-(:Result) }
+  AND EXISTS { (:Season {year: $yearTo})<-[:IN_SEASON]-(:Race)<-[:FOR_RACE]-(:Result) }
 WITH d, s.year AS season, c, count(r) AS entries
 ORDER BY entries DESC, c.constructorId ASC
 WITH d, season, head(collect(c.constructor_name)) AS team
 WITH d, head(collect(CASE WHEN season = $yearFrom THEN team END)) AS team_from,
         head(collect(CASE WHEN season = $yearTo THEN team END)) AS team_to
-WHERE team_from IS NOT NULL AND team_to IS NOT NULL AND team_from <> team_to
-WITH d.forename + ' ' + d.surname AS driver, team_from, team_to ORDER BY driver
-RETURN count(driver) AS drivers_changed, collect(driver + ' (' + team_from + ' -> ' + team_to + ')') AS changes""",
+WITH d.forename + ' ' + d.surname AS driver, team_from, team_to,
+     team_from IS NOT NULL AND team_to IS NOT NULL AND team_from <> team_to AS changed
+ORDER BY driver
+RETURN $yearFrom AS season_from, $yearTo AS season_to, sum(CASE WHEN changed THEN 1 ELSE 0 END) AS drivers_changed,
+       collect(CASE WHEN changed THEN driver + ' (' + team_from + ' -> ' + team_to + ')' END) AS changes""",
     hops=3, new_vs_m2=False,
-    scope="Main team = the constructor with most entries that season; only drivers who raced in both seasons."))
+    scope="Main team = the constructor with most entries that season; only drivers who raced in both seasons; "
+          "0 drivers changed is a true answer."))
 
 # ---------------------------------------------------------------- 8. driver profile (our extra intent)
 # season_race_winners: NEW: every race of one season with its winner (optionally only one driver's / one team's wins)

@@ -233,6 +233,8 @@ def season_overview(t, p):
 
 def team_changes(t, p):
     r = t["res"][t["res"]["year"].isin([p["yearFrom"], p["yearTo"]])]
+    if set(r["year"]) != {p["yearFrom"], p["yearTo"]}:              # a season without results: no data
+        return []
     e = r.groupby(["driverId", "year", "constructorId"]).size().reset_index(name="n")
     e = e.sort_values(["n", "constructorId"], ascending=[False, True]).drop_duplicates(["driverId", "year"])
     w = e.pivot(index="driverId", columns="year", values="constructorId").dropna()

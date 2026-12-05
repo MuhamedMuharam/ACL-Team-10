@@ -55,7 +55,9 @@ CASES = {
     "season_points_table": [{"yearFrom": 2021}, {"yearFrom": 1988}, {"yearFrom": 2021, "constructorId": MERCEDES}],
     "season_constructor_table": [{"yearFrom": 2021}, {"yearFrom": 2014}],
     "season_overview": [{"yearFrom": 2021}, {"yearFrom": 1955}],
-    "team_changes": [{"yearFrom": 2020, "yearTo": 2021}, {"yearFrom": 2022, "yearTo": 2023}],
+    "team_changes": [{"yearFrom": 2020, "yearTo": 2021}, {"yearFrom": 2022, "yearTo": 2023},
+                     {"yearFrom": 1986, "yearTo": 1997},                  # a true zero: Berger, Benetton in both
+                     {"yearFrom": 2024, "yearTo": 2025}],                 # no data: 2025 is not in the graph
     "season_race_winners": [{"yearFrom": 2021}, {"yearFrom": 2019, "constructorId": FERRARI}, {"yearFrom": 2020, "driverId": HAM},
                             {"yearFrom": 1988}, {"yearFrom": 2019, "driverId": NOR}],
     "driver_profile": [{"driverId": LEC}, {"driverId": ALO}],
@@ -147,16 +149,52 @@ def test_evidence_queries_run(kg, name):
         kg.run_graph(T[name].evidence, defaults(params))
 
 
-def test_empty_results_return_no_rows(kg):
-    """Empty-result handling depends on templates returning zero rows (not a row of zeros/nulls)."""
-    rows, _, _ = kg.run(T["race_podium"].cypher, defaults({"raceId": 999999}))
-    assert rows == []
-    rows, _, _ = kg.run(T["driver_summary"].cypher, defaults({"driverId": NOR, "yearFrom": 2010, "yearTo": 2012}))
-    assert rows == []
-    rows, _, _ = kg.run(T["race_fastest_stops"].cypher, defaults({"raceId": 800}))   # 2000s race: no pit-stop data
-    assert rows == []
-    rows, _, _ = kg.run(T["driver_race_result"].cypher, defaults({"driverId": NOR, "raceId": 900}))  # before his debut
-    assert rows == []
+# One case per template that asks for facts the graph does not have. The app says "no data" only when a template
+# returns zero rows, so a template must never return a row of zeros or nulls instead.
+NO_DATA = {
+    "driver_summary": {"driverId": NOR, "yearFrom": 2010, "yearTo": 2012},                 # before his debut (2019)
+    "driver_by_season": {"driverId": NOR, "yearFrom": 2010, "yearTo": 2012},
+    "driver_at_circuit": {"driverId": NOR, "circuitId": SILVERSTONE, "yearTo": 2018},
+    "driver_race_result": {"driverId": NOR, "raceId": 900},
+    "constructor_summary": {"constructorId": REDBULL, "yearFrom": 1990, "yearTo": 2004},   # Red Bull from 2005
+    "constructor_reliability": {"constructorId": REDBULL, "yearFrom": 1990, "yearTo": 2004},
+    "constructor_retirements": {"constructorId": REDBULL, "yearFrom": 1990, "yearTo": 2004},
+    "constructor_at_circuit": {"constructorId": REDBULL, "circuitId": MONZA, "yearFrom": 1990, "yearTo": 2004},
+    "h2h_race": {"driverId": HAM, "driverId2": VER},                                       # never team-mates
+    "h2h_qualifying": {"driverId": HAM, "driverId2": VER},
+    "race_podium": {"raceId": 999999},                                                     # no such race
+    "circuit_races": {"circuitId": BAKU, "yearFrom": 1950, "yearTo": 2015},                # Baku from 2016
+    "circuit_info": {"circuitId": 999999},                                                 # no such circuit
+    "circuit_winners": {"circuitId": BAKU, "yearFrom": 1950, "yearTo": 2015},
+    "driver_qualifying": {"driverId": HAM, "yearFrom": 1994, "yearTo": 2006},              # before his debut (2007)
+    "season_poles": {"yearFrom": 1990, "yearTo": 1993},                                    # qualifying from 1994
+    "race_grid_gains": {"raceId": 999999},
+    "race_qualifying": {"raceId": 324},                                                    # 1990 Monaco GP
+    "circuit_poles": {"circuitId": BAKU, "yearFrom": 1950, "yearTo": 2015},
+    "race_fastest_stops": {"raceId": 800},                                                 # pit stops from 2011
+    "race_stop_counts": {"raceId": 800},
+    "driver_pit_summary": {"driverId": HAM, "yearFrom": 2007, "yearTo": 2010},
+    "season_points_table": {"yearFrom": 2025},                                             # graph ends in 2024
+    "season_constructor_table": {"yearFrom": 2025},
+    "season_overview": {"yearFrom": 2025},
+    "team_changes": {"yearFrom": 2024, "yearTo": 2025},
+    "season_race_winners": {"yearFrom": 2025},
+    "driver_profile": {"driverId": 999999},                                                # no such driver
+    "driver_retirements": {"driverId": HAM, "yearFrom": 1990, "yearTo": 2006},
+    "ctx_driver_at_circuit_before": {"driverId": VER, "circuitId": SPA, "beforeDate": "2015-01-01"},
+    "ctx_constructor_reliability_before": {"constructorId": REDBULL, "beforeDate": "2005-01-01", "yearFrom": 2002},
+    "ctx_driver_season_before": {"driverId": VER, "beforeDate": "2023-03-01", "yearFrom": 2023},  # before the opener
+}
+
+
+def test_every_template_has_a_no_data_case():
+    assert set(NO_DATA) == set(T)
+
+
+@pytest.mark.parametrize("name", sorted(NO_DATA))
+def test_template_returns_no_rows_when_data_is_missing(kg, name):
+    rows, _, _ = kg.run(T[name].cypher, defaults(NO_DATA[name]))
+    assert rows == [], (name, rows)
 
 
 def test_requirement_counts():
