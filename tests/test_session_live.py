@@ -70,10 +70,10 @@ def test_empty_result_says_no_data(assistant):
     assert t[0]["kind"] == "no_data"
 
 
-def test_season_after_2024_says_no_data_not_zero(assistant):
+def test_season_after_2024_is_refused_not_answered_as_zero(assistant):
     t, _ = run(assistant, ["Which drivers changed teams between 2024 and 2025?"])
     assert t[0]["kind"] == "refuse" and "no data for 2025" in t[0]["text"]
-    assert "template" not in t[0] and not t[0].get("answers")       # no query, and the language model was not asked
+    assert "template" not in t[0] and "prompt" not in t[0]          # no query ran and no prompt was built
 
 
 def test_prediction_routes_to_prediction_view(assistant):
