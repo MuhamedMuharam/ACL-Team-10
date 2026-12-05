@@ -230,7 +230,7 @@ def route(intent, s, text):
             return ok("team_changes")
         if s.get("yearFrom") is None:
             return {"missing": "year", "question": ASK["year"]}
-        if _has(t, r"how many|how (large|big)|line-?up|calendar|rounds|took part|competed"):
+        if _has(t, r"how many|how (large|big)|\bsize\b|driver field|line-?up|calendar|rounds|took part|competed"):
             return ok("season_overview")
         if _has(t, r"constructor|team|outfit|manufacturer"):
             return ok("season_constructor_table")
