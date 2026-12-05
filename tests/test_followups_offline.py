@@ -82,6 +82,8 @@ def test_new_question_during_a_clarification_is_a_new_question(a):
     ("What was the slowest pit stop at the 2021 British Grand Prix?", "race_stop_extremes", {"raceId": 1061, "driverId": None}),
     ("Which team had the longest pit stop at the 2024 Bahrain Grand Prix?", "race_stop_extremes", {"raceId": 1121}),
     ("What was Verstappen's slowest stop at the 2023 Qatar Grand Prix?", "race_stop_extremes", {"raceId": 1115, "driverId": 830}),
+    ("Which pit stop took the most time at the 2020 Austrian Grand Prix?", "race_stop_extremes", {"raceId": 1031}),
+    ("What was the worst pit stop at the 2020 Austrian Grand Prix?", "race_stop_extremes", {"raceId": 1031}),
     ("How many times did each driver stop at the 2023 Qatar Grand Prix?", "race_stop_counts", {"raceId": 1115, "driverId": None}),
     ("Who was on pole most often at Monaco?", "circuit_poles", {"circuitId": 6, "driverId": None}),
     ("Who won the 1988 championship?", "season_points_table", {"yearFrom": 1988}),

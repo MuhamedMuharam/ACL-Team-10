@@ -203,7 +203,11 @@ def race_stop_extremes(t, p):
     s = s.sort_values(["milliseconds", "lap", "driver"])
     regular = s[s["milliseconds"] <= REGULAR_STOP_MAX_MS]
     longer = len(s) - len(regular)
-    picks = [("fastest", s.head(1)), ("slowest", regular.tail(1))]
+    if s.empty:
+        return []
+    if regular.empty:
+        return [{"extreme": None, "driver": None, "constructor": None, "lap": None, "milliseconds": None, "stops_over_60s": longer}]
+    picks = [("fastest", regular.head(1)), ("slowest", regular.tail(1))]
     return [{"extreme": k, "driver": x.driver, "constructor": x.constructor, "lap": int(x.lap), "milliseconds": int(x.milliseconds),
              "stops_over_60s": longer} for k, df in picks for x in df.itertuples()]
 

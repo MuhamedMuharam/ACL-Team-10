@@ -46,7 +46,8 @@ CASES = {
                            {"raceId": 1115, "constructorId": REDBULL}],
     "race_stop_extremes": [{"raceId": 1031}, {"raceId": 1061}, {"raceId": 1100},          # 1061, 1100: red-flag stops over 60 s
                            {"raceId": 1058}, {"raceId": 1031, "driverId": HAM},           # 1058: two stops tie for fastest
-                           {"raceId": 1121, "constructorId": FERRARI}],
+                           {"raceId": 1121, "constructorId": FERRARI},
+                           {"raceId": 914, "driverId": ALO}],                             # only stops over 60 s
     "race_stop_counts": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "constructorId": REDBULL}],
     "driver_race_result": [{"driverId": NOR, "raceId": 1019}, {"driverId": VER, "raceId": 1073}, {"driverId": NOR, "raceId": 900}],
     "constructor_at_circuit": [{"constructorId": FERRARI, "circuitId": MONZA},
@@ -214,6 +215,12 @@ def test_template_returns_no_rows_when_data_is_missing(kg, name):
 def test_debut_is_the_first_start(kg, driver, debut):
     r = kg.run(T["driver_profile"].cypher, defaults({"driverId": driver}))[0][0]
     assert (r["first_race"], r["first_race_date"], r["age_at_debut"]) == debut
+
+
+def test_stops_over_60s_are_counted_not_ranked(kg):
+    """Alonso's only stops at race 914 are red-flag stops: no fastest or slowest stop, just their count."""
+    rows = kg.run(T["race_stop_extremes"].cypher, defaults({"raceId": 914, "driverId": ALO}))[0]
+    assert [(r["extreme"], r["milliseconds"], r["stops_over_60s"]) for r in rows] == [(None, None, 1)]
 
 
 def test_requirement_counts():

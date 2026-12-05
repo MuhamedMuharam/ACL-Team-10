@@ -470,8 +470,9 @@ ORDER BY p.milliseconds, p.lap, driver
 WITH ra, tm, collect({{driver: driver, constructor: constructor, stop: p.stop, lap: p.lap, duration_s: p.duration,
                       milliseconds: p.milliseconds}}) AS stops
 WITH ra, tm, stops, [s IN stops WHERE s.milliseconds <= {REGULAR_STOP_MAX_MS}] AS regular
-UNWIND [{{extreme: 'fastest', s: head(stops)}}, {{extreme: 'slowest', s: last(regular)}}] AS x
-WITH ra, tm, x, size(stops) - size(regular) AS longer WHERE x.s IS NOT NULL
+UNWIND CASE WHEN size(regular) = 0 THEN [{{extreme: null, s: {{}}}}]
+            ELSE [{{extreme: 'fastest', s: head(regular)}}, {{extreme: 'slowest', s: last(regular)}}] END AS x
+WITH ra, tm, x, size(stops) - size(regular) AS longer
 RETURN ra.year + ' ' + ra.name AS race, tm.constructor_name AS team, x.extreme AS extreme, x.s.driver AS driver,
        x.s.constructor AS constructor, x.s.stop AS stop, x.s.lap AS lap, x.s.duration_s AS duration_s,
        x.s.milliseconds AS milliseconds, longer AS stops_over_60s LIMIT 2""",
@@ -482,13 +483,15 @@ WHERE ($driverId IS NULL OR d.driverId = $driverId)
   AND ($constructorId IS NULL OR c.constructorId = $constructorId)
 WITH ps ORDER BY ps.milliseconds, ps.lap, {DNAME}
 WITH collect(ps) AS stops
-UNWIND [head(stops), last([s IN stops WHERE s.milliseconds <= {REGULAR_STOP_MAX_MS}])] AS ps
+WITH [s IN stops WHERE s.milliseconds <= {REGULAR_STOP_MAX_MS}] AS regular
+UNWIND [head(regular), last(regular)] AS ps
 MATCH p = (ra:Race {{raceId: $raceId}})<-[:FOR_RACE]-(ps)-[:BY_DRIVER]->(d:Driver),
       q = (ra)<-[:FOR_RACE]-(rr:Result)-[:BY_DRIVER]->(d), r = (rr)-[:FOR_CONSTRUCTOR]->(c:Constructor)
 RETURN p, q, r LIMIT 2""",
     optional=["driverId", "constructorId"], hops=2,
-    scope=f"Pit-lane time as recorded (pit-stop data from 2011); slowest = the slowest stop of {REGULAR_STOP_S} s or less; stops over "
-          f"{REGULAR_STOP_S} s (red flags, repairs) are only counted in stops_over_60s; constructor = the team on the driver's result in this race; "
+    scope=f"Pit-lane time as recorded (pit-stop data from 2011); fastest and slowest are taken from the stops of {REGULAR_STOP_S} s or "
+          f"less (on equal times, the earlier lap, then the driver name); stops over {REGULAR_STOP_S} s (red flags, repairs) are only "
+          "counted in stops_over_60s, and a single row with an empty extreme means every stop was over that limit; constructor = the team on the driver's result in this race; "
           "with a driver or team, only those stops."))
 
 # driver_pit_summary: a driver's pit stops over a season / range: count, per race, fastest, average
