@@ -1,4 +1,4 @@
-QA evaluation run6: 72 items
+QA evaluation run6: 73 items
 
 pipeline routing (same for every model)
               sum  count
@@ -6,7 +6,7 @@ type
 ambiguous       5      5
 empty           6      6
 followup        9      9
-out_of_scope    4      4
+out_of_scope    5      5
 prediction      4      4
 standard       44     44
 

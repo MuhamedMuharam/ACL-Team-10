@@ -78,8 +78,8 @@
   "intent": "driver_performance",
   "template": "driver_at_circuit",
   "params": {
-   "driverId": 1,
    "circuitId": 9,
+   "driverId": 1,
    "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2019
@@ -216,8 +216,8 @@
   "intent": "driver_performance",
   "template": "driver_by_season",
   "params": {
-   "driverId": 846,
    "circuitId": null,
+   "driverId": 846,
    "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024
@@ -649,10 +649,10 @@
   "intent": "head_to_head",
   "template": "h2h_race",
   "params": {
-   "constructorId": 1,
-   "driverId": 846,
    "circuitId": null,
+   "driverId": 846,
    "driverId2": 817,
+   "constructorId": 1,
    "yearFrom": 1950,
    "yearTo": 2024
   },
@@ -720,10 +720,10 @@
   "intent": "head_to_head",
   "template": "h2h_qualifying",
   "params": {
-   "constructorId": null,
-   "driverId": 1,
    "circuitId": null,
+   "driverId": 1,
    "driverId2": 822,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024
   },
@@ -785,10 +785,10 @@
   "intent": "head_to_head",
   "template": "h2h_race",
   "params": {
-   "constructorId": 6,
-   "driverId": 844,
    "circuitId": null,
+   "driverId": 844,
    "driverId2": 832,
+   "constructorId": 6,
    "yearFrom": 1950,
    "yearTo": 2024
   },
@@ -1367,8 +1367,8 @@
   "intent": "qualifying_grid",
   "template": "driver_qualifying",
   "params": {
-   "driverId": 830,
    "circuitId": null,
+   "driverId": 830,
    "constructorId": null,
    "yearFrom": 2023,
    "yearTo": 2023
@@ -1988,8 +1988,8 @@
   "intent": "pit_stops",
   "template": "driver_pit_summary",
   "params": {
-   "driverId": 1,
    "circuitId": null,
+   "driverId": 1,
    "constructorId": null,
    "yearFrom": 2022,
    "yearTo": 2022
@@ -2777,8 +2777,8 @@
   "intent": "qualifying_grid",
   "template": "circuit_poles",
   "params": {
-   "driverId": null,
    "circuitId": 6,
+   "driverId": null,
    "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024
@@ -3939,10 +3939,10 @@
   "intent": "head_to_head",
   "template": "h2h_race",
   "params": {
-   "constructorId": null,
-   "driverId": 846,
    "circuitId": 14,
+   "driverId": 846,
    "driverId2": 857,
+   "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024
   },
@@ -4010,8 +4010,8 @@
   "intent": "pit_stops",
   "template": "driver_pit_summary",
   "params": {
-   "driverId": 1,
    "circuitId": 9,
+   "driverId": 1,
    "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024
@@ -4079,8 +4079,8 @@
   "intent": "driver_profile",
   "template": "driver_retirements",
   "params": {
-   "driverId": 844,
    "circuitId": 6,
+   "driverId": 844,
    "constructorId": null,
    "yearFrom": 1950,
    "yearTo": 2024
@@ -4167,8 +4167,8 @@
   "intent": "qualifying_grid",
   "template": "driver_qualifying",
   "params": {
-   "driverId": 1,
    "circuitId": null,
+   "driverId": 1,
    "constructorId": 131,
    "yearFrom": 1950,
    "yearTo": 2024
@@ -5391,8 +5391,8 @@
   "intent": "qualifying_grid",
   "template": "driver_qualifying",
   "params": {
-   "driverId": 30,
    "circuitId": null,
+   "driverId": 30,
    "constructorId": null,
    "yearFrom": 1993,
    "yearTo": 1993
@@ -5974,6 +5974,27 @@
    "fields": [],
    "rows": 0
   },
+  "gold_rows": [],
+  "clarify_turns": 0,
+  "route_ok": true
+ },
+ {
+  "id": "oos5",
+  "type": "out_of_scope",
+  "question": "Which drivers changed teams between 2024 and 2025?",
+  "turns": [
+   "Which drivers changed teams between 2024 and 2025?"
+  ],
+  "kind": "refuse",
+  "intent": "out_of_scope",
+  "template": null,
+  "params": null,
+  "rows": [],
+  "scope": "",
+  "entities": {},
+  "text": "My knowledge graph covers 1950-2024, so I have no data for 2025. Try a season up to 2024, for example 'How many podiums did Leclerc get in 2022?'",
+  "llm_question": null,
+  "gold": null,
   "gold_rows": [],
   "clarify_turns": 0,
   "route_ok": true
