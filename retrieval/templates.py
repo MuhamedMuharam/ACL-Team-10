@@ -432,7 +432,7 @@ WHERE ($driverId IS NULL OR d.driverId = $driverId)
   AND ($constructorId IS NULL OR c.constructorId = $constructorId)
 RETURN p, q, r ORDER BY ps.milliseconds, ps.lap, d.forename + ' ' + d.surname LIMIT 5""",
     optional=["driverId", "constructorId"], hops=2,
-    scope="Pit-lane time as recorded (pit-stop data exists from 2011); constructor = the team on the driver's result in this race; "
+    scope="Pit-lane time as recorded (pit-stop data exists from 2011); constructor = the one on the driver's result in this race; "
           "with a driver: only his stops; with a team: only stops of drivers who raced for that team in this race."))
 
 # race_stop_counts: number of stops per driver in one race + race average (optionally one driver)
@@ -452,7 +452,7 @@ RETURN ra.year + ' ' + ra.name AS race, row.driver AS driver, row.constructor AS
        round(mean_stops, 2) AS race_avg_stops
 ORDER BY stops DESC, driver LIMIT 25""",
     optional=["driverId", "constructorId"], hops=2,
-    scope="Only drivers with at least one recorded stop are counted (pit-stop data from 2011); constructor = the team on the driver's result "
+    scope="Only drivers with at least one recorded stop are counted (pit-stop data from 2011); constructor = the one on the driver's result "
           "in this race; the race average always covers every driver; with a driver or team, only those rows are listed."))
 
 # race_stop_extremes: the fastest stop and the slowest regular stop of one race, plus the count of longer stops
@@ -491,7 +491,7 @@ RETURN p, q, r LIMIT 2""",
     optional=["driverId", "constructorId"], hops=2,
     scope=f"Pit-lane time as recorded (pit-stop data from 2011); fastest and slowest are taken from the stops of {REGULAR_STOP_S} s or "
           f"less (on equal times, the earlier lap, then the driver name); stops over {REGULAR_STOP_S} s (red flags, repairs) are only "
-          "counted in stops_over_60s, and a single row with an empty extreme means every stop was over that limit; constructor = the team on the driver's result in this race; "
+          "counted in stops_over_60s, and a single row with an empty extreme means every stop was over that limit; constructor = the one on the driver's result in this race; "
           "with a driver or team, only those stops."))
 
 # driver_pit_summary: a driver's pit stops over a season / range: count, per race, fastest, average
