@@ -476,7 +476,7 @@ UNWIND CASE WHEN size(regular) = 0 THEN [{{extreme: null, s: {{}}}}]
 WITH ra, tm, x, size(stops) - size(regular) AS longer
 RETURN ra.year + ' ' + ra.name AS race, tm.constructor_name AS team, x.extreme AS extreme, x.s.driver AS driver,
        x.s.constructor AS constructor, x.s.stop AS stop, x.s.lap AS lap, x.s.duration_s AS duration_s,
-       x.s.milliseconds AS milliseconds, longer AS stops_over_60s LIMIT 2""",
+       x.s.milliseconds AS milliseconds, longer AS stops_over_limit LIMIT 2""",
     evidence=f"""
 MATCH (ra:Race {{raceId: $raceId}})<-[:FOR_RACE]-(ps:PitStop)-[:BY_DRIVER]->(d:Driver),
       (ra)<-[:FOR_RACE]-(rr:Result)-[:BY_DRIVER]->(d), (rr)-[:FOR_CONSTRUCTOR]->(c:Constructor)
@@ -492,7 +492,7 @@ RETURN p, q, r LIMIT 2""",
     optional=["driverId", "constructorId"], hops=2,
     scope=f"Pit-lane time as recorded (pit-stop data from 2011); fastest and slowest are taken from the stops of {REGULAR_STOP_S} s or "
           f"less (on equal times, the earlier lap, then the driver name); stops over {REGULAR_STOP_S} s (red flags, repairs) are only "
-          "counted in stops_over_60s, and a single row with an empty extreme means every stop was over that limit; constructor = the one on the driver's result in this race; "
+          "counted in stops_over_limit, and a single row with an empty extreme means every stop was over that limit; constructor = the one on the driver's result in this race; "
           "with a driver or team, only those stops."))
 
 # driver_pit_summary: a driver's pit stops over a season / range: count, per race, fastest, average

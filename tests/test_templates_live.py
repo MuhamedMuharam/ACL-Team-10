@@ -218,10 +218,10 @@ def test_debut_is_the_first_start(kg, driver, debut):
     assert (r["first_race"], r["first_race_date"], r["age_at_debut"]) == debut
 
 
-def test_stops_over_60s_are_counted_not_ranked(kg):
+def test_stops_over_the_limit_are_counted_not_ranked(kg):
     """Alonso's only stops at race 914 are red-flag stops: no fastest or slowest stop, just their count."""
     rows = kg.run(T["race_stop_extremes"].cypher, defaults({"raceId": 914, "driverId": ALO}))[0]
-    assert [(r["extreme"], r["milliseconds"], r["stops_over_60s"]) for r in rows] == [(None, None, 1)]
+    assert [(r["extreme"], r["milliseconds"], r["stops_over_limit"]) for r in rows] == [(None, None, 1)]
 
 
 def test_a_tied_slowest_stop_goes_to_the_earlier_lap(kg):
