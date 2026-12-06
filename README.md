@@ -133,7 +133,7 @@ scores 1.000 before and after, so nothing broke; an **independent** set (`eval/t
 questions written by a separate agent from the intent descriptions only, committed before any run) scores **0.950**
 with every rule version (its one miss, "who took the win at Monza in 2018?", is left unfixed). The fixes do not raise
 accuracy on new questions: 0.950 is the best estimate for unseen questions. QA routing stays 63/63
-(`qa_routing_v8_summary.txt`).
+(`qa_routing_v8_summary.txt`), and 73/73 with the ten questions added since (`qa_run6_summary.txt`).
 
 ## Entities, clarifications and the session cache
 
@@ -188,7 +188,7 @@ before the race date. The actual finish is shown next to the prediction for comp
 | what | script | result file |
 |---|---|---|
 | intent classifiers, 60 labelled + 50 held-out + 20 fresh questions | `eval/intent_eval.py` | `intent_intent_*_final.txt`, `*_v7.txt`, `*_v8.txt` |
-| QA: 63 items (40 standard, 9 follow-up, 5 ambiguous, 4 out-of-scope, 5 empty; runs 1-4 used the first 42, the last 21 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt`, `qa_run5_summary.txt` |
+| QA: 73 items (44 standard, 9 follow-up, 5 ambiguous, 5 out-of-scope, 6 empty, 4 prediction; runs 1-4 used the first 42, items 43-63 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race, items 64-73 the template fixes and the prediction view) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt`, `qa_run5_summary.txt`, `qa_run6_summary.txt` |
 | before/after on the weakest metric | `eval/qa_eval.py` (run1 vs run2) | `before_after_refusal.txt` |
 | prediction explanations: 6 test-season cases x 4 models | `eval/prediction_eval.py` | `prediction_eval_summary.txt` |
 | error analysis by the five error stages (run5, run6, rating sheet) | `eval/error_analysis.py` | `error_analysis_stages.txt` (earlier: `error_analysis_run2.txt`) |
