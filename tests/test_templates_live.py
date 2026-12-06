@@ -43,7 +43,7 @@ CASES = {
     "race_grid_gains": [{"raceId": 1065}, {"raceId": 1110}, {"raceId": 1065, "constructorId": FERRARI}, {"raceId": 1065, "driverId": HAM}],
     "race_fastest_stops": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 800}, {"raceId": 961},   # 961: two stops tie for fastest
                            {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "driverId": HAM},   # HAM: out on lap 1, no stops
-                           {"raceId": 1115, "constructorId": REDBULL}],
+                           {"raceId": 1115, "constructorId": REDBULL}, {"raceId": 1121}],   # 1121: Sainz, Ferrari
     "race_stop_extremes": [{"raceId": 1031}, {"raceId": 1061}, {"raceId": 1100},          # 1061, 1100: red-flag stops over 60 s
                            {"raceId": 1058}, {"raceId": 1031, "driverId": HAM},           # 1058: two stops tie for fastest
                            {"raceId": 1121, "constructorId": FERRARI},
@@ -60,7 +60,7 @@ CASES = {
                            {"driverId": HAM, "constructorId": MERCEDES}],
     "season_points_table": [{"yearFrom": 2021}, {"yearFrom": 1988}, {"yearFrom": 2021, "constructorId": MERCEDES}],
     "season_constructor_table": [{"yearFrom": 2021}, {"yearFrom": 2014}],
-    "season_overview": [{"yearFrom": 2021}, {"yearFrom": 1955}],
+    "season_overview": [{"yearFrom": 2021}, {"yearFrom": 1955}, {"yearFrom": 2010}],   # 2010: the size of the field
     "team_changes": [{"yearFrom": 2020, "yearTo": 2021}, {"yearFrom": 2022, "yearTo": 2023},
                      {"yearFrom": 1986, "yearTo": 1997},                  # a true zero: Berger, Benetton in both
                      {"yearFrom": 2024, "yearTo": 2025}],                 # no data: 2025 is not in the graph
