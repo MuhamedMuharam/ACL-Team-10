@@ -7,7 +7,7 @@ held-out replay: 50 questions through the deployed pipeline
 stage                                     QA set  sheet  held-out
 intent                                         0      -         0
 entities                                       0      -         0
-query (template or parameters)                 0      4         0
+query (template)                               0      4         0
 the language model misread the facts           1      4         -
 the language model invented something          0      3         -
 
@@ -15,7 +15,7 @@ intent:
   (none)
 entities:
   (none)
-query (template or parameters):
+query (template):
   - sheet item 21: "What was the slowest and fastest stop at the 2020 Austrian Grand Prix?" (race_fastest_stops lists the fastest stops only, not the slowest)
   - sheet item 22: "Which team did the quickest pit stop at the 2024 Bahrain Grand Prix?" (race_fastest_stops rows did not name the constructor)
 the language model misread the facts:

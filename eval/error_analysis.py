@@ -27,7 +27,7 @@ RES = os.path.join(HERE, "results")
 STAGES = ("intent", "entities", "query", "misread", "invented")
 PIPELINE_STAGES = STAGES[:3]          # the held-out replay calls no model, so it cannot show the model stages
 SHEET_STAGES = STAGES[2:]             # the sheet has no gold parameters, so it shows query and the model stages
-STAGE_NAMES = {"intent": "intent", "entities": "entities", "query": "query (template or parameters)",
+STAGE_NAMES = {"intent": "intent", "entities": "entities", "query": "query (template)",
                "misread": "the language model misread the facts", "invented": "the language model invented something"}
 EXAMPLES = 2
 FROZEN_HELDOUT = "intent_intent_heldout_hybrid_final.txt"

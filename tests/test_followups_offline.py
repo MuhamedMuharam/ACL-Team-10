@@ -95,6 +95,14 @@ def test_entities_reach_the_template(a, q, template, params):
     assert all(t["params"].get(k) == v for k, v in params.items()), (q, t["params"])
 
 
+@pytest.mark.parametrize("q", [
+    "Which driver spent the most time in the pits at the 2023 Monaco Grand Prix?",
+    "Who lost the most time in the pit lane at the 2021 Monaco Grand Prix?",
+])
+def test_total_pit_time_is_not_one_slowest_stop(a, q):
+    assert chat(a, q)[-1]["template"] != "race_stop_extremes"         # no template sums a driver's time in the pits
+
+
 @pytest.mark.parametrize("q, template", [
     ("When did Fernando Alonso make his debut?", "driver_profile"),
     ("What was Lewis Hamilton's first race?", "driver_profile"),

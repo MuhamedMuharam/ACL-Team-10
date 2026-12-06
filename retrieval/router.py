@@ -224,7 +224,7 @@ def route(intent, s, text):
         if s.get("raceId") is not None and (race_now or not c.active("driver")):
             if _has(t, r"how many\b.*\b(stops|times)|average|each driver|per driver|stops per|number of stops|visits|pitted the most|come in|came in"):
                 return ok("race_stop_counts")                           # (+ optional driver / team)
-            if _has(t, r"slowest|longest|worst|most time"):
+            if _has(t, r"slowest|longest|worst|\bstop\w*\b.*\bmost time"):     # one stop, not a driver's total time
                 return ok("race_stop_extremes")                         # fastest + slowest regular stop (+ optional driver / team)
             return ok("race_fastest_stops")                             # (+ optional driver / team)
         if s.get("driver"):

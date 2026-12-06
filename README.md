@@ -167,7 +167,7 @@ tests fail.
 * Out of scope: anything that is not Formula 1 results data (weather, salaries, tyres, car specs, the future, general
   knowledge). Reply: a plain refusal, no trace, cache unchanged.
 * No data: a valid question whose query returns no rows (a driver before his debut, pit stops before 2011, an unknown
-  race name). Reply: "The knowledge graph does not have the data to answer that."
+  race name). Reply: "The knowledge graph has no data for that question."
 * Rows that do not contain the answer (for example laps led, prize money): the prompt tells the model to say it does
   not have the data instead of offering a related number.
 * Predictions with a missing or out-of-range input: the inputs are listed and **no probability is shown**.
