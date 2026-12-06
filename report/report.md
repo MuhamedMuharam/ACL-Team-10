@@ -245,7 +245,9 @@ language model is not asked to fill the gap. An unknown race name gives "The kno
 * **Persona**: "You are PitWall, a Formula 1 statistics assistant for fans … you never state a number or a name that
   the data below does not contain."
 * **Context**: the question, the detected intent, the extracted entities, a scope line (what the figures cover and
-  exclude, for example "Grand Prix results only, sprint races are not in the graph") and the retrieved rows.
+  exclude, for example "Grand Prix results only, sprint races are not in the graph") and the retrieved rows. Columns
+  with no value are left out of the rows the model sees (the trace and the log keep them), so an empty `team` column
+  next to `constructor` does not read as missing data; this was added after run6.
 * **Task**: answer only from the rows; quote numbers exactly; add no count, name, team, year or comparison that is not
   in the rows; state the scope in one clause; **check that a column measures exactly what is asked, otherwise say the
   knowledge graph does not have the data** (rule 5, added as our improvement, section 13); 1–3 conversational sentences.
@@ -582,11 +584,10 @@ for a podium finish") was **not** flagged by the automatic causal check, which s
 
 ## 12. Error analysis by stage
 
-`eval/error_analysis.py` assigns every failure to the **first** error stage that went wrong: intent → entities →
-query (template or parameters) → the language model misread the facts (a fact in the rows stated wrongly, left out,
-or "no data" over rows that answer it) → the language model invented something (a number or name that is not in the
-rows). It makes
-no model calls: it reads the saved QA runs and the rating sheet, and replays the held-out set through the pipeline.
+`eval/error_analysis.py` assigns every failure to the **first** error stage that went wrong: intent → entities
+(a wrong or missing parameter counts here) → query (the template) → the language model misread the facts (a fact in
+the rows stated wrongly, left out, or "no data" over rows that answer it) → the language model invented something (a
+number or name that is not in the rows). It makes no model calls: it reads the saved QA runs and the rating sheet, and replays the held-out set through the pipeline.
 All numbers below are from `error_analysis_stages.txt`.
 
 ### 12.1 Counts
@@ -595,7 +596,7 @@ All numbers below are from `error_analysis_stages.txt`.
 |---|---|---|---|
 | intent | 0 | – | 0 |
 | entities | 0 | – | 0 |
-| query (template or parameters) | 0 | 4 questions | 0 |
+| query (template) | 0 | 4 questions | 0 |
 | the language model misread the facts | 1 | 4 answers | – |
 | the language model invented something | 0 | 3 answers | – |
 
@@ -633,7 +634,8 @@ All numbers below are from `error_analysis_stages.txt`.
 
 **The language model misread the facts**:
 * qwen3.8-27b (run6), "Which team made the fastest pit stop at the 2022 Monaco Grand Prix?": "The knowledge graph
-  does not have the data to answer that.", although the rows name Red Bull.
+  does not have the data to answer that.", although the rows name Red Bull. The rows also carried an empty `team`
+  column beside `constructor`; columns with no value are now left out of the prompt (section 5.1), after run6.
 * ALLaM (rating sheet), "Did Jenson Button pick up any wins in 2011?": "1 win", while the rows say 3.
 
 **The language model invented something**:

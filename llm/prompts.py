@@ -48,8 +48,9 @@ FEW_SHOT = [
 
 
 def _context(question, intent, entities, rows, scope):
+    shown = [{k: v for k, v in r.items() if v is not None} for r in rows]   # an empty column reads as missing data
     return (f"Question: {question}\nDetected intent: {intent}\nExtracted entities: {json.dumps(entities, ensure_ascii=False)}\n"
-            f"Scope: {scope}\nRetrieved rows ({len(rows)}): {json.dumps(rows, ensure_ascii=False, default=str)}")
+            f"Scope: {scope}\nRetrieved rows ({len(rows)}): {json.dumps(shown, ensure_ascii=False, default=str)}")
 
 
 def build_answer_prompt(question, intent, entities, rows, scope, few_shot=False):
