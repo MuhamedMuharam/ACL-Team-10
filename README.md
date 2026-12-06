@@ -191,7 +191,7 @@ before the race date. The actual finish is shown next to the prediction for comp
 | QA: 63 items (40 standard, 9 follow-up, 5 ambiguous, 4 out-of-scope, 5 empty; runs 1-4 used the first 42, the last 21 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt`, `qa_run5_summary.txt` |
 | before/after on the weakest metric | `eval/qa_eval.py` (run1 vs run2) | `before_after_refusal.txt` |
 | prediction explanations: 6 test-season cases x 4 models | `eval/prediction_eval.py` | `prediction_eval_summary.txt` |
-| error analysis by stage | `eval/error_analysis.py` | `error_analysis_run2.txt` |
+| error analysis by the five error stages (run5, run6, rating sheet) | `eval/error_analysis.py` | `error_analysis_stages.txt` (earlier: `error_analysis_run2.txt`) |
 | qualitative sheet: 4 questions x 10 intents x every model, rated by two people | `eval/qualitative_sheet.py` | `qualitative_sheet.md` / `.csv` |
 
 Gold facts are never typed by hand: each QA item names the correct template and parameters, and the gold values are

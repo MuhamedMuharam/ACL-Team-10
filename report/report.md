@@ -581,43 +581,69 @@ for a podium finish") was **not** flagged by the automatic causal check, which s
 
 ## 12. Error analysis by stage
 
-`eval/error_analysis.py` assigns every failure to the **first** stage that went wrong: intent → entity → query
-(template/parameters) → the model misread the rows → hallucination.
+`eval/error_analysis.py` assigns every failure to the **first** error stage that went wrong: intent → entities →
+query (template or parameters) → the model misread the facts (a fact in the rows stated wrongly, left out, or "no
+data" over rows that answer it) → the model invented something (a number or name that is not in the rows). It makes
+no model calls: it reads the saved QA runs and the rating sheet, and replays the held-out set through the pipeline.
+All numbers below are from `error_analysis_stages.txt`.
 
 ### 12.1 Counts
 
-| stage | where measured | failures |
-|---|---|---|
-| intent | held-out set through the full pipeline, rules frozen | 7 / 50 (43 correct) |
-| entity | 63 QA items + held-out set (final runs) | 0 (earlier failures fixed, 12.3) |
-| query (template / parameters) | 63 QA items (`qa_routing_v8_summary.txt`) | 0 — routing 63/63 |
-| model misread the rows (missing facts) | run2, 34 answers per model and style (`error_analysis_run2.txt`) | ALLaM 4 zero / 8 few; gpt-oss-20b 1 / 2; gpt-oss-120b 1 / 2; qwen 0 / 0 |
-| hallucination (extra number or name) | run2 answers | 1 (ALLaM few-shot); explanations: 7 of 24 (section 10.3) |
-| refusal errors | run2 probes and answers | missed refusals: ALLaM 4 zero / 6 few; false "no data": ALLaM few 2, gpt-oss-20b few 1 |
+| stage | QA set, run5 + run6 | rating sheet | held-out replay |
+|---|---|---|---|
+| intent | 0 | – | 0 |
+| entities | 0 | – | 0 |
+| query (template or parameters) | 0 | 4 questions | 0 |
+| the model misread the facts | 1 | 4 answers | – |
+| the model invented something | 0 | 3 answers | – |
 
-### 12.2 Examples from the final evaluation
+* **QA set:** the 73 questions of run6 (run5's 60 plus 13 new), routed; 150 answers from the two app models
+  (qwen3.8-27b, gpt-oss-120b, zero-shot), including 40 insufficient-context probe answers. Only 4 of run6's new
+  questions reach a model, so the model stages rest mostly on run5.
+* **Rating sheet:** 160 rows (40 held-out questions × 4 models, section 11), answered **before** the template fixes
+  of section 14. The 4 query questions are rows whose template could not hold the fact asked for; all four are fixed
+  now. Six rows were flagged by the automatic faithfulness check; read against their rows, three invented a number,
+  one misread (stated a number wrongly) and two were false flags (a thin-space thousands separator, and "October 5"
+  for 1992-10-05). Rater 2's note found one misread the check missed. The script lists these hand-read rows.
+* **Held-out replay:** the 50 held-out questions through the deployed pipeline. 0 is after the v7/v8 fixes, which
+  were made after seeing those questions; with the rules frozen before that, 7 of 50 failed at the intent stage
+  (section 9). That 7 / 50 is the fair intent number.
+* Prediction explanations are scored separately (section 10.3): 7 of 24 added a number not in the SHAP output.
 
-**Intent** (held-out, frozen rules; all fixed in v7/v8, section 14):
-* "How many classified finishes did Williams manage in 2019 compared to entries?" → head_to_head; the app asked which
-  two drivers to compare.
-* "How many laps did Hamilton lead at Silverstone in 2020?" → driver_performance; the app answered with his Silverstone
-  record instead of saying laps led are not in the data.
-* "Which country does Kevin Magnussen represent?" → race_facts; the app asked which race or circuit.
+### 12.2 Examples
 
-**Model misread the rows**:
-* ALLaM, "What was the fastest pit stop at the 2023 Qatar Grand Prix?": "performed by Lando Norris … 27.677 seconds",
-  while the first row is Oscar Piastri, 27.489 s.
-* ALLaM few-shot, "How many pit stops did each driver make at the 2022 Monaco Grand Prix?": answered with the race
-  average and said the per-driver numbers were not available, although they were in the rows.
-* gpt-oss-120b, Haas retirements 2018–2022: named only the most common reason (Collision, 12 entries), so half of the
-  expected facts were missing (correctness 0.50).
+**Query** (rating sheet, fixed since):
+* "What was the slowest and fastest stop at the 2020 Austrian Grand Prix?" → `race_fastest_stops`, which lists the
+  fastest stops only, so no model could name the slowest (now `race_stop_extremes`).
+* "Which team did the quickest pit stop at the 2024 Bahrain Grand Prix?" → the pit-stop rows did not name the
+  constructor, so three of four models said "no data" (rows now name the constructor).
 
-**Hallucination**:
-* ALLaM few-shot, "Who is Charles Leclerc?": added the years 2020–2023, which are not in the rows.
-* ALLaM explanation, Verstappen 2024 Australian GP: invented contribution values (29.5, 24.5 percentage points) that
-  are not in the SHAP output.
-* gpt-oss-20b explanations, Verstappen 2023 and 2024: added its own sum of contributions ("about 58 %").
-* gpt-oss-120b explanation, Stroll 2023: rounded 37.6 % to 37 %, a number not in the context.
+**The model misread the facts**:
+* qwen3.8-27b (run6), "Which team made the fastest pit stop at the 2022 Monaco Grand Prix?": "The knowledge graph
+  does not have the data to answer that.", although the rows name Red Bull.
+* ALLaM (rating sheet), "Did Jenson Button pick up any wins in 2011?": "1 win", while the rows say 3.
+
+**The model invented something**:
+* ALLaM (rating sheet), "How often did Renault's cars break down between 2016 and 2019?": listed the rows, then
+  added its own total of 28 entries; gpt-oss-120b added a total of 14 from a subset of the rows.
+* ALLaM (rating sheet), "How many stops did drivers average at the 2023 Singapore Grand Prix?": "The total number
+  of stops among the drivers is 9", a number not in the rows.
+
+### Development history: run2 (four models, zero- and few-shot)
+
+Before the deployed setup was chosen, the same stages were counted on run2 (`error_analysis_run2.txt`, 34 answers
+per model and style; at that time the script grouped refusal errors on their own):
+
+| stage | failures in run2 |
+|---|---|
+| intent | held-out, rules frozen: 7 / 50 |
+| query | 0 — routing 63/63 (`qa_routing_v8_summary.txt`) |
+| misread (missing facts) | ALLaM 4 zero / 8 few; gpt-oss-20b 1 / 2; gpt-oss-120b 1 / 2; qwen 0 / 0 |
+| invented | 1 (ALLaM few-shot: "Who is Charles Leclerc?" added the years 2020–2023) |
+| refusal errors | missed refusals: ALLaM 4 zero / 6 few; false "no data": ALLaM few 2, gpt-oss-20b few 1 |
+
+The "query: 0" above missed the size-of-the-field mis-route and the other rows that could not hold the fact; the
+rating sheet found them.
 
 ### 12.3 Entity and query failures found during development (all fixed)
 
@@ -754,7 +780,7 @@ python -m eval.qa_eval --tag run2 --styles zero,few                   # all mode
 python -m eval.qa_eval --tag run5 --models qwen/qwen3.8-27b,openai/gpt-oss-120b --styles zero
 python -m eval.qa_eval --tag run2 --rescore                           # re-score saved answers, no new LLM calls
 python -m eval.prediction_eval        # 6 explanation cases x 4 models
-python -m eval.error_analysis --tag run2
+python -m eval.error_analysis           # five error stages from run5, run6 and the rating sheet (Neo4j, no LLM)
 python -m eval.qualitative_sheet      # prints the 40 items and writes the sheet
 python -m pytest -q                   # graph tests need Neo4j; followups/routing/intent_rules tests do not
 ```
