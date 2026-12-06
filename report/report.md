@@ -594,20 +594,25 @@ All numbers below are from `error_analysis_stages.txt`.
 | intent | 0 | – | 0 |
 | entities | 0 | – | 0 |
 | query (template or parameters) | 0 | 4 questions | 0 |
-| the model misread the facts | 1 | 4 answers | – |
-| the model invented something | 0 | 3 answers | – |
+| the language model misread the facts | 1 | 4 answers | – |
+| the language model invented something | 0 | 3 answers | – |
 
 * **QA set:** the 73 questions of run6 (run5's 60 plus 13 new), routed; 150 answers from the two app models
-  (qwen3.8-27b, gpt-oss-120b, zero-shot), including 40 insufficient-context probe answers. Only 4 of run6's new
-  questions reach a model, so the model stages rest mostly on run5.
+  (qwen3.8-27b, gpt-oss-120b, zero-shot), including 40 insufficient-context probe answers. run5 alone: 142 answers,
+  no failures; run6 alone: 8 answers (only 4 of its new questions reach a model, and no probes were run), 1 misread.
+  The two runs ask different questions, so run6's model numbers are not comparable with run5's; run5 stays the
+  reported model result (section 10.2).
 * **Rating sheet:** 160 rows (40 held-out questions × 4 models, section 11), answered **before** the template fixes
   of section 14. The 4 query questions are rows whose template could not hold the fact asked for; all four are fixed
-  now. Six rows were flagged by the automatic faithfulness check; read against their rows, three invented a number,
-  one misread (stated a number wrongly) and two were false flags (a thin-space thousands separator, and "October 5"
-  for 1992-10-05). Rater 2's note found one misread the check missed. The script lists these hand-read rows.
+  now. Outside those four questions, six rows were flagged by the automatic faithfulness check; read against their
+  rows, three invented a number, one misread (stated a number wrongly) and two were false flags (a thin-space
+  thousands separator, and "October 5" for 1992-10-05). The 4 misreads are that row, one found by rater 2's note
+  (ALLaM, Button's wins), and two "no data" answers from qwen over rows that answered the question (Ricciardo's
+  2014 podiums, Renault's retirements 2016–2019). The sheet has no gold facts, so a fact left out is found only by
+  reading: its misread count is a floor. The script lists the hand-read rows.
 * **Held-out replay:** the 50 held-out questions through the deployed pipeline. 0 is after the v7/v8 fixes, which
   were made after seeing those questions; with the rules frozen before that, 7 of 50 failed at the intent stage
-  (section 9). That 7 / 50 is the fair intent number.
+  (section 9.4, `intent_intent_heldout_hybrid_final.txt`). That 7 / 50 is the fair intent number.
 * Prediction explanations are scored separately (section 10.3): 7 of 24 added a number not in the SHAP output.
 
 ### 12.2 Examples
@@ -618,12 +623,12 @@ All numbers below are from `error_analysis_stages.txt`.
 * "Which team did the quickest pit stop at the 2024 Bahrain Grand Prix?" → the pit-stop rows did not name the
   constructor, so three of four models said "no data" (rows now name the constructor).
 
-**The model misread the facts**:
+**The language model misread the facts**:
 * qwen3.8-27b (run6), "Which team made the fastest pit stop at the 2022 Monaco Grand Prix?": "The knowledge graph
   does not have the data to answer that.", although the rows name Red Bull.
 * ALLaM (rating sheet), "Did Jenson Button pick up any wins in 2011?": "1 win", while the rows say 3.
 
-**The model invented something**:
+**The language model invented something**:
 * ALLaM (rating sheet), "How often did Renault's cars break down between 2016 and 2019?": listed the rows, then
   added its own total of 28 entries; gpt-oss-120b added a total of 14 from a subset of the rows.
 * ALLaM (rating sheet), "How many stops did drivers average at the 2023 Singapore Grand Prix?": "The total number

@@ -24,10 +24,12 @@ from eval.qa_eval import stage_of
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "results")
 STAGES = ("intent", "entities", "query", "misread", "invented")
+PIPELINE_STAGES = STAGES[:3]          # the held-out replay calls no model, so it cannot show the model stages
+SHEET_STAGES = STAGES[2:]             # the sheet has no gold parameters, so it shows query and the model stages
 STAGE_NAMES = {"intent": "intent", "entities": "entities", "query": "query (template or parameters)",
-               "misread": "the model misread the facts", "invented": "the model invented something"}
+               "misread": "the language model misread the facts", "invented": "the language model invented something"}
 EXAMPLES = 2
-REFUSAL = "the knowledge graph does not have the data"   # the refusal sentence the answer prompt prescribes (llm/prompts.py)
+REFUSAL = "the knowledge graph does not have the data"   # copied from the refusal sentence in llm/prompts.py TASK
 
 QUERY_ITEMS = {  # rating-sheet items whose template rows cannot hold the fact asked for (read by hand)
     21: "race_fastest_stops lists the fastest stops only, not the slowest",
@@ -59,7 +61,7 @@ def turn_stage(t):
     """Language-model stage of one saved answer (qa_<tag>_turns.jsonl): None when it is right."""
     if t["type"] == "insufficient":
         return None if t["says_insufficient"] else "invented"
-    if t["says_insufficient"] or (t["correctness"] if t["correctness"] is not None else 1) < 1:
+    if t["says_insufficient"] or (t["correctness"] is not None and t["correctness"] < 1):
         return "misread"
     return None if t["faithful"] else "invented"
 
@@ -76,6 +78,12 @@ def pipeline_stage(gold_intent, t):
     if k == "no_data":
         return "query" if t.get("template") else "entities"
     return None
+
+
+def qa_stage(rec):
+    """stage_of from qa_eval, in the error-stage words ("entity" -> "entities")."""
+    stage = stage_of(rec)
+    return "entities" if stage == "entity" else stage
 
 
 def load_saved(tags):
@@ -113,8 +121,8 @@ def stage_report(recs, turns, sheet, heldout=None):
                 seen.add(key)
                 ex.append(text)
 
-        if stage in ("intent", "entities", "query"):
-            bad = [r for r in recs if {"entity": "entities"}.get(stage_of(r), stage_of(r)) == stage]
+        if stage in PIPELINE_STAGES:
+            bad = [r for r in recs if qa_stage(r) == stage]
             qa = len(bad)
             for r in bad:
                 add(r["id"], f"{r['tag']} {r['id']}: \"{_short(r['question'])}\" -> {r['kind']} {r['template'] or ''}")
@@ -124,13 +132,13 @@ def stage_report(recs, turns, sheet, heldout=None):
             for t in bad:
                 add(t["id"], f"{t['tag']} {_model(t['model'])} {t['id']}: \"{_short(t['question'])}\" -> \"{_short(t['answer'])}\"")
         h = None
-        if heldout is not None:
+        if heldout is not None and stage in PIPELINE_STAGES:
             hb = [q for q in heldout if q["stage"] == stage]
             h = len(hb)
             for q in hb:
                 add(q["question"], f"held-out: \"{_short(q['question'])}\" (gold {q['gold']}, got {q['got']} / {q['kind']})")
         sh = None
-        if stage in ("query", "misread", "invented"):
+        if stage in SHEET_STAGES:
             sb = [r for r in sheet if sheet_stage(r) == stage]
             items = sorted({int(r["item"]) for r in sb})
             sh = len(items) if stage == "query" else len(sb)
@@ -154,15 +162,23 @@ def format_report(rows, tags, recs, turns, sheet, heldout=None):
              " the model stages count answers",
              f"held-out replay: {len(heldout)} questions through the deployed pipeline" if heldout is not None
              else "held-out replay: not run", "",
-             f"{'stage':32} {'QA set':>7} {'sheet':>6} {'held-out':>9}"]
+             f"{'stage':40} {'QA set':>7} {'sheet':>6} {'held-out':>9}"]
     for r in rows:
         cells = ["-" if v is None else str(v) for v in (r["qa"], r["sheet"], r["heldout"])]
-        lines.append(f"{STAGE_NAMES[r['stage']]:32} {cells[0]:>7} {cells[1]:>6} {cells[2]:>9}")
+        lines.append(f"{STAGE_NAMES[r['stage']]:40} {cells[0]:>7} {cells[1]:>6} {cells[2]:>9}")
     lines.append("")
     for r in rows:
         lines.append(f"{STAGE_NAMES[r['stage']]}:")
         lines += [f"  - {e}" for e in r["examples"]] or ["  (none)"]
-    lines += ["", "rating-sheet items whose rows cannot hold the fact (query):"]
+    for tag in tags:
+        own = [t for t in turns if t["tag"] == tag]
+        counts = {st: sum(turn_stage(t) == st for t in own) for st in ("misread", "invented")}
+        lines.append(f"{tag} alone: {len(own)} model answers; misread {counts['misread']}, invented {counts['invented']}")
+    lines += ["(the runs differ in questions and probes, so their model numbers are not comparable with each other)",
+              "the sheet has no gold facts, so a fact left out is found only by reading: its misread count is a floor",
+              "held-out 0 is after the v7/v8 fixes, made after seeing those questions; with the rules frozen, 7 of 50"
+              " failed at intent (intent_intent_heldout_hybrid_final.txt)"]
+    lines += ["", "rating-sheet items whose rows cannot hold the fact (query; all fixed since):"]
     lines += [f"  {i}: {why}" for i, why in QUERY_ITEMS.items()]
     lines += ["", "rating-sheet rows read by hand (the automatic flag is wrong or misses):"]
     lines += [f"  {i} {_model(m)}: {stage or 'right'}, {why}" for (i, m), (stage, why) in READ_BY_HAND.items()]

@@ -63,6 +63,13 @@ def test_report_counts_from_the_saved_runs_and_the_sheet(report):
         "intent": (0, None), "entities": (0, None), "query": (0, 4), "misread": (1, 4), "invented": (0, 3)}
 
 
+def test_heldout_replay_shows_only_the_pipeline_stages():
+    heldout = [{"question": "How often has Interlagos been on the calendar?", "gold": "race_facts",
+                "got": "season_history", "kind": "clarify", "stage": "intent"}]
+    rows = {r["stage"]: r["heldout"] for r in stage_report([], [], [], heldout)}
+    assert rows == {"intent": 1, "entities": 0, "query": 0, "misread": None, "invented": None}
+
+
 def test_report_examples(report):
     assert all(1 <= len(r["examples"]) <= 2 for s, r in report.items() if r["qa"] or r["sheet"])
     assert "ps6" in report["misread"]["examples"][0]                         # qwen, "no data" over Red Bull rows

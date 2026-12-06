@@ -4,12 +4,12 @@ QA set (run5+run6): 73 questions routed; 150 model answers (gpt-oss-120b, qwen3.
 rating sheet: 160 rows (40 held-out questions x 4 models), answered before the template fixes; query counts questions, the model stages count answers
 held-out replay: 50 questions through the deployed pipeline
 
-stage                             QA set  sheet  held-out
-intent                                 0      -         0
-entities                               0      -         0
-query (template or parameters)         0      4         0
-the model misread the facts            1      4         0
-the model invented something           0      3         0
+stage                                     QA set  sheet  held-out
+intent                                         0      -         0
+entities                                       0      -         0
+query (template or parameters)                 0      4         0
+the language model misread the facts           1      4         -
+the language model invented something          0      3         -
 
 intent:
   (none)
@@ -18,14 +18,19 @@ entities:
 query (template or parameters):
   - sheet item 21: "What was the slowest and fastest stop at the 2020 Austrian Grand Prix?" (race_fastest_stops lists the fastest stops only, not the slowest)
   - sheet item 22: "Which team did the quickest pit stop at the 2024 Bahrain Grand Prix?" (race_fastest_stops rows did not name the constructor)
-the model misread the facts:
+the language model misread the facts:
   - run6 qwen3.8-27b ps6: "Which team made the fastest pit stop at the 2022 Monaco Grand Prix?" -> "The knowledge graph does not have the data to answer that."
   - sheet item 1 allam-2-7b: "Did Jenson Button pick up any wins in 2011?" -> "In the 2011 season, Jenson Button achieved 1 win, 12 podiums, and an average finish order of 4.95. Scope: Gra…"
-the model invented something:
+the language model invented something:
   - sheet item 7 allam-2-7b: "How often did Renault's cars break down between 2016 and 2019?" -> "In the specified seasons (2016-2019), Renault's cars experienced the following breakdowns: - Engine: 7 entrie…"
   - sheet item 23 allam-2-7b: "How many stops did drivers average at the 2023 Singapore Grand Prix?" -> "In the 2023 Singapore Grand Prix, drivers made an average of 1.39 stops per driver. The total number of stops…"
+run5 alone: 142 model answers; misread 0, invented 0
+run6 alone: 8 model answers; misread 1, invented 0
+(the runs differ in questions and probes, so their model numbers are not comparable with each other)
+the sheet has no gold facts, so a fact left out is found only by reading: its misread count is a floor
+held-out 0 is after the v7/v8 fixes, made after seeing those questions; with the rules frozen, 7 of 50 failed at intent (intent_intent_heldout_hybrid_final.txt)
 
-rating-sheet items whose rows cannot hold the fact (query):
+rating-sheet items whose rows cannot hold the fact (query; all fixed since):
   21: race_fastest_stops lists the fastest stops only, not the slowest
   22: race_fastest_stops rows did not name the constructor
   27: season_points_table cannot give the size of the field
