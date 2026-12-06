@@ -608,7 +608,7 @@ RETURN p, q ORDER BY ra.round LIMIT 10""",
     scope="Winner = first in the final classification of each Grand Prix of that season (no sprints); at most 25 races listed; "
           "races_listed and different_winners count the listed races and their distinct winners."))
 
-# driver_profile: who a driver is: nationality, birth date, code, number, teams and seasons
+# driver_profile: who a driver is: nationality, birth date, code, number, teams and seasons, and the debut
 add(Template(
     "driver_profile", "driver_profile",
     "Who a driver is: nationality, date of birth, code, the teams and seasons in the graph, and the debut (first start).",
@@ -626,11 +626,17 @@ RETURN {DNAME} AS driver, d.nationality AS nationality, toString(d.dob) AS date_
        d.code AS code, d.number AS permanent_number, first_season, last_season, teams,
        debut.year + ' ' + debut.name AS first_race, toString(debut.date) AS first_race_date,
        duration.between(d.dob, debut.date).years AS age_at_debut LIMIT 1""",
-    evidence="""
-MATCH (d:Driver {driverId: $driverId})<-[:BY_DRIVER]-(r:Result)-[:FOR_CONSTRUCTOR]->(c:Constructor)
+    evidence=f"""
+MATCH (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(r:Result)-[:FOR_CONSTRUCTOR]->(c:Constructor)
 WITH d, c, min(r.resultId) AS rid
-MATCH p = (d)<-[:BY_DRIVER]-(r:Result {resultId: rid})-[:FOR_CONSTRUCTOR]->(c)
-RETURN p LIMIT 10""",
+MATCH p = (d)<-[:BY_DRIVER]-(r:Result {{resultId: rid}})-[:FOR_CONSTRUCTOR]->(c)
+RETURN p LIMIT 10
+UNION
+MATCH (d:Driver {{driverId: $driverId}})<-[:BY_DRIVER]-(start:Result)-[:FOR_RACE]->(start_race:Race), (start)-[:HAS_STATUS]->(st:Status)
+WHERE NOT st.status IN {DNQ}
+WITH d, start, start_race ORDER BY start_race.date, start_race.raceId LIMIT 1
+MATCH p = (d)<-[:BY_DRIVER]-(start)-[:FOR_RACE]->(start_race)
+RETURN p""",
     hops=2, scope="Driver properties and the constructors of the driver's result rows; debut = the first start (entries marked Did not "
                   "qualify, Did not prequalify or Withdrew are not starts); age_at_debut in whole years on that date."))
 

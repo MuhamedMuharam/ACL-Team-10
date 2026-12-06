@@ -101,10 +101,24 @@ def test_entities_reach_the_template(a, q, template, params):
     ("When did Norris debut in F1?", "driver_profile"),
     ("How old was Max Verstappen when he debuted?", "driver_profile"),
     ("When did Lewis Hamilton get his first race win?", "driver_summary"),        # a first win is not the debut
+    ("When did Hamilton win his first race?", "driver_summary"),
+    ("How many points did Hamilton score in his first race?", "driver_summary"),  # the profile has no points
+    ("How did Hamilton do in the first race of 2021?", "driver_summary"),         # a season's first race, not the debut
+    ("What was Hamilton's first start for Ferrari?", "driver_summary"),           # the profile cannot narrow to a team
 ])
 def test_debut_questions_get_the_driver_profile(a, q, template):
     t = chat(a, q)[-1]
     assert t["template"] == template, (q, t["intent"], t["template"])
+
+
+@pytest.mark.parametrize("first, then, template", [
+    ("What was Hamilton's first race?", "How many wins did he get in 2020?", "driver_summary"),
+    ("When did Alonso debut?", "What about in 2010?", "driver_summary"),
+    ("When did Alonso debut?", "And Hamilton?", "driver_profile"),
+])
+def test_a_followup_takes_the_debut_wording_only_when_it_asks_nothing_else(a, first, then, template):
+    t = chat(a, first, then)[-1]
+    assert t["template"] == template, (then, t["intent"], t["template"])
 
 
 def test_followup_keeps_the_one_race_driver(a):

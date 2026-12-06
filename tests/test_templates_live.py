@@ -230,6 +230,13 @@ def test_a_tied_slowest_stop_goes_to_the_earlier_lap(kg):
     assert [(r["extreme"], r["lap"], r["milliseconds"]) for r in rows] == [("fastest", 4, 21407), ("slowest", 4, 21407)]
 
 
+def test_the_profile_evidence_shows_the_debut(kg):
+    """Damon Hill's first entry (1992 Spanish GP) was not a start: the trace shows the race the answer names."""
+    nodes, _ = kg.run_graph(T["driver_profile"].evidence, defaults({"driverId": HILL}))
+    races = {(n["props"]["year"], n["props"]["name"]) for n in nodes if n["label"] == "Race"}
+    assert (1992, "British Grand Prix") in races
+
+
 def test_requirement_counts():
     assert len(T) == 33                                        # the count the README and the report state
     qa = [t for t in T.values() if t.intent != "podium_prediction"]

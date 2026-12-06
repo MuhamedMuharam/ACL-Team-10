@@ -273,9 +273,10 @@ def driver_profile(t, p):
     starts = r[~r["status"].isin(DNQ)].sort_values(["date", "raceId"])
     debut = {"first_race": None, "first_race_date": None, "age_at_debut": None}
     if not starts.empty:
-        x, born = starts.iloc[0], pd.Timestamp(d["dob"])
-        debut = {"first_race": f"{x['year']} {x['name']}", "first_race_date": x["date"].strftime("%Y-%m-%d"),
-                 "age_at_debut": x["date"].year - born.year - ((x["date"].month, x["date"].day) < (born.month, born.day))}
+        first, born = starts.iloc[0], pd.Timestamp(d["dob"])
+        on = first["date"]
+        debut = {"first_race": f"{first['year']} {first['name']}", "first_race_date": on.strftime("%Y-%m-%d"),
+                 "age_at_debut": on.year - born.year - ((on.month, on.day) < (born.month, born.day))}   # whole years on that date
     return [{"nationality": d["nationality"], "date_of_birth": d["dob"], "first_season": int(r["year"].min()),
              "last_season": int(r["year"].max()), "n_teams": r["constructorId"].nunique(), **debut}]
 
