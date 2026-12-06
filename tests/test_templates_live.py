@@ -43,7 +43,7 @@ CASES = {
     "race_grid_gains": [{"raceId": 1065}, {"raceId": 1110}, {"raceId": 1065, "constructorId": FERRARI}, {"raceId": 1065, "driverId": HAM}],
     "race_fastest_stops": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 800}, {"raceId": 961},   # 961: two stops tie for fastest
                            {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "driverId": HAM},   # HAM: out on lap 1, no stops
-                           {"raceId": 1115, "constructorId": REDBULL}, {"raceId": 1121}],   # 1121: Sainz, Ferrari
+                           {"raceId": 1115, "constructorId": REDBULL}, {"raceId": 1121}],   # 1121: the constructor question of the rating sheet
     "race_stop_extremes": [{"raceId": 1031}, {"raceId": 1061}, {"raceId": 1100},          # 1061, 1100: red-flag stops over 60 s
                            {"raceId": 1058}, {"raceId": 1031, "driverId": HAM},           # 1058: two stops tie for fastest
                            {"raceId": 1121, "constructorId": FERRARI},
