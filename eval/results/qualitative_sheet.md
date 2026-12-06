@@ -363,10 +363,10 @@ with the same name.
 
 *intent out_of_scope → refuse*
 
-- **allam-2-7b**: I don't have the knowledge to answer that. I can only answer Formula 1 questions that the knowledge graph covers (results, points, wins, podiums, qualifying, grid, pit stops, standings, circuits, teams, drivers, 1950-2024), or predict a podium finish.
-- **openai/gpt-oss-20b**: I don't have the knowledge to answer that. I can only answer Formula 1 questions that the knowledge graph covers (results, points, wins, podiums, qualifying, grid, pit stops, standings, circuits, teams, drivers, 1950-2024), or predict a podium finish.
-- **qwen/qwen3.8-27b**: I don't have the knowledge to answer that. I can only answer Formula 1 questions that the knowledge graph covers (results, points, wins, podiums, qualifying, grid, pit stops, standings, circuits, teams, drivers, 1950-2024), or predict a podium finish.
-- **openai/gpt-oss-120b**: I don't have the knowledge to answer that. I can only answer Formula 1 questions that the knowledge graph covers (results, points, wins, podiums, qualifying, grid, pit stops, standings, circuits, teams, drivers, 1950-2024), or predict a podium finish.
+- **allam-2-7b**: My knowledge graph covers 1950-2024, so I have no data for 2026. Try a season up to 2024, for example 'How many podiums did Leclerc get in 2022?'
+- **openai/gpt-oss-20b**: My knowledge graph covers 1950-2024, so I have no data for 2026. Try a season up to 2024, for example 'How many podiums did Leclerc get in 2022?'
+- **qwen/qwen3.8-27b**: My knowledge graph covers 1950-2024, so I have no data for 2026. Try a season up to 2024, for example 'How many podiums did Leclerc get in 2022?'
+- **openai/gpt-oss-120b**: My knowledge graph covers 1950-2024, so I have no data for 2026. Try a season up to 2024, for example 'How many podiums did Leclerc get in 2022?'
 
 ## 39. What is the capital of Australia?
 

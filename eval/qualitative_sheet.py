@@ -15,6 +15,7 @@ import os
 import pandas as pd
 
 from app.pipeline import Assistant
+from app.prediction_slots import reconcile_grid
 from eval import metrics as M
 from llm import providers
 from prediction.explainer import PredictionService, explanation_fidelity
@@ -58,7 +59,9 @@ def run(models, few_shot=True, force=False):
             req = t["prediction_request"]
             info = svc.info(req["driverId"], req["raceId"])
             vals = {**info["defaults"], **req.get("given", {})}
-            res = svc.run(info, vals, [k for k in info["unknown_defaults"] if k not in req.get("given", {})], models=[])
+            unknown = [k for k in info["unknown_defaults"] if k not in req.get("given", {})]
+            reconcile_grid(vals, req.get("given", {}), unknown)             # same grid rule as the prediction view
+            res = svc.run(info, vals, unknown, models=[])
             for mdl in models:
                 if res["kind"] != "predict":
                     rows.append({**base, "model": mdl, "answer": "Refused: " + "; ".join(res["errors"]), "auto_faithful": None, "auto_causal": None})
