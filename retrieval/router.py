@@ -218,10 +218,10 @@ def route(intent, s, text):
 
     if intent == "pit_stops":
         if s.get("raceId") is not None and (race_now or not c.active("driver")):
-            if _has(t, r"slowest|longest|worst|most time"):
-                return ok("race_stop_extremes")                         # fastest + slowest regular stop (+ optional driver / team)
             if _has(t, r"how many\b.*\b(stops|times)|average|each driver|per driver|stops per|number of stops|visits|pitted the most|come in|came in"):
                 return ok("race_stop_counts")                           # (+ optional driver / team)
+            if _has(t, r"slowest|longest|worst|most time"):
+                return ok("race_stop_extremes")                         # fastest + slowest regular stop (+ optional driver / team)
             return ok("race_fastest_stops")                             # (+ optional driver / team)
         if s.get("driver"):
             return ok("driver_pit_summary")                             # (+ optional team / circuit)

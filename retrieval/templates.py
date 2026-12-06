@@ -22,8 +22,8 @@ YEAR_MIN, YEAR_MAX = 1950, 2024
 DNQ = "['Did not qualify', 'Did not prequalify', 'Withdrew']"
 CLASSIFIED = "(st.status = 'Finished' OR st.status STARTS WITH '+')"
 DNAME = "d.forename + ' ' + d.surname"
-# The longest regular pit stop. Longer stops (red flags, repairs) are left out of the slowest stop and of the
-# average stop time.
+# The longest regular pit stop. Longer stops (red flags, repairs) are left out of the fastest and slowest stop of a
+# race and of the average stop time.
 REGULAR_STOP_MAX_MS = 60000
 REGULAR_STOP_S = REGULAR_STOP_MAX_MS // 1000
 
@@ -455,7 +455,7 @@ ORDER BY stops DESC, driver LIMIT 25""",
     scope="Only drivers with at least one recorded stop are counted (pit-stop data from 2011); constructor = the one on the driver's result "
           "in this race; the race average always covers every driver; with a driver or team, only those rows are listed."))
 
-# race_stop_extremes: the fastest stop and the slowest regular stop of one race, plus the count of longer stops
+# race_stop_extremes: the fastest and the slowest regular stop of one race, plus the count of longer stops
 add(Template(
     "race_stop_extremes", "pit_stops",
     f"The fastest and the slowest pit stop of one race, with the constructor of each; stops over {REGULAR_STOP_S} s are counted, not ranked.",
@@ -471,7 +471,8 @@ WITH ra, tm, collect({{driver: driver, constructor: constructor, stop: p.stop, l
                       milliseconds: p.milliseconds}}) AS stops
 WITH ra, tm, stops, [s IN stops WHERE s.milliseconds <= {REGULAR_STOP_MAX_MS}] AS regular
 UNWIND CASE WHEN size(regular) = 0 THEN [{{extreme: null, s: {{}}}}]
-            ELSE [{{extreme: 'fastest', s: head(regular)}}, {{extreme: 'slowest', s: last(regular)}}] END AS x
+            ELSE [{{extreme: 'fastest', s: head(regular)}},
+                  {{extreme: 'slowest', s: [s IN regular WHERE s.milliseconds = last(regular).milliseconds][0]}}] END AS x
 WITH ra, tm, x, size(stops) - size(regular) AS longer
 RETURN ra.year + ' ' + ra.name AS race, tm.constructor_name AS team, x.extreme AS extreme, x.s.driver AS driver,
        x.s.constructor AS constructor, x.s.stop AS stop, x.s.lap AS lap, x.s.duration_s AS duration_s,
@@ -484,7 +485,7 @@ WHERE ($driverId IS NULL OR d.driverId = $driverId)
 WITH ps ORDER BY ps.milliseconds, ps.lap, {DNAME}
 WITH collect(ps) AS stops
 WITH [s IN stops WHERE s.milliseconds <= {REGULAR_STOP_MAX_MS}] AS regular
-UNWIND [head(regular), last(regular)] AS ps
+UNWIND [head(regular), [s IN regular WHERE s.milliseconds = last(regular).milliseconds][0]] AS ps
 MATCH p = (ra:Race {{raceId: $raceId}})<-[:FOR_RACE]-(ps)-[:BY_DRIVER]->(d:Driver),
       q = (ra)<-[:FOR_RACE]-(rr:Result)-[:BY_DRIVER]->(d), r = (rr)-[:FOR_CONSTRUCTOR]->(c:Constructor)
 RETURN p, q, r LIMIT 2""",
