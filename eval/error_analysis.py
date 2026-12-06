@@ -1,5 +1,5 @@
-"""Error analysis by the five error stages: intent, entities, query, the model misread the facts, the model
-invented something. Each failure counts once, at the first stage that went wrong. No model calls: it reads saved
+"""Error analysis by the five error stages: intent, entities, query, the language model misread the facts, the
+language model invented something. Each failure counts once, at the first stage that went wrong. No model calls: it reads saved
 results and replays the held-out intent set through the deployed pipeline (Neo4j, rules only).
 
 Sources:
@@ -16,6 +16,7 @@ Writes eval/results/error_analysis_stages.txt
 import argparse
 import json
 import os
+import re
 
 import pandas as pd
 
@@ -29,29 +30,40 @@ SHEET_STAGES = STAGES[2:]             # the sheet has no gold parameters, so it 
 STAGE_NAMES = {"intent": "intent", "entities": "entities", "query": "query (template or parameters)",
                "misread": "the language model misread the facts", "invented": "the language model invented something"}
 EXAMPLES = 2
+FROZEN_HELDOUT = "intent_intent_heldout_hybrid_final.txt"
 REFUSAL = "the knowledge graph does not have the data"   # copied from the refusal sentence in llm/prompts.py TASK
 
-QUERY_ITEMS = {  # rating-sheet items whose template rows cannot hold the fact asked for (read by hand)
-    21: "race_fastest_stops lists the fastest stops only, not the slowest",
-    22: "race_fastest_stops rows did not name the constructor",
-    27: "season_points_table cannot give the size of the field",
-    30: "driver_profile rows held no debut, so no age at debut",
+# Read by hand from qualitative_sheet.csv. Each entry quotes the text it was read from, so a regenerated sheet
+# stops the analysis instead of applying the reading to answers nobody read.
+QUERY_ITEMS = {  # item: (words of its question, why its template rows cannot hold the fact asked for)
+    21: ("slowest and fastest stop", "race_fastest_stops lists the fastest stops only, not the slowest"),
+    22: ("quickest pit stop", "race_fastest_stops rows did not name the constructor"),
+    27: ("size of the 2010 driver field", "season_points_table cannot give the size of the field"),
+    30: ("old was Max Verstappen when he debuted", "driver_profile rows held no debut, so no age at debut"),
+}
+READ_BY_HAND = {  # (item, model): (words of its answer, stage, why) where the automatic flags are wrong or miss
+    (1, "allam-2-7b"): ("1 win", "misread", "says 1 win; the rows say 3 (rater 2's note)"),
+    (24, "allam-2-7b"): ("2,300.8", "misread", "gives the 23008.0 ms average as 2,300.8 ms"),
+    (24, "openai/gpt-oss-20b"): ("008.0", None, "false flag: '23 008.0' is 23008.0 with a narrow-space separator"),
+    (29, "allam-2-7b"): ("October 5", None, "false flag: 'October 5' is the 1992-10-05 in the rows"),
 }
 
-READ_BY_HAND = {  # rating-sheet rows checked against their rows, where the automatic flags are wrong or miss
-    (1, "allam-2-7b"): ("misread", "says 1 win; the rows say 3 (rater 2's note)"),
-    (24, "allam-2-7b"): ("misread", "gives the 23008.0 ms average as 2,300.8 ms"),
-    (24, "openai/gpt-oss-20b"): (None, "false flag: '23 008.0' is 23008.0 with a thin-space separator"),
-    (29, "allam-2-7b"): (None, "false flag: 'October 5' is the 1992-10-05 in the rows"),
-}
+
+def _quoted(words, text, where):
+    if words not in str(text):
+        raise ValueError(f"{where} was read by hand from text that is no longer in the sheet ({words!r} missing)")
 
 
 def sheet_stage(row):
     """Stage of one rating-sheet row (qualitative_sheet.csv): None when nothing went wrong."""
-    if int(row["item"]) in QUERY_ITEMS:
+    key = int(row["item"]), row["model"]
+    if key[0] in QUERY_ITEMS:
+        _quoted(QUERY_ITEMS[key[0]][0], row["question"], f"item {key[0]}")
         return "query"
-    if (int(row["item"]), row["model"]) in READ_BY_HAND:
-        return READ_BY_HAND[int(row["item"]), row["model"]][0]
+    if key in READ_BY_HAND:
+        words, stage, _ = READ_BY_HAND[key]
+        _quoted(words, row["answer"], f"item {key[0]} {key[1]}")
+        return stage
     if row["kind"] == "answer" and str(row["answer"]).strip().lower().startswith(REFUSAL):
         return "misread"
     return "invented" if row["auto_faithful"] is False else None
@@ -91,13 +103,21 @@ def load_saved(tags):
     recs = {}
     turns = []
     for tag in tags:
-        for r in json.load(open(os.path.join(RES, f"qa_{tag}_pipeline.json"), encoding="utf-8")):
-            recs[r["id"]] = {**r, "tag": tag}
+        with open(os.path.join(RES, f"qa_{tag}_pipeline.json"), encoding="utf-8") as f:
+            recs.update((r["id"], {**r, "tag": tag}) for r in json.load(f))
         with open(os.path.join(RES, f"qa_{tag}_turns.jsonl"), encoding="utf-8") as f:
             turns += [{**t, "tag": tag} for t in map(json.loads, f) if not t["error"]]
     sheet = pd.read_csv(os.path.join(RES, "qualitative_sheet.csv"))
     sheet = sheet.astype(object).where(sheet.notna(), None).to_dict("records")
     return list(recs.values()), turns, sheet
+
+
+def frozen_intent_failures():
+    """(failures, questions) of the deployed classifier on the held-out set with the rules frozen."""
+    with open(os.path.join(RES, FROZEN_HELDOUT), encoding="utf-8") as f:
+        m = re.search(r"n = (\d+) \| accuracy = ([\d.]+)", f.read())
+    n = int(m.group(1))
+    return n - round(float(m.group(2)) * n), n
 
 
 def _short(text, n=110):
@@ -145,7 +165,7 @@ def stage_report(recs, turns, sheet, heldout=None):
             for r in sb:
                 i = int(r["item"])
                 if stage == "query":
-                    add(i, f"sheet item {i}: \"{_short(r['question'])}\" ({QUERY_ITEMS[i]})")
+                    add(i, f"sheet item {i}: \"{_short(r['question'])}\" ({QUERY_ITEMS[i][1]})")
                 else:
                     add(i, f"sheet item {i} {_model(r['model'])}: \"{_short(r['question'])}\" -> \"{_short(r['answer'])}\"")
         out.append({"stage": stage, "qa": qa, "sheet": sh, "heldout": h, "examples": ex})
@@ -176,12 +196,12 @@ def format_report(rows, tags, recs, turns, sheet, heldout=None):
         lines.append(f"{tag} alone: {len(own)} model answers; misread {counts['misread']}, invented {counts['invented']}")
     lines += ["(the runs differ in questions and probes, so their model numbers are not comparable with each other)",
               "the sheet has no gold facts, so a fact left out is found only by reading: its misread count is a floor",
-              "held-out 0 is after the v7/v8 fixes, made after seeing those questions; with the rules frozen, 7 of 50"
-              " failed at intent (intent_intent_heldout_hybrid_final.txt)"]
+              "held-out 0 is after the v7/v8 fixes, made after seeing those questions; with the rules frozen,"
+              " {} of {} failed at intent ({})".format(*frozen_intent_failures(), FROZEN_HELDOUT)]
     lines += ["", "rating-sheet items whose rows cannot hold the fact (query; all fixed since):"]
-    lines += [f"  {i}: {why}" for i, why in QUERY_ITEMS.items()]
+    lines += [f"  {i}: {why}" for i, (_, why) in QUERY_ITEMS.items()]
     lines += ["", "rating-sheet rows read by hand (the automatic flag is wrong or misses):"]
-    lines += [f"  {i} {_model(m)}: {stage or 'right'}, {why}" for (i, m), (stage, why) in READ_BY_HAND.items()]
+    lines += [f"  {i} {_model(m)}: {stage or 'right'}, {why}" for (i, m), (_, stage, why) in READ_BY_HAND.items()]
     return "\n".join(lines) + "\n"
 
 

@@ -39,5 +39,5 @@ rating-sheet items whose rows cannot hold the fact (query; all fixed since):
 rating-sheet rows read by hand (the automatic flag is wrong or misses):
   1 allam-2-7b: misread, says 1 win; the rows say 3 (rater 2's note)
   24 allam-2-7b: misread, gives the 23008.0 ms average as 2,300.8 ms
-  24 gpt-oss-20b: right, false flag: '23 008.0' is 23008.0 with a thin-space separator
+  24 gpt-oss-20b: right, false flag: '23 008.0' is 23008.0 with a narrow-space separator
   29 allam-2-7b: right, false flag: 'October 5' is the 1992-10-05 in the rows

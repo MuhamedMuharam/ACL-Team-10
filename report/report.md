@@ -529,7 +529,7 @@ few-shot.
 
 No explanation mentions the actual result. The unfaithful gpt-oss explanations add numbers they computed themselves
 ("grid and qualifying together about 58 %") or round 37.6 % to 37 %; ALLaM invents contribution values
-(section 12).
+(Verstappen, 2024 Australian GP: 29.5 and 24.5 percentage points, not in the SHAP output).
 
 ---
 
@@ -582,8 +582,9 @@ for a podium finish") was **not** flagged by the automatic causal check, which s
 ## 12. Error analysis by stage
 
 `eval/error_analysis.py` assigns every failure to the **first** error stage that went wrong: intent → entities →
-query (template or parameters) → the model misread the facts (a fact in the rows stated wrongly, left out, or "no
-data" over rows that answer it) → the model invented something (a number or name that is not in the rows). It makes
+query (template or parameters) → the language model misread the facts (a fact in the rows stated wrongly, left out,
+or "no data" over rows that answer it) → the language model invented something (a number or name that is not in the
+rows). It makes
 no model calls: it reads the saved QA runs and the rating sheet, and replays the held-out set through the pipeline.
 All numbers below are from `error_analysis_stages.txt`.
 
@@ -605,7 +606,7 @@ All numbers below are from `error_analysis_stages.txt`.
 * **Rating sheet:** 160 rows (40 held-out questions × 4 models, section 11), answered **before** the template fixes
   of section 14. The 4 query questions are rows whose template could not hold the fact asked for; all four are fixed
   now. Outside those four questions, six rows were flagged by the automatic faithfulness check; read against their
-  rows, three invented a number, one misread (stated a number wrongly) and two were false flags (a thin-space
+  rows, three invented a number, one misread (stated a number wrongly) and two were false flags (a narrow-space
   thousands separator, and "October 5" for 1992-10-05). The 4 misreads are that row, one found by rater 2's note
   (ALLaM, Button's wins), and two "no data" answers from qwen over rows that answered the question (Ricciardo's
   2014 podiums, Renault's retirements 2016–2019). The sheet has no gold facts, so a fact left out is found only by
@@ -616,6 +617,12 @@ All numbers below are from `error_analysis_stages.txt`.
 * Prediction explanations are scored separately (section 10.3): 7 of 24 added a number not in the SHAP output.
 
 ### 12.2 Examples
+
+**Intent** (held-out set at run2, before the v7/v8 fixes; `error_analysis_run2.txt`):
+* "How many classified finishes did Williams manage in 2019 compared to entries?" → head_to_head; the app asked which
+  two drivers to compare.
+* "How many laps did Hamilton lead at Silverstone in 2020?" → driver_performance; the app answered with his Silverstone
+  record instead of saying laps led are not in the data.
 
 **Query** (rating sheet, fixed since):
 * "What was the slowest and fastest stop at the 2020 Austrian Grand Prix?" → `race_fastest_stops`, which lists the
@@ -641,8 +648,8 @@ per model and style; at that time the script grouped refusal errors on their own
 
 | stage | failures in run2 |
 |---|---|
-| intent | held-out, rules frozen: 7 / 50 |
-| query | 0 — routing 63/63 (`qa_routing_v8_summary.txt`) |
+| intent | held-out set through the pipeline: 4 / 50 (46 handled) |
+| query | 0 — run2's 42 QA items all routed |
 | misread (missing facts) | ALLaM 4 zero / 8 few; gpt-oss-20b 1 / 2; gpt-oss-120b 1 / 2; qwen 0 / 0 |
 | invented | 1 (ALLaM few-shot: "Who is Charles Leclerc?" added the years 2020–2023) |
 | refusal errors | missed refusals: ALLaM 4 zero / 6 few; false "no data": ALLaM few 2, gpt-oss-20b few 1 |
