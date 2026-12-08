@@ -564,7 +564,9 @@ No explanation mentions the actual result. The unfaithful gpt-oss explanations a
 `eval/qualitative_sheet.py` takes the first 4 held-out questions of every intent (40), runs them through the deployed
 pipeline with every compared model, **prints the items** and writes `eval/results/qualitative_sheet.csv` (160 rows:
 40 questions × 4 models; readable version `qualitative_sheet.md`). The rating columns are filled by hand; the script
-never fills them and refuses to overwrite a sheet that already has ratings.
+never fills them and refuses to overwrite a sheet that already has ratings. The answers were generated before the
+template fixes of section 14.1 and the later prompt change, and were not regenerated, so that both raters' scores refer
+to the same text.
 
 ### 11.1 Rubric
 
