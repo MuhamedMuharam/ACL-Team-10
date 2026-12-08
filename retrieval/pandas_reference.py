@@ -2,11 +2,14 @@
 
 Used only by tests/test_templates_live.py to cross-check the graph answers. The graph stores the raw
 Ergast values (no M1 cleaning), so these functions use the raw CSVs too.
+Only the 60 s regular-stop cut-off is shared with the templates: it is a definition (CONTEXT.md), not query logic.
 """
 import os
 
 import numpy as np
 import pandas as pd
+
+from retrieval.templates import REGULAR_STOP_MAX_MS
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DNQ = {"Did not qualify", "Did not prequalify", "Withdrew"}
@@ -24,6 +27,10 @@ def load(data_dir=os.path.join(REPO, "data")):
     t["res"] = res
     t["q"] = t["qualifying"].merge(t["races"][["raceId", "year"]], on="raceId")
     t["ps"] = t["pit_stops"].merge(t["races"][["raceId", "year", "name"]], on="raceId")
+    # a stop's constructor is the one on the driver's result in the same race (one result per driver and race from 2011)
+    team = t["results"].loc[t["results"]["raceId"].isin(t["ps"]["raceId"]), ["raceId", "driverId", "constructorId"]].merge(
+        t["constructors"][["constructorId", "name"]].rename(columns={"name": "constructor"}), on="constructorId")
+    t["ps"] = t["ps"].merge(team[["raceId", "driverId", "constructor"]], on=["raceId", "driverId"], how="left", validate="many_to_one")
     return t
 
 
@@ -184,8 +191,25 @@ def race_fastest_stops(t, p):
     s = _team_pit(t, t["ps"][t["ps"]["raceId"] == p["raceId"]], p)
     if p.get("driverId") is not None:
         s = s[s["driverId"] == p["driverId"]]
-    s = s.sort_values("milliseconds").head(5)
-    return [{"milliseconds": int(x.milliseconds), "lap": int(x.lap)} for x in s.itertuples()]
+    s = s.merge(t["drivers"][["driverId", "name"]].rename(columns={"name": "driver"}), on="driverId").sort_values(["milliseconds", "lap", "driver"]).head(5)
+    return [{"milliseconds": int(x.milliseconds), "lap": int(x.lap), "driver": x.driver, "constructor": x.constructor} for x in s.itertuples()]
+
+
+def race_stop_extremes(t, p):
+    s = _team_pit(t, t["ps"][t["ps"]["raceId"] == p["raceId"]], p)
+    if p.get("driverId") is not None:
+        s = s[s["driverId"] == p["driverId"]]
+    s = s.merge(t["drivers"][["driverId", "name"]].rename(columns={"name": "driver"}), on="driverId")
+    s = s.sort_values(["milliseconds", "lap", "driver"])
+    regular = s[s["milliseconds"] <= REGULAR_STOP_MAX_MS]
+    longer = len(s) - len(regular)
+    if s.empty:
+        return []
+    if regular.empty:
+        return [{"extreme": None, "driver": None, "constructor": None, "lap": None, "milliseconds": None, "stops_over_limit": longer}]
+    picks = [("fastest", regular.head(1)), ("slowest", regular[regular["milliseconds"] == regular["milliseconds"].max()].head(1))]
+    return [{"extreme": k, "driver": x.driver, "constructor": x.constructor, "lap": int(x.lap), "milliseconds": int(x.milliseconds),
+             "stops_over_limit": longer} for k, df in picks for x in df.itertuples()]
 
 
 def race_stop_counts(t, p):
@@ -201,7 +225,9 @@ def race_stop_counts(t, p):
         c = c[c.index.isin(keep)]
     if c.empty:
         return []
-    return [{"drivers": len(c), "max_stops": int(c.max()), "race_avg_stops": mean}]
+    who = s.drop_duplicates("driverId").set_index("driverId").join(t["drivers"].set_index("driverId")["name"].rename("driver"))
+    per_driver = {(who.at[d, "driver"], who.at[d, "constructor"], int(n)) for d, n in c.items()}
+    return [{"drivers": len(c), "max_stops": int(c.max()), "race_avg_stops": mean, "per_driver": per_driver}]
 
 
 def driver_pit_summary(t, p):
@@ -209,7 +235,7 @@ def driver_pit_summary(t, p):
     if s.empty:
         return []
     return [{"races_with_stops": s["raceId"].nunique(), "stops": len(s), "fastest_stop_ms": int(s["milliseconds"].min()),
-             "avg_stop_ms_under_60s": float(round(s.loc[s["milliseconds"] <= 60000, "milliseconds"].mean()))}]
+             "avg_stop_ms_under_60s": float(round(s.loc[s["milliseconds"] <= REGULAR_STOP_MAX_MS, "milliseconds"].mean()))}]
 
 
 def season_points_table(t, p):
@@ -233,6 +259,8 @@ def season_overview(t, p):
 
 def team_changes(t, p):
     r = t["res"][t["res"]["year"].isin([p["yearFrom"], p["yearTo"]])]
+    if set(r["year"]) != {p["yearFrom"], p["yearTo"]}:              # a season without results: no data
+        return []
     e = r.groupby(["driverId", "year", "constructorId"]).size().reset_index(name="n")
     e = e.sort_values(["n", "constructorId"], ascending=[False, True]).drop_duplicates(["driverId", "year"])
     w = e.pivot(index="driverId", columns="year", values="constructorId").dropna()
@@ -242,8 +270,15 @@ def team_changes(t, p):
 def driver_profile(t, p):
     d = t["drivers"][t["drivers"]["driverId"] == p["driverId"]].iloc[0]
     r = t["res"][t["res"]["driverId"] == p["driverId"]]
+    starts = r[~r["status"].isin(DNQ)].sort_values(["date", "raceId"])
+    debut = {"first_race": None, "first_race_date": None, "age_at_debut": None}
+    if not starts.empty:
+        first, born = starts.iloc[0], pd.Timestamp(d["dob"])
+        on = first["date"]
+        debut = {"first_race": f"{first['year']} {first['name']}", "first_race_date": on.strftime("%Y-%m-%d"),
+                 "age_at_debut": on.year - born.year - ((on.month, on.day) < (born.month, born.day))}   # whole years on that date
     return [{"nationality": d["nationality"], "date_of_birth": d["dob"], "first_season": int(r["year"].min()),
-             "last_season": int(r["year"].max()), "n_teams": r["constructorId"].nunique()}]
+             "last_season": int(r["year"].max()), "n_teams": r["constructorId"].nunique(), **debut}]
 
 
 def driver_retirements(t, p):

@@ -13,6 +13,7 @@ from retrieval.templates import T, defaults
 
 HAM, VER, BOT, NOR, RIC, LEC, ALO, SCH, RUS, SAI = 1, 830, 822, 846, 817, 844, 4, 30, 847, 832
 SILVERSTONE, MONZA, MONACO, SPA, BAKU = 9, 14, 6, 13, 73
+HILL, CRESPO = 71, 761                                   # Damon Hill; Alberto Crespo (entered, never started)
 MCLAREN, WILLIAMS, REDBULL, MERCEDES, FERRARI = 1, 3, 9, 131, 6
 
 CASES = {
@@ -40,9 +41,14 @@ CASES = {
                           {"driverId": HAM, "circuitId": SILVERSTONE}],
     "season_poles": [{"yearFrom": 2023}, {"yearFrom": 2010, "yearTo": 2013}, {"yearFrom": 2021, "constructorId": MERCEDES}],
     "race_grid_gains": [{"raceId": 1065}, {"raceId": 1110}, {"raceId": 1065, "constructorId": FERRARI}, {"raceId": 1065, "driverId": HAM}],
-    "race_fastest_stops": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 800},
+    "race_fastest_stops": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 800}, {"raceId": 961},   # 961: two stops tie for fastest
                            {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "driverId": HAM},   # HAM: out on lap 1, no stops
-                           {"raceId": 1115, "constructorId": REDBULL}],
+                           {"raceId": 1115, "constructorId": REDBULL}, {"raceId": 1121}],   # 1121: the constructor question of the rating sheet
+    "race_stop_extremes": [{"raceId": 1031}, {"raceId": 1061}, {"raceId": 1100},          # 1061, 1100: red-flag stops over 60 s
+                           {"raceId": 1058}, {"raceId": 1031, "driverId": HAM},           # 1058: two stops tie for fastest
+                           {"raceId": 1121, "constructorId": FERRARI},
+                           {"raceId": 914, "driverId": ALO},                              # only stops over 60 s
+                           {"raceId": 1142, "driverId": ALO}],                            # two stops tie for slowest
     "race_stop_counts": [{"raceId": 1116}, {"raceId": 1110}, {"raceId": 1115, "driverId": VER}, {"raceId": 1115, "constructorId": REDBULL}],
     "driver_race_result": [{"driverId": NOR, "raceId": 1019}, {"driverId": VER, "raceId": 1073}, {"driverId": NOR, "raceId": 900}],
     "constructor_at_circuit": [{"constructorId": FERRARI, "circuitId": MONZA},
@@ -54,11 +60,14 @@ CASES = {
                            {"driverId": HAM, "constructorId": MERCEDES}],
     "season_points_table": [{"yearFrom": 2021}, {"yearFrom": 1988}, {"yearFrom": 2021, "constructorId": MERCEDES}],
     "season_constructor_table": [{"yearFrom": 2021}, {"yearFrom": 2014}],
-    "season_overview": [{"yearFrom": 2021}, {"yearFrom": 1955}],
-    "team_changes": [{"yearFrom": 2020, "yearTo": 2021}, {"yearFrom": 2022, "yearTo": 2023}],
+    "season_overview": [{"yearFrom": 2021}, {"yearFrom": 1955}, {"yearFrom": 2010}],   # 2010: the size of the field
+    "team_changes": [{"yearFrom": 2020, "yearTo": 2021}, {"yearFrom": 2022, "yearTo": 2023},
+                     {"yearFrom": 1986, "yearTo": 1997},                  # a true zero: Berger, Benetton in both
+                     {"yearFrom": 2024, "yearTo": 2025}],                 # no data: 2025 is not in the graph
     "season_race_winners": [{"yearFrom": 2021}, {"yearFrom": 2019, "constructorId": FERRARI}, {"yearFrom": 2020, "driverId": HAM},
                             {"yearFrom": 1988}, {"yearFrom": 2019, "driverId": NOR}],
-    "driver_profile": [{"driverId": LEC}, {"driverId": ALO}],
+    "driver_profile": [{"driverId": LEC}, {"driverId": ALO}, {"driverId": VER}, {"driverId": HILL},   # HILL: first entry a DNQ
+                       {"driverId": CRESPO}],                                                 # CRESPO: never started
     "driver_retirements": [{"driverId": LEC}, {"driverId": HAM, "yearFrom": 2007, "yearTo": 2012}, {"driverId": LEC, "circuitId": MONACO},
                            {"driverId": HAM, "constructorId": MCLAREN}],
     "ctx_driver_at_circuit_before": [{"driverId": VER, "circuitId": SPA, "beforeDate": "2023-07-30"}],
@@ -117,6 +126,7 @@ def test_template_matches_pandas(kg, tables, name):
             if expected:
                 assert len(rows) == expected[0]["drivers"] and rows[0]["stops"] == expected[0]["max_stops"]
                 assert _eq(rows[0]["race_avg_stops"], expected[0]["race_avg_stops"])
+                assert {(r["driver"], r["constructor"], r["stops"]) for r in rows} == expected[0]["per_driver"], params
             else:
                 assert rows == []
             continue
@@ -126,13 +136,15 @@ def test_template_matches_pandas(kg, tables, name):
             assert (r["nationality"], r["date_of_birth"], r["first_season"], r["last_season"]) == \
                    (e["nationality"], e["date_of_birth"], e["first_season"], e["last_season"])
             assert len(r["teams"]) == e["n_teams"]
+            assert (r["first_race"], r["first_race_date"], r["age_at_debut"]) == \
+                   (e["first_race"], e["first_race_date"], e["age_at_debut"]), params
             continue
         assert len(rows) == len(expected), (name, params, rows, expected)
         for r, e in zip(rows, expected):
             for k, v in e.items():
                 if k in r:
                     assert _eq(r[k], v), (name, params, k, r[k], v)
-            if name in ("h2h_race", "h2h_qualifying", "race_grid_gains"):
+            if name in ("h2h_race", "h2h_qualifying", "race_grid_gains", "race_fastest_stops", "race_stop_extremes"):
                 for k in e:
                     if k not in ("constructorId", "driverId"):
                         assert k in r, (name, k)
@@ -147,19 +159,86 @@ def test_evidence_queries_run(kg, name):
         kg.run_graph(T[name].evidence, defaults(params))
 
 
-def test_empty_results_return_no_rows(kg):
-    """Empty-result handling depends on templates returning zero rows (not a row of zeros/nulls)."""
-    rows, _, _ = kg.run(T["race_podium"].cypher, defaults({"raceId": 999999}))
-    assert rows == []
-    rows, _, _ = kg.run(T["driver_summary"].cypher, defaults({"driverId": NOR, "yearFrom": 2010, "yearTo": 2012}))
-    assert rows == []
-    rows, _, _ = kg.run(T["race_fastest_stops"].cypher, defaults({"raceId": 800}))   # 2000s race: no pit-stop data
-    assert rows == []
-    rows, _, _ = kg.run(T["driver_race_result"].cypher, defaults({"driverId": NOR, "raceId": 900}))  # before his debut
-    assert rows == []
+# One case per template that asks for facts the graph does not have. The app says "no data" only when a template
+# returns zero rows, so a template must never return a row of zeros or nulls instead.
+NO_DATA = {
+    "driver_summary": {"driverId": NOR, "yearFrom": 2010, "yearTo": 2012},                 # before his debut (2019)
+    "driver_by_season": {"driverId": NOR, "yearFrom": 2010, "yearTo": 2012},
+    "driver_at_circuit": {"driverId": NOR, "circuitId": SILVERSTONE, "yearTo": 2018},
+    "driver_race_result": {"driverId": NOR, "raceId": 900},
+    "constructor_summary": {"constructorId": REDBULL, "yearFrom": 1990, "yearTo": 2004},   # Red Bull from 2005
+    "constructor_reliability": {"constructorId": REDBULL, "yearFrom": 1990, "yearTo": 2004},
+    "constructor_retirements": {"constructorId": REDBULL, "yearFrom": 1990, "yearTo": 2004},
+    "constructor_at_circuit": {"constructorId": REDBULL, "circuitId": MONZA, "yearFrom": 1990, "yearTo": 2004},
+    "h2h_race": {"driverId": HAM, "driverId2": VER},                                       # never team-mates
+    "h2h_qualifying": {"driverId": HAM, "driverId2": VER},
+    "race_podium": {"raceId": 999999},                                                     # no such race
+    "circuit_races": {"circuitId": BAKU, "yearFrom": 1950, "yearTo": 2015},                # Baku from 2016
+    "circuit_info": {"circuitId": 999999},                                                 # no such circuit
+    "circuit_winners": {"circuitId": BAKU, "yearFrom": 1950, "yearTo": 2015},
+    "driver_qualifying": {"driverId": HAM, "yearFrom": 1994, "yearTo": 2006},              # before his debut (2007)
+    "season_poles": {"yearFrom": 1990, "yearTo": 1993},                                    # qualifying from 1994
+    "race_grid_gains": {"raceId": 999999},
+    "race_qualifying": {"raceId": 324},                                                    # 1990 Monaco GP
+    "circuit_poles": {"circuitId": BAKU, "yearFrom": 1950, "yearTo": 2015},
+    "race_fastest_stops": {"raceId": 800},                                                 # pit stops from 2011
+    "race_stop_counts": {"raceId": 800},
+    "race_stop_extremes": {"raceId": 800},
+    "driver_pit_summary": {"driverId": HAM, "yearFrom": 2007, "yearTo": 2010},
+    "season_points_table": {"yearFrom": 2025},                                             # graph ends in 2024
+    "season_constructor_table": {"yearFrom": 2025},
+    "season_overview": {"yearFrom": 2025},
+    "team_changes": {"yearFrom": 2024, "yearTo": 2025},
+    "season_race_winners": {"yearFrom": 2025},
+    "driver_profile": {"driverId": 999999},                                                # no such driver
+    "driver_retirements": {"driverId": HAM, "yearFrom": 1990, "yearTo": 2006},
+    "ctx_driver_at_circuit_before": {"driverId": VER, "circuitId": SPA, "beforeDate": "2015-01-01"},
+    "ctx_constructor_reliability_before": {"constructorId": REDBULL, "beforeDate": "2005-01-01", "yearFrom": 2002},
+    "ctx_driver_season_before": {"driverId": VER, "beforeDate": "2023-03-01", "yearFrom": 2023},  # before the opener
+}
+
+
+def test_every_template_has_a_no_data_case():
+    assert set(NO_DATA) == set(T)
+
+
+@pytest.mark.parametrize("name", sorted(NO_DATA))
+def test_template_returns_no_rows_when_data_is_missing(kg, name):
+    rows, _, _ = kg.run(T[name].cypher, defaults(NO_DATA[name]))
+    assert rows == [], (name, rows)
+
+
+@pytest.mark.parametrize("driver, debut", [
+    (VER, ("2015 Australian Grand Prix", "2015-03-15", 17)),
+    (HILL, ("1992 British Grand Prix", "1992-07-12", 31)),         # did not qualify at the 1992 Spanish GP first
+    (CRESPO, (None, None, None)),                                  # entered once, never started: no debut
+])
+def test_debut_is_the_first_start(kg, driver, debut):
+    r = kg.run(T["driver_profile"].cypher, defaults({"driverId": driver}))[0][0]
+    assert (r["first_race"], r["first_race_date"], r["age_at_debut"]) == debut
+
+
+def test_stops_over_the_limit_are_counted_not_ranked(kg):
+    """Alonso's only stops at race 914 are red-flag stops: no fastest or slowest stop, just their count."""
+    rows = kg.run(T["race_stop_extremes"].cypher, defaults({"raceId": 914, "driverId": ALO}))[0]
+    assert [(r["extreme"], r["milliseconds"], r["stops_over_limit"]) for r in rows] == [(None, None, 1)]
+
+
+def test_a_tied_slowest_stop_goes_to_the_earlier_lap(kg):
+    """Alonso's two stops at race 1142 both took 21.407 s (laps 4 and 24): the earlier lap is both extremes."""
+    rows = kg.run(T["race_stop_extremes"].cypher, defaults({"raceId": 1142, "driverId": ALO}))[0]
+    assert [(r["extreme"], r["lap"], r["milliseconds"]) for r in rows] == [("fastest", 4, 21407), ("slowest", 4, 21407)]
+
+
+def test_the_profile_evidence_shows_the_debut(kg):
+    """Damon Hill's first entry (1992 Spanish GP) was not a start: the trace shows the race the answer names."""
+    nodes, _ = kg.run_graph(T["driver_profile"].evidence, defaults({"driverId": HILL}))
+    races = {(n["props"]["year"], n["props"]["name"]) for n in nodes if n["label"] == "Race"}
+    assert (1992, "British Grand Prix") in races
 
 
 def test_requirement_counts():
+    assert len(T) == 33                                        # the count the README and the report state
     qa = [t for t in T.values() if t.intent != "podium_prediction"]
     intents = {t.intent for t in qa}
     assert len(intents) >= 8                                   # + podium_prediction + out_of_scope = 10

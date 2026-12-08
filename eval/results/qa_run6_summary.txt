@@ -1,0 +1,23 @@
+QA evaluation run6: 73 items
+
+pipeline routing (same for every model)
+              sum  count
+type                    
+ambiguous       5      5
+empty           6      6
+followup        9      9
+out_of_scope    5      5
+prediction      4      4
+standard       44     44
+
+routing accuracy: 1.000
+out-of-scope refusal (pipeline): 1.000
+empty-result handling: 1.000
+prediction requests: 1.000
+stage errors: {}
+
+LLM comparison (same prompts, same retrieved rows)
+                           answers  api_errors  correctness  correctness_routed_ok  faithfulness  insufficient_refusal  false_refusal  mean_latency_ms  mean_input_tokens  mean_output_tokens
+style model                                                                                                                                                                                  
+zero  openai/gpt-oss-120b        4           0         1.00                   1.00           1.0                   NaN           0.00            493.0              595.0                75.0
+      qwen/qwen3.8-27b           4           0         0.75                   0.75           1.0                   NaN           0.25            547.0              597.0                30.0

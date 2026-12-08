@@ -57,7 +57,8 @@ COMMON_WORDS = {"points", "season", "seasons", "podium", "podiums", "finish", "f
                 "positions", "places", "gained", "lineup", "calendar", "rounds", "profile", "nationality", "number",
                 "predict", "prediction", "chance", "chances", "model", "likely", "would", "could", "should", "might",
                 "think", "world", "champion", "champions", "scored", "score", "total", "overall", "history", "ever",
-                "better", "faster", "slower", "drove", "racing", "raced", "monza", "spain", "france", "italy", "japan", "brazil", "mexico", "canada", "austria", "britain"}
+                "better", "faster", "slower",
+                "please", "thanks", "thank", "never", "cheers", "sorry", "hello", "great", "again", "cancel", "drove", "racing", "raced", "monza", "spain", "france", "italy", "japan", "brazil", "mexico", "canada", "austria", "britain"}
 # words ending in s that are not a plural of a name
 NOT_PLURAL_NAMES = {"williams", "mercedes", "jones", "hughes", "reims", "lewis", "james", "rhodes", "brooks", "boss",
                     "mass", "moss", "bless", "lines", "hills", "phillips"}

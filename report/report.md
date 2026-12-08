@@ -72,7 +72,7 @@ flowchart TD
         N[("Driver, Constructor, Circuit, Season, Race,<br/>Result, Qualifying, PitStop, Status")]
     end
 
-    RT --> CY["32 parameterised Cypher templates<br/>retrieval/templates.py"]
+    RT --> CY["33 parameterised Cypher templates<br/>retrieval/templates.py"]
     CY --> N
     N --> ROWS["Rows + scope + evidence subgraph"]
     ROWS -->|no rows| ND["'The knowledge graph does not have the data'"]
@@ -154,8 +154,9 @@ reuses the cached driver. An out-of-scope message does not touch the cache. The 
 ## 4. Question types, templates and examples
 
 10 intents: the 7 rows of the brief's table, **`driver_profile` as our extra intent**, `podium_prediction` and
-`out_of_scope`. The example results are the real rows returned by the template during the routing evaluation
-(`eval/results/qa_routing_v8_pipeline.json`; prediction: `prediction_eval_summary.txt`).
+`out_of_scope`. The example results are the real rows returned by the template in the run6 routing evaluation, after
+the template fixes of section 14.1 (`eval/results/qa_run6_pipeline.json`, the same rows as the current code; prediction:
+`prediction_eval_summary.txt`).
 
 | intent | entities needed (+ optional) | example question | template → parameters | result of the template |
 |---|---|---|---|---|
@@ -164,16 +165,16 @@ reuses the cached driver. An out-of-scope message does not touch the cache. The 
 | head_to_head | two drivers (+ team, years, circuit) | Who finished ahead more often, Norris or Ricciardo at McLaren? | `h2h_race` {846, 817, McLaren} | 44 shared races: Norris ahead **32**, Ricciardo 12 (2021–2022) |
 | race_facts | race + year, or circuit | Who won the 2019 German Grand Prix? | `race_podium` {raceId 1020} | **Max Verstappen** (Red Bull), Sebastian Vettel (Ferrari), Daniil Kvyat (Toro Rosso) |
 | qualifying_grid | driver, season or race | Which driver gained the most places from the grid at Monza in 2021? | `race_grid_gains` {raceId 1065} | **Valtteri Bottas**: grid 19 → finish 3, +16 places |
-| pit_stops | race + year, or driver | What was the fastest pit stop at the 2023 Qatar Grand Prix? | `race_fastest_stops` {raceId 1115} | **Oscar Piastri, 27.489 s** (stop 3, lap 43); top 5 listed |
-| season_history | season (two for team changes) | Which drivers changed teams between 2020 and 2021? | `team_changes` {2020, 2021} | **6 drivers**: Sainz (McLaren → Ferrari), Ricciardo (Renault → McLaren), Ocon, Stroll, Vettel, Pérez … |
-| driver_profile (ours) | driver | Who is Charles Leclerc? | `driver_profile` {driverId 844} | Monegasque, born 1997-10-16, code LEC, #16, Sauber 2018, Ferrari 2019–2024 |
+| pit_stops | race + year, or driver | What was the fastest pit stop at the 2023 Qatar Grand Prix? | `race_fastest_stops` {raceId 1115} | **Oscar Piastri (McLaren), 27.489 s** (stop 3, lap 43); top 5 listed, each with its constructor |
+| season_history | season (two for team changes) | Which drivers changed teams between 2020 and 2021? | `team_changes` {2020, 2021} | 2020 → 2021, **6 drivers**: Sainz (McLaren → Ferrari), Ricciardo (Renault → McLaren), Ocon, Stroll, Vettel, Pérez … |
+| driver_profile (ours) | driver | Who is Charles Leclerc? | `driver_profile` {driverId 844} | Monegasque, born 1997-10-16, code LEC, #16, Sauber 2018, Ferrari 2019–2024; debut 2018 Australian Grand Prix (2018-03-25), aged 20 |
 | podium_prediction | driver + race + year (+ grid, qualifying …) | Predict Verstappen at the 2023 Belgian Grand Prix | prediction view + 3 `ctx_*` templates | P(podium) **0.735** ≥ 0.241 → podium (actual: won) |
 | out_of_scope | none | What will the weather be at Silverstone next week? | none | "I don't have the knowledge to answer that…" (no trace, cache unchanged) |
 
 Each intent handles different questions, not paraphrases of one (for example driver_performance covers season
 totals, career totals, per-season tables, a circuit record and a single race result).
 
-### 4.1 The 32 Cypher templates (`retrieval/templates.py`)
+### 4.1 The 33 Cypher templates (`retrieval/templates.py`)
 
 Every template is a fixed Cypher string with `$parameters` (graph ids and years from the extractor, never user text),
 follows the M2 relationship directions, returns named columns and ends with an aggregation or `LIMIT`. Every optional
@@ -203,6 +204,7 @@ same computation in pandas on the raw CSVs (`retrieval/pandas_reference.py`, `te
 | | race_qualifying | 2 | race | ✓ |
 | | circuit_poles | 3 | circuit | ✓ |
 | pit_stops | race_fastest_stops | 2 | race | ✓ |
+| | race_stop_extremes | 2 | race | ✓ |
 | | race_stop_counts | 2 | race | ✓ |
 | | driver_pit_summary | 3 | driver | ✓ |
 | season_history | season_points_table | 3 | season | (M2) |
@@ -216,9 +218,9 @@ same computation in pandas on the raw CSVs (`retrieval/pandas_reference.py`, `te
 | | ctx_constructor_reliability_before | 2 | team, date, season | ✓ |
 | | ctx_driver_season_before | 3 | driver, date, season | ✓ |
 
-Brief requirements: **≥ 3 types with 2+ hops** (all 8 answerable intents have one; 30 of 32 templates); **≥ 2 types
+Brief requirements: **≥ 3 types with 2+ hops** (all 8 answerable intents have one; 31 of 33 templates); **≥ 2 types
 with more than one entity** (head-to-head, driver at a circuit, driver + race, team + circuit, team changes);
-**≥ 6 new vs the five M2 queries** (27 of 32 templates are new).
+**≥ 6 new vs the five M2 queries** (28 of 33 templates are new).
 
 Example (`driver_at_circuit`, Result → Race → Circuit plus Result → Status):
 
@@ -231,8 +233,8 @@ WITH d, c, count(DISTINCT ra) AS starts, sum(CASE WHEN r.position = 1 THEN 1 ELS
 RETURN d.forename + ' ' + d.surname AS driver, c.circuit_name AS circuit, ... LIMIT 1
 ```
 
-**Empty results**: a query that returns no rows gives "The knowledge graph does not have the data to answer that."
-The language model is not asked to fill the gap. An unknown race name gives "The knowledge graph has no race called …".
+**Empty results**: a query that returns no rows gives "The knowledge graph has no data for that question." The
+language model is not asked to fill the gap. An unknown race name gives "The knowledge graph has no race called …".
 
 ---
 
@@ -243,7 +245,9 @@ The language model is not asked to fill the gap. An unknown race name gives "The
 * **Persona**: "You are PitWall, a Formula 1 statistics assistant for fans … you never state a number or a name that
   the data below does not contain."
 * **Context**: the question, the detected intent, the extracted entities, a scope line (what the figures cover and
-  exclude, for example "Grand Prix results only, sprint races are not in the graph") and the retrieved rows.
+  exclude, for example "Grand Prix results only, sprint races are not in the graph") and the retrieved rows. Columns
+  with no value are left out of the rows the model sees (the trace and the log keep them), so an empty `team` column
+  next to `constructor` does not read as missing data; this was added after run6.
 * **Task**: answer only from the rows; quote numbers exactly; add no count, name, team, year or comparison that is not
   in the rows; state the scope in one clause; **check that a column measures exactly what is asked, otherwise say the
   knowledge graph does not have the data** (rule 5, added as our improvement, section 13); 1–3 conversational sentences.
@@ -344,7 +348,7 @@ template, Cypher, parameters, rows, evidence, prompt, each model's answer, laten
 | Held-out intent set | `eval/testsets/intent_heldout.csv` | 50 | 5 per intent; written after the rules were frozen |
 | Fresh intent set | `eval/testsets/intent_fresh.csv` | 20 | 2 per intent; committed before the v8 rule fixes |
 | Independent intent set | `eval/testsets/intent_independent.csv` | 20 | 2 per intent; written by a separate agent from the intent descriptions only; committed before any run |
-| **QA items** (whole pipeline) | `eval/testsets/qa_items.json` | **63** | 40 standard, 9 follow-ups, 5 ambiguous names, 4 out of scope, 5 empty results |
+| **QA items** (whole pipeline) | `eval/testsets/qa_items.json` | **73** | 44 standard, 9 follow-ups, 5 ambiguous names, 5 out of scope, 6 empty results, 4 prediction requests |
 | Insufficient-context probes | `PROBES` in `eval/qa_eval.py` | 20 | real rows that do not answer the question (prize money, laps led …) |
 | **Explanation cases** | `CASES` in `eval/prediction_eval.py` | **6** | 2 predicted podiums (one wrong) and 4 predicted non-podiums (two wrong), incl. a debutant |
 | Qualitative sheet | `eval/results/qualitative_sheet.csv` | 160 rows | 4 questions per intent (40) × 4 models |
@@ -543,7 +547,7 @@ few-shot.
 
 No explanation mentions the actual result. The unfaithful gpt-oss explanations add numbers they computed themselves
 ("grid and qualifying together about 58 %") or round 37.6 % to 37 %; ALLaM invents contribution values
-(section 12).
+(Verstappen, 2024 Australian GP: 29.5 and 24.5 percentage points, not in the SHAP output).
 
 ---
 
@@ -601,43 +605,81 @@ automatic causal check, nor by rater 2.
 
 ## 12. Error analysis by stage
 
-`eval/error_analysis.py` assigns every failure to the **first** stage that went wrong: intent → entity → query
-(template/parameters) → the model misread the rows → hallucination.
+`eval/error_analysis.py` assigns every failure to the **first** error stage that went wrong: intent → entities
+(a wrong or missing parameter counts here) → query (the template) → the language model misread the facts (a fact in
+the rows stated wrongly, left out, or "no data" over rows that answer it) → the language model invented something (a
+number or name that is not in the rows). It makes no model calls: it reads the saved QA runs and the rating sheet, and replays the held-out set through the pipeline.
+All numbers below are from `error_analysis_stages.txt`.
 
 ### 12.1 Counts
 
-| stage | where measured | failures |
-|---|---|---|
-| intent | held-out set through the full pipeline, rules frozen | 7 / 50 (43 correct) |
-| entity | 63 QA items + held-out set (final runs) | 0 (earlier failures fixed, 12.3) |
-| query (template / parameters) | 63 QA items (`qa_routing_v8_summary.txt`) | 0 — routing 63/63 |
-| model misread the rows (missing facts) | run2, 34 answers per model and style (`error_analysis_run2.txt`) | ALLaM 4 zero / 8 few; gpt-oss-20b 1 / 2; gpt-oss-120b 1 / 2; qwen 0 / 0 |
-| hallucination (extra number or name) | run2 answers | 1 (ALLaM few-shot); explanations: 7 of 24 (section 10.3) |
-| refusal errors | run2 probes and answers | missed refusals: ALLaM 4 zero / 6 few; false "no data": ALLaM few 2, gpt-oss-20b few 1 |
+| stage | QA set, run5 + run6 | rating sheet | held-out replay |
+|---|---|---|---|
+| intent | 0 | – | 0 |
+| entities | 0 | – | 0 |
+| query (template) | 0 | 4 questions | 0 |
+| the language model misread the facts | 1 | 4 answers | – |
+| the language model invented something | 0 | 3 answers | – |
 
-### 12.2 Examples from the final evaluation
+* **QA set:** the 73 questions of run6 (run5's 60 plus 13 new), routed; 150 answers from the two app models
+  (qwen3.8-27b, gpt-oss-120b, zero-shot), including 40 insufficient-context probe answers. run5 alone: 142 answers,
+  no failures; run6 alone: 8 answers (only 4 of its new questions reach a model, and no probes were run), 1 misread.
+  The two runs ask different questions, so run6's model numbers are not comparable with run5's; run5 stays the
+  reported model result (section 10.2).
+* **Rating sheet:** 160 rows (40 held-out questions × 4 models, section 11), answered **before** the template fixes
+  of section 14. The 4 query questions are rows whose template could not hold the fact asked for; all four are fixed
+  now. Outside those four questions, six rows were flagged by the automatic faithfulness check; read against their
+  rows, three invented a number, one misread (stated a number wrongly) and two were false flags (a narrow-space
+  thousands separator, and "October 5" for 1992-10-05). The 4 misreads are that row, one found by rater 2's note
+  (ALLaM, Button's wins), and two "no data" answers from qwen over rows that answered the question (Ricciardo's
+  2014 podiums, Renault's retirements 2016–2019). The sheet has no gold facts, so a fact left out is found only by
+  reading: its misread count is a floor. The script lists the hand-read rows.
+* **Held-out replay:** the 50 held-out questions through the deployed pipeline. 0 is after the v7/v8 fixes, which
+  were made after seeing those questions; with the rules frozen before that, 7 of 50 failed at the intent stage
+  (section 9.4, `intent_intent_heldout_hybrid_final.txt`). That 7 / 50 is the fair intent number.
+* Prediction explanations are scored separately (section 10.3): 7 of 24 added a number not in the SHAP output.
 
-**Intent** (held-out, frozen rules; all fixed in v7/v8, section 14):
+### 12.2 Examples
+
+**Intent** (held-out set at run2, before the v7/v8 fixes; `error_analysis_run2.txt`):
 * "How many classified finishes did Williams manage in 2019 compared to entries?" → head_to_head; the app asked which
   two drivers to compare.
 * "How many laps did Hamilton lead at Silverstone in 2020?" → driver_performance; the app answered with his Silverstone
   record instead of saying laps led are not in the data.
-* "Which country does Kevin Magnussen represent?" → race_facts; the app asked which race or circuit.
 
-**Model misread the rows**:
-* ALLaM, "What was the fastest pit stop at the 2023 Qatar Grand Prix?": "performed by Lando Norris … 27.677 seconds",
-  while the first row is Oscar Piastri, 27.489 s.
-* ALLaM few-shot, "How many pit stops did each driver make at the 2022 Monaco Grand Prix?": answered with the race
-  average and said the per-driver numbers were not available, although they were in the rows.
-* gpt-oss-120b, Haas retirements 2018–2022: named only the most common reason (Collision, 12 entries), so half of the
-  expected facts were missing (correctness 0.50).
+**Query** (rating sheet, fixed since):
+* "What was the slowest and fastest stop at the 2020 Austrian Grand Prix?" → `race_fastest_stops`, which lists the
+  fastest stops only, so no model could name the slowest (now `race_stop_extremes`).
+* "Which team did the quickest pit stop at the 2024 Bahrain Grand Prix?" → the pit-stop rows did not name the
+  constructor, so three of four models said "no data" (rows now name the constructor).
 
-**Hallucination**:
-* ALLaM few-shot, "Who is Charles Leclerc?": added the years 2020–2023, which are not in the rows.
-* ALLaM explanation, Verstappen 2024 Australian GP: invented contribution values (29.5, 24.5 percentage points) that
-  are not in the SHAP output.
-* gpt-oss-20b explanations, Verstappen 2023 and 2024: added its own sum of contributions ("about 58 %").
-* gpt-oss-120b explanation, Stroll 2023: rounded 37.6 % to 37 %, a number not in the context.
+**The language model misread the facts**:
+* qwen3.8-27b (run6), "Which team made the fastest pit stop at the 2022 Monaco Grand Prix?": "The knowledge graph
+  does not have the data to answer that.", although the rows name Red Bull. The rows also carried an empty `team`
+  column beside `constructor`; columns with no value are now left out of the prompt (section 5.1), after run6.
+* ALLaM (rating sheet), "Did Jenson Button pick up any wins in 2011?": "1 win", while the rows say 3.
+
+**The language model invented something**:
+* ALLaM (rating sheet), "How often did Renault's cars break down between 2016 and 2019?": listed the rows, then
+  added its own total of 28 entries; gpt-oss-120b added a total of 14 from a subset of the rows.
+* ALLaM (rating sheet), "How many stops did drivers average at the 2023 Singapore Grand Prix?": "The total number
+  of stops among the drivers is 9", a number not in the rows.
+
+### Development history: run2 (four models, zero- and few-shot)
+
+Before the deployed setup was chosen, the same stages were counted on run2 (`error_analysis_run2.txt`, 34 answers
+per model and style; at that time the script grouped refusal errors on their own):
+
+| stage | failures in run2 |
+|---|---|
+| intent | held-out set through the pipeline: 4 / 50 (46 handled) |
+| query | 0 — run2's 42 QA items all routed |
+| misread (missing facts) | ALLaM 4 zero / 8 few; gpt-oss-20b 1 / 2; gpt-oss-120b 1 / 2; qwen 0 / 0 |
+| invented | 1 (ALLaM few-shot: "Who is Charles Leclerc?" added the years 2020–2023) |
+| refusal errors | missed refusals: ALLaM 4 zero / 6 few; false "no data": ALLaM few 2, gpt-oss-20b few 1 |
+
+The "query: 0" above missed the size-of-the-field mis-route and the other rows that could not hold the fact; the
+rating sheet found them.
 
 ### 12.3 Entity and query failures found during development (all fixed)
 
@@ -735,13 +777,32 @@ unseen questions (independent 0.950 before and after), no regressions (fresh 1.0
 20. **Wrong grid change on sprint weekends.** Moving Verstappen from P1 to P2 at the 2021 British GP left the change
     at 0. It is now counted from the sprint finish (+1) on 2021–22 sprint weekends.
 21. **Predict failed without the graph.** An unreachable Neo4j raised an error in the prediction view. The model now
-    predicts and explains without graph facts, and the view says so.
+    predicts and explains without graph facts, and the view says so. A chat question now gets a plain message too.
+22. **Grid edits in the form were not reconciled.** Only values typed in the chat kept grid slot, qualifying position
+    and grid change consistent. Values edited in the form now do too (`tests/test_app_form.py`).
+23. **Polite words read as names.** "please" was offered as a misspelling of Al Pease and "thanks" of Sam Hanks. These
+    words are no longer treated as typos.
+
+### 14.1 What the rating sheet showed, before and after
+
+The rating sheet (section 11) was answered before these fixes, and four of its questions failed at the query stage
+(section 12): their template rows could not hold the fact asked for. These are improvements to what the system can
+answer, not a higher test score. "Before" is the sheet (`qualitative_sheet.csv`); "after" is what the template returns
+now, with no model call, and the test that pins it.
+
+| fix | before | after |
+|---|---|---|
+| **No data for every template** | 4 of the 32 templates had a test that a missing fact returns no rows. `team_changes` returned "0 drivers changed" when one season was not in the graph; users never saw it, because a question about a year after 2024 is refused before any template runs | All 33 templates have a case that must return no rows (`test_template_returns_no_rows_when_data_is_missing`), and a new template cannot be added without one (`test_every_template_has_a_no_data_case`). `team_changes` returns no row for a missing season and keeps a true zero for two real seasons (`test_template_matches_pandas[team_changes]`, 1986 → 1997); "between 2024 and 2025" is refused, never answered as a zero (`test_season_after_2024_is_refused_not_answered_as_zero`) |
+| **Size of the field** (item 27, "What was the size of the 2010 driver field?") | routed to `season_points_table`; three models said "no data", ALLaM said "6 drivers" | routed to `season_overview`: 2010, 19 races, **27 drivers**, 12 constructors (routing: `test_size_of_the_field_gets_the_season_overview`, three wordings; values: `test_template_matches_pandas[season_overview]`) |
+| **The constructor in pit-stop answers** (item 22, "Which team did the quickest pit stop at the 2024 Bahrain Grand Prix?") | the rows had no constructor; three models said "no data", ALLaM named Leclerc's 24.069 s stop, the second quickest | each row names the constructor on the driver's result in that race: **Carlos Sainz, Ferrari, 23.866 s** (`test_template_matches_pandas[race_fastest_stops]`). In run6, gpt-oss-120b names Red Bull for the 2022 Monaco GP; qwen still said "no data" (section 12) |
+| **Fastest and slowest stop** (item 21, "What was the slowest and fastest stop at the 2020 Austrian Grand Prix?") | only the 5 fastest stops; three models called the slowest of those five (Norris, 18.163 s) the slowest stop, and ALLaM also gave the wrong fastest (Pérez, 16.546 s); qwen said "no data" | new template `race_stop_extremes`: fastest **Hamilton, 16.365 s** (Mercedes), slowest regular stop **Sainz, 23.827 s** (McLaren); stops over 60 s (red flags, repairs) are counted, not ranked (`test_template_matches_pandas[race_stop_extremes]`, `test_stops_over_the_limit_are_counted_not_ranked`, `test_a_tied_slowest_stop_goes_to_the_earlier_lap`) |
+| **The debut in the driver profile** (item 30, "How old was Max Verstappen when he debuted?") | the profile had the first season only, so the models did date arithmetic: ALLaM 18, qwen 17, two said "no data" | the profile gives the first start, its date and the age then: **2015 Australian Grand Prix, 2015-03-15, 17** (`test_debut_is_the_first_start`, including Damon Hill, whose first entry was a non-qualification). In run6 both app models give Alonso's debut, the 2001 Australian Grand Prix |
 
 ---
 
 ## 15. Remaining limitations
 
-* **Optimistic test sets.** The same people wrote the system, the labelled set and the QA items, so routing 63/63 is
+* **Optimistic test sets.** The same people wrote the system, the labelled set and the QA items, so routing 73/73 is
   optimistic. The fair intent numbers are 0.860 (held-out, 50 questions) and 0.950 (independent, 20 questions); both
   sets are small (one question moves accuracy by 0.02 / 0.05).
 * **Rules are hand-written.** A new phrasing with no known keyword falls back to the embedding classifier, which is
@@ -784,7 +845,7 @@ python -m eval.qa_eval --tag run2 --styles zero,few                   # all mode
 python -m eval.qa_eval --tag run5 --models qwen/qwen3.8-27b,openai/gpt-oss-120b --styles zero
 python -m eval.qa_eval --tag run2 --rescore                           # re-score saved answers, no new LLM calls
 python -m eval.prediction_eval        # 6 explanation cases x 4 models
-python -m eval.error_analysis --tag run2
+python -m eval.error_analysis           # five error stages from run5, run6 and the rating sheet (Neo4j, no LLM)
 python -m eval.qualitative_sheet      # prints the 40 items and writes the sheet
 python -m pytest -q                   # graph tests need Neo4j; followups/routing/intent_rules tests do not
 ```
@@ -818,5 +879,5 @@ python -m pytest -q                   # graph tests need Neo4j; followups/routin
 | Error analysis by stage with examples | §12 |
 | Before-and-after (zero vs few-shot; weakest metric improved) | §13 |
 | Improvements, remaining limitations | §14, §15 |
-| ≥ 30 QA items incl. ambiguous, follow-ups, OOS, empty; gold from templates | §8 (63 items) |
+| ≥ 30 QA items incl. ambiguous, follow-ups, OOS, empty; gold from templates | §8 (73 items) |
 | ≥ 5 explanation cases incl. predicted podium and non-podium | §8 (6 cases) |

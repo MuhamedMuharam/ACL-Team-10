@@ -98,3 +98,10 @@ def test_prediction_still_runs_when_the_graph_is_unreachable():
     info = svc.info(830, 1110)
     res = svc.run(info, info["defaults"], info["unknown_defaults"], models=[])
     assert res["kind"] == "predict" and res["facts"] == []
+
+
+def test_prediction_cases_are_labelled_with_their_race(svc):
+    from eval.prediction_eval import CASES
+    for label, driver_id, race_id in CASES:
+        race = svc.info(driver_id, race_id)["race"].replace("Grand Prix", "GP")
+        assert label.endswith(race), (label, race)

@@ -144,6 +144,12 @@ def route(intent, s, text):
             return {"missing": "driver", "question": ASK["driver"]}
         if race_now and (c.active("driver") or "race" in c.named):      # "Where did Norris finish at the 2019 British GP?"
             return ok("driver_race_result")
+        # the debut is a profile fact ("What was Hamilton's first race?"), unless the question asks for a result the
+        # profile does not hold, or narrows to a season, team or circuit ("the first race of 2021", "for Ferrari")
+        if _has(t, r"\bdebut|\bfirst (race|grand prix|gp|start)\b") \
+                and not _has(t, r"\bwin|\bwon\b|victor|podium|pole|points?\b|finish") \
+                and not ({"years", "constructor", "circuit"} & c.named):
+            return ok("driver_profile")
         if _has(t, r"\b(each|every|per|by) (season|year)\b|season[- ]by[- ]season|year[- ]by[- ]year|breakdown|break down"):
             return ok("driver_by_season")                               # (+ optional team / circuit)
         if s.get("circuit") is not None:
@@ -218,6 +224,8 @@ def route(intent, s, text):
         if s.get("raceId") is not None and (race_now or not c.active("driver")):
             if _has(t, r"how many\b.*\b(stops|times)|average|each driver|per driver|stops per|number of stops|visits|pitted the most|come in|came in"):
                 return ok("race_stop_counts")                           # (+ optional driver / team)
+            if _has(t, r"slowest|longest|worst|\bstop\w*\b.*\bmost time"):     # one stop, not a driver's total time
+                return ok("race_stop_extremes")                         # fastest + slowest regular stop (+ optional driver / team)
             return ok("race_fastest_stops")                             # (+ optional driver / team)
         if s.get("driver"):
             return ok("driver_pit_summary")                             # (+ optional team / circuit)
@@ -230,7 +238,8 @@ def route(intent, s, text):
             return ok("team_changes")
         if s.get("yearFrom") is None:
             return {"missing": "year", "question": ASK["year"]}
-        if _has(t, r"how many|how (large|big)|line-?up|calendar|rounds|took part|competed"):
+        # "driver field" alone is left out: "Who led the driver field in points?" is a points-table question
+        if _has(t, r"how many|how (large|big)|size of the (\w+ ){0,3}field|field size|line-?up|calendar|rounds|took part|competed"):
             return ok("season_overview")
         if _has(t, r"constructor|team|outfit|manufacturer"):
             return ok("season_constructor_table")

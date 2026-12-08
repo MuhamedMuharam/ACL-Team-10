@@ -293,7 +293,7 @@ def prediction_view():
     if info.get("sprint"):
         st.caption("A sprint set the grid of this race, so the grid change is counted from the sprint finish "
                    f"(P{info['sprint']['position'] or '?'}), not from qualifying.")
-    values, unknown = {}, []
+    values, unknown, typed = {}, [], {}
     groups = {}
     for f, s in FEATURE_SPEC.items():
         groups.setdefault(s["group"], []).append(f)
@@ -307,10 +307,12 @@ def prediction_view():
                     if u:
                         unknown.append(f)
                     values[f] = v if (manual or v is not None) else info["defaults"].get(f)
+                    if v is not None:
+                        typed[f] = v                             # from the chat or edited here
         lime = st.checkbox("Also compute LIME (about 5 s)")
         go = st.form_submit_button("Predict", type="primary")
     if go:
-        problem = None if manual else reconcile_grid(values, given, unknown, info.get("sprint"))   # grid change
+        problem = None if manual else reconcile_grid(values, typed, unknown, info.get("sprint"))   # grid change
         if problem:
             st.error("No prediction: fix these inputs first.\n\n- " + problem)
             return
@@ -389,6 +391,7 @@ def log_prediction(info, values, unknown, res):
     rec = {"time": dt.datetime.now().isoformat(timespec="seconds"), "driverId": info["driverId"], "raceId": info["raceId"],
            "values": values, "unknown": unknown, "kind": res["kind"], "errors": res.get("errors"),
            "probability": res.get("probability"), "predicted_podium": res.get("predicted_podium"),
+           "prompt": res.get("prompt"), "facts": res.get("facts"),
            "explanations": [{k: e.get(k) for k in ("model", "text", "error", "latency_ms", "input_tokens", "output_tokens", "fidelity")}
                             for e in res.get("explanations", [])]}
     with open(PRED_LOG, "a", encoding="utf-8") as fh:

@@ -12,6 +12,8 @@ import re
 import time
 from datetime import datetime
 
+from neo4j.exceptions import DriverError, Neo4jError
+
 from app.prediction_slots import extract_given
 from llm import providers
 from llm.fallback import NO_DATA, direct_reading
@@ -28,6 +30,7 @@ LOG = os.path.join(REPO, "logs", "turns.jsonl")
 STILL_MISSING = ("{ask} I need it for this kind of question. If you meant a whole season or every race, I can answer "
                  "season-wide questions such as 'Who led the points in 2023?' or 'How many races were in the 2023 season?', "
                  "or one race at a time, such as 'Who won the 2023 Monaco Grand Prix?'.")
+KG_DOWN = "I can't reach the knowledge graph right now, so I can't answer that. Please try again in a moment."
 REFUSAL = ("I don't have the knowledge to answer that. I can only answer Formula 1 questions that the knowledge graph "
            "covers (results, points, wins, podiums, qualifying, grid, pit stops, standings, circuits, teams, drivers, "
            "1950-2024), or predict a podium finish.")
@@ -256,7 +259,11 @@ class Assistant:
             turn["unused_entities"] = labels
             if labels:
                 scope = scope + " These figures are not restricted to: " + "; ".join(labels) + "."
-        rows, cols, ms = self.kg.run(tpl.cypher, r["params"])
+        try:
+            rows, cols, ms = self.kg.run(tpl.cypher, r["params"])
+        except (DriverError, Neo4jError) as e:
+            turn["error"] = f"{type(e).__name__}: {e}"                 # logged; the user sees a plain message
+            return self._finish(turn, session, "no_data", KG_DOWN, t0)
         turn.update({"template": tpl.name, "cypher": tpl.cypher.strip(), "params": r["params"], "rows": rows,
                      "columns": cols, "cypher_ms": round(ms), "scope": scope})
         if tpl.evidence and rows:

@@ -78,6 +78,13 @@ def test_new_question_during_a_clarification_is_a_new_question(a):
     ("Where did Norris finish at the 2019 British Grand Prix?", "driver_race_result", {"driverId": 846, "raceId": 1019}),
     ("How many wins did Ferrari get at Monza?", "constructor_at_circuit", {"constructorId": 6, "circuitId": 14}),
     ("Hamilton pit stops at the 2023 Qatar Grand Prix", "race_fastest_stops", {"raceId": 1115, "driverId": 1}),
+    ("What was the slowest and fastest stop at the 2020 Austrian Grand Prix?", "race_stop_extremes", {"raceId": 1031}),
+    ("What was the slowest pit stop at the 2021 British Grand Prix?", "race_stop_extremes", {"raceId": 1061, "driverId": None}),
+    ("Which team had the longest pit stop at the 2024 Bahrain Grand Prix?", "race_stop_extremes", {"raceId": 1121}),
+    ("What was Verstappen's slowest stop at the 2023 Qatar Grand Prix?", "race_stop_extremes", {"raceId": 1115, "driverId": 830}),
+    ("Which pit stop took the most time at the 2020 Austrian Grand Prix?", "race_stop_extremes", {"raceId": 1031}),
+    ("What was the worst pit stop at the 2020 Austrian Grand Prix?", "race_stop_extremes", {"raceId": 1031}),
+    ("Who had the longest average stop at the 2020 Austrian Grand Prix?", "race_stop_counts", {"raceId": 1031}),   # "average" stays on counts
     ("How many times did each driver stop at the 2023 Qatar Grand Prix?", "race_stop_counts", {"raceId": 1115, "driverId": None}),
     ("Who was on pole most often at Monaco?", "circuit_poles", {"circuitId": 6, "driverId": None}),
     ("Who won the 1988 championship?", "season_points_table", {"yearFrom": 1988}),
@@ -86,6 +93,40 @@ def test_entities_reach_the_template(a, q, template, params):
     t = chat(a, q)[-1]
     assert t["template"] == template, (q, t["template"])
     assert all(t["params"].get(k) == v for k, v in params.items()), (q, t["params"])
+
+
+@pytest.mark.parametrize("q", [
+    "Which driver spent the most time in the pits at the 2023 Monaco Grand Prix?",
+    "Who lost the most time in the pit lane at the 2021 Monaco Grand Prix?",
+])
+def test_total_pit_time_is_not_one_slowest_stop(a, q):
+    assert chat(a, q)[-1]["template"] != "race_stop_extremes"         # no template sums a driver's time in the pits
+
+
+@pytest.mark.parametrize("q, template", [
+    ("When did Fernando Alonso make his debut?", "driver_profile"),
+    ("What was Lewis Hamilton's first race?", "driver_profile"),
+    ("When did Norris debut in F1?", "driver_profile"),
+    ("How old was Max Verstappen when he debuted?", "driver_profile"),
+    ("When did Lewis Hamilton get his first race win?", "driver_summary"),        # a first win is not the debut
+    ("When did Hamilton win his first race?", "driver_summary"),
+    ("How many points did Hamilton score in his first race?", "driver_summary"),  # the profile has no points
+    ("How did Hamilton do in the first race of 2021?", "driver_summary"),         # a season's first race, not the debut
+    ("What was Hamilton's first start for Ferrari?", "driver_summary"),           # the profile cannot narrow to a team
+])
+def test_debut_questions_get_the_driver_profile(a, q, template):
+    t = chat(a, q)[-1]
+    assert t["template"] == template, (q, t["intent"], t["template"])
+
+
+@pytest.mark.parametrize("first, then, template", [
+    ("What was Hamilton's first race?", "How many wins did he get in 2020?", "driver_summary"),
+    ("When did Alonso debut?", "What about in 2010?", "driver_summary"),
+    ("When did Alonso debut?", "And Hamilton?", "driver_profile"),
+])
+def test_a_followup_takes_the_debut_wording_only_when_it_asks_nothing_else(a, first, then, template):
+    t = chat(a, first, then)[-1]
+    assert t["template"] == template, (then, t["intent"], t["template"])
 
 
 def test_followup_keeps_the_one_race_driver(a):
@@ -135,6 +176,26 @@ def test_season_race_winners(a, q, params):
     t = chat(a, q)[-1]
     assert t["template"] == "season_race_winners", (q, t["template"])
     assert all(t["params"].get(k) == v for k, v in params.items()), (q, t["params"])
+
+
+# ---------------------------------------------------------------- the size of the field (5 Dec)
+@pytest.mark.parametrize("q", [
+    "What was the size of the 2010 driver field?", "What was the field size in 2016?", "Give me the size of the 1995 field",
+])
+def test_size_of_the_field_gets_the_season_overview(a, q):
+    t = chat(a, q)[-1]
+    assert (t["intent"], t["template"]) == ("season_history", "season_overview"), q
+
+
+@pytest.mark.parametrize("q", [
+    "Who scored the most points in 2021?", "Who led the points in 2021?", "Who led the field in points in 2021?",
+    "Who led the driver field in points in 2021?", "What was the size of the gap at the top of the 2021 standings?",
+    "What was the size of the title margin over the field in 2021?",
+    "What was the size of the points lead over the rest of the field in 2021?",
+])
+def test_points_and_standings_questions_stay_on_the_points_table(a, q):
+    t = chat(a, q)[-1]
+    assert (t["intent"], t["template"]) == ("season_history", "season_points_table"), q
 
 
 def test_followup_narrows_an_ambiguous_name_with_the_cached_season(a):
@@ -237,3 +298,29 @@ def test_a_full_race_name_alone_answers_which_race(a):
 def test_a_question_about_a_race_is_still_a_new_question(a):
     t = chat(a, "Predict Leclerc from P6", "Who won the 2019 German Grand Prix?")
     assert t[1]["intent"] == "race_facts"
+
+
+@pytest.mark.parametrize("message", ["How many wins did Hamilton have in 2020 please", "Thanks", "never mind",
+                                     "Thank you, great", "sorry, cheers", "hello there"])
+def test_polite_words_are_not_read_as_misspelled_drivers(a, message):
+    assert "Did you mean" not in chat(a, message)[0]["text"]
+
+
+def test_please_after_a_race_reply_does_not_derail_the_prediction(a):
+    t = chat(a, "Predict Leclerc from P6", "2024 Monaco Grand Prix please")
+    assert t[1]["kind"] == "predict" and t[1]["prediction_request"]["given"] == {"grid_pos": 6}
+
+
+def test_a_real_typo_is_still_suggested(a):
+    assert "Did you mean Charles Leclerc" in chat(a, "How many wins did Leclarc have?")[0]["text"]
+
+
+def test_an_unreachable_graph_gives_a_message_not_a_crash():
+    from neo4j.exceptions import ServiceUnavailable
+
+    class DownKG:
+        def run(self, cypher, params):
+            raise ServiceUnavailable("down")
+
+    t = Assistant(DownKG(), mode="rules", log_path=None).handle(Session(), "How many podiums did Leclerc get in 2022?")
+    assert t["kind"] == "no_data" and "reach the knowledge graph" in t["text"]

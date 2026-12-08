@@ -54,7 +54,7 @@ The model file is already in `models/`. To rebuild it from the M1 data and check
 | folder | what it does |
 |---|---|
 | `preprocessing/` | entity extraction (`entities.py`), rule-based and embedding intent classifiers (`intent_rules.py`, `intent_embed.py`, `intent.py`), session cache (`session.py`) |
-| `retrieval/` | Neo4j connection (`kg.py`), the 32 parameterised Cypher templates and their evidence queries (`templates.py`), router (`router.py`), a pandas version of every template for cross-checking (`pandas_reference.py`) |
+| `retrieval/` | Neo4j connection (`kg.py`), the 33 parameterised Cypher templates and their evidence queries (`templates.py`), router (`router.py`), a pandas version of every template for cross-checking (`pandas_reference.py`) |
 | `llm/` | prompts (`prompts.py`), Groq calls (`providers.py`), the no-LLM direct reading (`fallback.py`) |
 | `prediction/` | M1 cleaning and features (`m1_features.py`), the pre-race feature builder (`prerace_features.py`), model + SHAP/LIME + explanation (`explainer.py`) |
 | `app/` | the pipeline that ties a turn together (`pipeline.py`) and the Streamlit app (`streamlit_app.py`) |
@@ -72,10 +72,10 @@ relationship or property.
 
 ## Intents and templates
 
-10 intents (9 answerable + out of scope), 32 templates. Every template is a fixed Cypher string with `$parameters`
+10 intents (9 answerable + out of scope), 33 templates. Every template is a fixed Cypher string with `$parameters`
 (entity ids and years from the extractor, never user text), returns named columns and ends with an aggregation or a
-`LIMIT`. 30 templates use 2+ hops, 6 require more than one entity (driver + circuit, driver + race, team + circuit, two
-drivers, two seasons), and 27 are new compared with the five M2 queries. Every template also takes every optional
+`LIMIT`. 31 templates use 2+ hops, 6 require more than one entity (driver + circuit, driver + race, team + circuit, two
+drivers, two seasons), and 28 are new compared with the five M2 queries. Every template also takes every optional
 filter the schema supports for it (driver / team / circuit / seasons, `$x IS NULL OR ...`, no change when not given):
 the router fills all template parameters the same way (`retrieval/router.py` `fill`), a named entity that a kind of
 answer cannot use is reported as unused instead of being dropped (`NOT_APPLICABLE`), and
@@ -90,7 +90,7 @@ Every template was run on the live graph and matched against the same computatio
 | head_to_head | Norris or Ricciardo at McLaren? | h2h_race, h2h_qualifying |
 | race_facts | Who won the 2019 German Grand Prix? | race_podium, circuit_races, circuit_info, circuit_winners |
 | qualifying_grid | Who took the most poles in 2012? | driver_qualifying, season_poles, race_grid_gains, race_qualifying, circuit_poles |
-| pit_stops | Fastest stop at the 2023 Qatar GP? | race_fastest_stops, race_stop_counts, driver_pit_summary |
+| pit_stops | Fastest stop at the 2023 Qatar GP? | race_fastest_stops, race_stop_extremes, race_stop_counts, driver_pit_summary |
 | season_history | Who led the points in 2021? | season_points_table, season_constructor_table, season_overview, team_changes, season_race_winners |
 | driver_profile | Who is Charles Leclerc? | driver_profile, driver_retirements |
 | podium_prediction | Will Verstappen get a podium at Spa 2023 from P6? | prediction view (+ 3 `ctx_*` pre-race templates) |
@@ -133,7 +133,7 @@ scores 1.000 before and after, so nothing broke; an **independent** set (`eval/t
 questions written by a separate agent from the intent descriptions only, committed before any run) scores **0.950**
 with every rule version (its one miss, "who took the win at Monza in 2018?", is left unfixed). The fixes do not raise
 accuracy on new questions: 0.950 is the best estimate for unseen questions. QA routing stays 63/63
-(`qa_routing_v8_summary.txt`).
+(`qa_routing_v8_summary.txt`), and 73/73 with the ten questions added since (`qa_run6_summary.txt`).
 
 ## Entities, clarifications and the session cache
 
@@ -171,7 +171,7 @@ and the starting slot of a car with raw grid 0, are decided with the scored race
 * Out of scope: anything that is not Formula 1 results data (weather, salaries, tyres, car specs, the future, general
   knowledge). Reply: a plain refusal, no trace, cache unchanged.
 * No data: a valid question whose query returns no rows (a driver before his debut, pit stops before 2011, an unknown
-  race name). Reply: "The knowledge graph does not have the data to answer that."
+  race name). Reply: "The knowledge graph has no data for that question."
 * Rows that do not contain the answer (for example laps led, prize money): the prompt tells the model to say it does
   not have the data instead of offering a related number.
 * Predictions with a missing or out-of-range input: the inputs are listed and **no probability is shown**.
@@ -192,10 +192,10 @@ before the race date. The actual finish is shown next to the prediction for comp
 | what | script | result file |
 |---|---|---|
 | intent classifiers, 60 labelled + 50 held-out + 20 fresh questions | `eval/intent_eval.py` | `intent_intent_*_final.txt`, `*_v7.txt`, `*_v8.txt` |
-| QA: 63 items (40 standard, 9 follow-up, 5 ambiguous, 4 out-of-scope, 5 empty; runs 1-4 used the first 42, the last 21 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt`, `qa_run5_summary.txt` |
+| QA: 73 items (44 standard, 9 follow-up, 5 ambiguous, 5 out-of-scope, 6 empty, 4 prediction; runs 1-4 used the first 42, items 43-63 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race, items 64-73 the template fixes and the prediction view) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt`, `qa_run5_summary.txt`, `qa_run6_summary.txt` |
 | before/after on the weakest metric | `eval/qa_eval.py` (run1 vs run2) | `before_after_refusal.txt` |
 | prediction explanations: 6 test-season cases x 4 models | `eval/prediction_eval.py` | `prediction_eval_summary.txt` |
-| error analysis by stage | `eval/error_analysis.py` | `error_analysis_run2.txt` |
+| error analysis by the five error stages (run5, run6, rating sheet) | `eval/error_analysis.py` | `error_analysis_stages.txt` (earlier: `error_analysis_run2.txt`) |
 | qualitative sheet: 4 questions x 10 intents x every model, rated by two people | `eval/qualitative_sheet.py` | `qualitative_sheet.md` / `.csv` |
 
 Gold facts are never typed by hand: each QA item names the correct template and parameters, and the gold values are
