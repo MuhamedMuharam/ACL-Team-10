@@ -272,14 +272,15 @@ class Assistant:
         if not rows:
             return self._finish(turn, session, "no_data", NO_DATA, t0)
         turn["fallback"] = direct_reading(rows, scope)
+        turn["prompt_entities"] = self._prompt_entities(turn["entities"], r["params"], set(replaced))
         question = message
         prev = getattr(session, "last_question", None)
         if turn.get("followup") and prev:           # "And in 2018?" alone does not say what is asked
-            question = f'{message} (follow-up to the previous question: "{prev}"' + \
-                (f'; now covering {slots["yearFrom"]}-{slots["yearTo"]})' if any("relative to the previous" in n for n in ents.notes) else ")")
+            # the quoted question may name an earlier driver or year, so also say what the rows are about now
+            now = ", ".join(f"{k} {v}" for k, v in turn["prompt_entities"].items())
+            question = f'{message} (follow-up to the previous question: "{prev}"' + (f"; now about {now})" if now else ")")
         session.last_question = asked_for if asked_for else (question if not turn.get("followup") else prev)
         turn["llm_question"] = question
-        turn["prompt_entities"] = self._prompt_entities(turn["entities"], r["params"], set(replaced))
         prompt = build_answer_prompt(question, intent, turn["prompt_entities"], rows, scope, few_shot=few_shot)
         turn["prompt"] = prompt
         turn["answers"] = []

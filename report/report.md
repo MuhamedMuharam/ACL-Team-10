@@ -255,7 +255,9 @@ language model is not asked to fill the gap. An unknown race name gives "The kno
   rows cannot answer), marked as format examples whose facts are not context.
 
 A follow-up is passed to the model together with the question it follows (for "And in 2018?" the model also sees
-"Who won the 2019 German Grand Prix?"), so it knows what is being asked.
+"Who won the 2019 German Grand Prix?"), so it knows what is being asked. It is also told what the rows are about now
+("now about race 2018 German Grand Prix"), because the quoted question can name an earlier driver or season (section 14,
+item 24).
 
 ### 5.2 Models (Groq free tier)
 
@@ -541,6 +543,10 @@ retirements at Monaco, but the gold fact was read from the first row, which coun
 scores as run. The earlier final run (run5: 60 items, before the template and prompt changes) scored 1.000 for both
 (`qa_run5_summary.txt`); the question sets differ, so the two runs are not directly comparable.
 
+After run7 the text sent with a follow-up changed (section 14, item 24). The 9 follow-up items were run again on both
+deployed models: correctness 1.000, faithfulness 1.000, no false "no data" (`qa_run8_followups_summary.txt`). The other
+questions are sent exactly as in run7.
+
 **Deployed**: qwen3.8-27b + gpt-oss-120b, zero-shot: best correctness and refusal, at less than half the input tokens of
 few-shot.
 
@@ -795,6 +801,11 @@ unseen questions (independent 0.950 before and after), no regressions (fresh 1.0
     and grid change consistent. Values edited in the form now do too (`tests/test_app_form.py`).
 23. **Polite words read as names.** "please" was offered as a misspelling of Al Pease and "thanks" of Sam Hanks. These
     words are no longer treated as typos.
+24. **A follow-up chain made a model refuse.** After "How many podiums did Leclerc get in 2022?" → "And in 2020?" →
+    "What about Norris?", the rows were right (Norris, 2020, 1 podium) but qwen answered "no data": the quoted previous
+    question still said Leclerc and 2022. Changing only the quoted year made qwen answer. Every follow-up now also says
+    what the rows are about (`test_followup_tells_the_model_what_the_rows_are_about_now`); both deployed models answer
+    the chain, and the 9 follow-up items stay correct (`qa_run8_followups_summary.txt`).
 
 ### 14.1 What the rating sheet showed, before and after
 
@@ -856,6 +867,7 @@ python -m eval.plot_intent_confusion --tag final
 python -m eval.qa_eval --tag routing_v8 --no-llm                    # QA routing only, no API calls
 python -m eval.qa_eval --tag run2 --styles zero,few                   # all models, zero- and few-shot
 python -m eval.qa_eval --tag run7 --models qwen/qwen3.8-27b,openai/gpt-oss-120b --styles zero
+python -m eval.qa_eval --tag run8_followups --models qwen/qwen3.8-27b,openai/gpt-oss-120b --styles zero --ids fu1,fu2,fu3,fu4,fu5,fu6,fu7,fu8,fu9
 python -m eval.qa_eval --tag run2 --rescore                           # re-score saved answers, no new LLM calls
 python -m eval.prediction_eval        # 6 explanation cases x 4 models
 python -m eval.error_analysis           # five error stages from run7 and the rating sheet (Neo4j, no LLM)

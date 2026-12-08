@@ -324,3 +324,10 @@ def test_an_unreachable_graph_gives_a_message_not_a_crash():
 
     t = Assistant(DownKG(), mode="rules", log_path=None).handle(Session(), "How many podiums did Leclerc get in 2022?")
     assert t["kind"] == "no_data" and "reach the knowledge graph" in t["text"]
+
+
+def test_followup_tells_the_model_what_the_rows_are_about_now(a):
+    # the quoted question still says Leclerc and 2022; without the current values qwen refused a 2020 Norris row
+    t = chat(a, "How many podiums did Leclerc get in 2022?", "And in 2020?", "What about Norris?")[-1]
+    assert t["llm_question"] == ('What about Norris? (follow-up to the previous question: "How many podiums did Leclerc '
+                                 'get in 2022?"; now about driver Lando Norris, seasons 2020)')
