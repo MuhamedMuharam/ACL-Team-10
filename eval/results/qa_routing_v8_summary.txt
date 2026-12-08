@@ -1,0 +1,15 @@
+QA evaluation routing_v8: 63 items
+
+pipeline routing (same for every model)
+              sum  count
+type                    
+ambiguous       5      5
+empty           5      5
+followup        9      9
+out_of_scope    4      4
+standard       40     40
+
+routing accuracy: 1.000
+out-of-scope refusal (pipeline): 1.000
+empty-result handling: 1.000
+stage errors: {}

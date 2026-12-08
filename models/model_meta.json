@@ -1,0 +1,223 @@
+{
+  "model": "1. logistic regression (baseline), Milestone 1 recommended model (D24)",
+  "features": [
+    "grid_pos",
+    "grid_pct",
+    "quali_position",
+    "quali_gap_pct",
+    "grid_penalty",
+    "drv_pts_share_before",
+    "drv_rank_before",
+    "drv_win_share_before",
+    "con_pts_share_before",
+    "con_rank_before",
+    "con_win_share_before",
+    "drv_podium_rate_last5",
+    "drv_avg_finish_last5",
+    "con_podium_rate_last5",
+    "con_avg_finish_last5",
+    "con_mech_rate_last10",
+    "driver_age",
+    "experience"
+  ],
+  "feature_groups": {
+    "grid": [
+      "grid_pos",
+      "grid_pct"
+    ],
+    "qualifying": [
+      "quali_position",
+      "quali_gap_pct",
+      "grid_penalty"
+    ],
+    "standings": [
+      "drv_pts_share_before",
+      "drv_rank_before",
+      "drv_win_share_before",
+      "con_pts_share_before",
+      "con_rank_before",
+      "con_win_share_before"
+    ],
+    "form": [
+      "drv_podium_rate_last5",
+      "drv_avg_finish_last5",
+      "con_podium_rate_last5",
+      "con_avg_finish_last5",
+      "con_mech_rate_last10"
+    ],
+    "context": [
+      "driver_age",
+      "experience"
+    ]
+  },
+  "threshold": 0.24103976138413274,
+  "train_seasons": "1950-2019",
+  "validation_seasons": "2020-2021",
+  "test_seasons": "2022-2024",
+  "valid_ranges": {
+    "grid_pos": {
+      "min": 1.0,
+      "max": 34.0,
+      "p01": 1.0,
+      "p99": 26.0,
+      "median_train": 12.0,
+      "missing_pct_train": 0.0
+    },
+    "grid_pct": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 1.0,
+      "median_train": 0.5,
+      "missing_pct_train": 0.0
+    },
+    "quali_position": {
+      "min": 1.0,
+      "max": 26.0,
+      "p01": 1.0,
+      "p99": 24.0,
+      "median_train": 11.0,
+      "missing_pct_train": 63.02267895109851
+    },
+    "quali_gap_pct": {
+      "min": 0.0,
+      "max": 19.667064,
+      "p01": 0.0,
+      "p99": 8.47888684,
+      "median_train": 1.500005,
+      "missing_pct_train": 63.64723600283487
+    },
+    "grid_penalty": {
+      "min": -9.0,
+      "max": 23.0,
+      "p01": -3.0,
+      "p99": 7.0,
+      "median_train": 0.0,
+      "missing_pct_train": 63.02267895109851
+    },
+    "drv_pts_share_before": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 1.0,
+      "median_train": 0.06383,
+      "missing_pct_train": 0.1018781006378455
+    },
+    "drv_rank_before": {
+      "min": 1.0,
+      "max": 109.0,
+      "p01": 1.0,
+      "p99": 70.0,
+      "median_train": 13.0,
+      "missing_pct_train": 0.1018781006378455
+    },
+    "drv_win_share_before": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 0.666667,
+      "median_train": 0.0,
+      "missing_pct_train": 0.1018781006378455
+    },
+    "con_pts_share_before": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 1.0,
+      "median_train": 0.134021,
+      "missing_pct_train": 5.231218993621544
+    },
+    "con_rank_before": {
+      "min": 1.0,
+      "max": 23.0,
+      "p01": 1.0,
+      "p99": 16.0,
+      "median_train": 6.0,
+      "missing_pct_train": 5.231218993621544
+    },
+    "con_win_share_before": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 1.0,
+      "median_train": 0.0,
+      "missing_pct_train": 5.231218993621544
+    },
+    "drv_podium_rate_last5": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 1.0,
+      "median_train": 0.0,
+      "missing_pct_train": 2.9810418143160877
+    },
+    "drv_avg_finish_last5": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.038095,
+      "p99": 0.87619,
+      "median_train": 0.510145,
+      "missing_pct_train": 2.9810418143160877
+    },
+    "con_podium_rate_last5": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 0.8,
+      "median_train": 0.0,
+      "missing_pct_train": 1.1428065201984408
+    },
+    "con_avg_finish_last5": {
+      "min": 0.02381,
+      "max": 1.0,
+      "p01": 0.094737,
+      "p99": 0.842105,
+      "median_train": 0.510692,
+      "missing_pct_train": 1.1428065201984408
+    },
+    "con_mech_rate_last10": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 0.75,
+      "median_train": 0.25,
+      "missing_pct_train": 1.1428065201984408
+    },
+    "driver_age": {
+      "min": 17.453799,
+      "max": 55.797399,
+      "p01": 20.49785078,
+      "p99": 44.75411372000001,
+      "median_train": 29.546886,
+      "missing_pct_train": 0.0
+    },
+    "experience": {
+      "min": 0.0,
+      "max": 403.0,
+      "p01": 0.0,
+      "p99": 300.8600000000006,
+      "median_train": 41.0,
+      "missing_pct_train": 0.0
+    },
+    "field_size": {
+      "min": 10.0,
+      "max": 34.0,
+      "p01": 15.0,
+      "p99": 30.0,
+      "median_train": 22.0,
+      "missing_pct_train": 0.0
+    }
+  },
+  "checks": {
+    "test_pr_auc": 0.7219050063052574,
+    "verstappen_spa_2023_probability": 0.7346548698422786,
+    "shap_base_value": 0.15502441473162593
+  },
+  "versions": {
+    "scikit-learn": "1.9.1",
+    "shap": "0.52.0",
+    "pandas": "3.0.5",
+    "numpy": "2.5.3"
+  },
+  "shap_explainer": "shap.PermutationExplainer(predict_proba[:,1], Independent(background, 100), seed=42)"
+}

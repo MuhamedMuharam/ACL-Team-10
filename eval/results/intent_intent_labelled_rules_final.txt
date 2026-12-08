@@ -1,0 +1,32 @@
+rules classifier on intent_labelled (final)
+n = 60 | accuracy = 0.967 | asked to rephrase = 0.017
+
+confusion matrix (rows = true intent, columns = predicted; ASK = asked the user to rephrase)
+      DP  CP  H2H  RF  QG  PS  SH  PROF  PRED  OOS  ASK
+DP     6   0    0   0   0   0   0     0     0    0    0
+CP     0   5    0   0   0   0   1     0     0    0    0
+H2H    0   0    6   0   0   0   0     0     0    0    0
+RF     0   0    0   5   0   0   0     0     0    0    1
+QG     0   0    0   0   6   0   0     0     0    0    0
+PS     0   0    0   0   0   6   0     0     0    0    0
+SH     0   0    0   0   0   0   6     0     0    0    0
+PROF   0   0    0   0   0   0   0     6     0    0    0
+PRED   0   0    0   0   0   0   0     0     6    0    0
+OOS    0   0    0   0   0   0   0     0     0    6    0
+
+per-intent accuracy
+intent
+driver_performance         1.000
+constructor_performance    0.833
+head_to_head               1.000
+race_facts                 0.833
+qualifying_grid            1.000
+pit_stops                  1.000
+season_history             1.000
+driver_profile             1.000
+podium_prediction          1.000
+out_of_scope               1.000
+
+errors:
+  [constructor_performance -> season_history] How many races did Mercedes win in 2016?
+  [race_facts -> nan] The Hungaroring sits in which nation?

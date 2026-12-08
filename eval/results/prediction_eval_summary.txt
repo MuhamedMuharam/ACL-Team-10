@@ -1,0 +1,21 @@
+Prediction explanation evaluation
+
+cases
+                                     case  probability  predicted_podium                                                        actual                                       unknown                                                                               top3_shap
+           TP Verstappen, 2023 Belgian GP       0.7347              True  {'finish_position': 1, 'podium': True, 'status': 'Finished'}                                            []         [(grid_pos, 0.1221), (quali_position, 0.1139), (drv_podium_rate_last5, 0.0854)]
+        FP Verstappen, 2024 Australian GP       0.8487              True  {'finish_position': 19, 'podium': False, 'status': 'Brakes'}                                            []          [(grid_pos, 0.305), (quali_position, 0.1142), (drv_podium_rate_last5, 0.0793)]
+                  FN Gasly, 2023 Dutch GP       0.0149             False  {'finish_position': 3, 'podium': True, 'status': 'Finished'}                                            []       [(grid_pos, -0.0595), (quali_position, -0.0241), (con_avg_finish_last5, -0.0207)]
+            FN Leclerc, 2024 Abu Dhabi GP       0.0262             False  {'finish_position': 3, 'podium': True, 'status': 'Finished'}                                            []                 [(grid_pos, -0.1517), (quali_position, -0.0372), (grid_penalty, 0.024)]
+         TN Stroll, 2023 Saudi Arabian GP       0.1860             False  {'finish_position': 20, 'podium': False, 'status': 'Engine'}                                            [] [(grid_pos, 0.0461), (drv_podium_rate_last5, -0.0212), (con_avg_finish_last5, -0.0154)]
+TN Bearman (debut), 2024 Saudi Arabian GP       0.0370             False {'finish_position': 7, 'podium': False, 'status': 'Finished'} [drv_podium_rate_last5, drv_avg_finish_last5]      [(grid_pos, -0.0617), (quali_position, -0.0231), (drv_podium_rate_last5, -0.0152)]
+
+per model
+                     explanations  api_errors  fidelity_top3  probability_stated  causal_language  faithfulness  mentions_actual  mean_latency_ms  mean_input_tokens  mean_output_tokens
+model                                                                                                                                                                                   
+allam-2-7b                      6           0          0.389                 1.0              0.0         0.333              0.0            815.0             1332.0               518.0
+openai/gpt-oss-120b             6           0          0.889                 1.0              0.0         0.833              0.0           1031.0             1061.0               320.0
+openai/gpt-oss-20b              6           0          0.833                 1.0              0.0         0.667              0.0            694.0             1061.0               244.0
+qwen/qwen3.8-27b                6           0          0.833                 1.0              0.0         1.000              0.0            982.0             1138.0               183.0
+
+fidelity_top3 = share of the 3 largest |SHAP| features the explanation names; causal_language = share
+of explanations flagged for causal wording (lower is better); faithfulness = no number/name outside the context.

@@ -1,0 +1,6 @@
+Error analysis (v8)
+
+1. Held-out intent set (50 questions) through the deployed pipeline
+   first failing stage: {}  (ok: 50/50)
+
+

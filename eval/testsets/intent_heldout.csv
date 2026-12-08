@@ -1,0 +1,51 @@
+question,intent
+Did Jenson Button pick up any wins in 2011?,driver_performance
+What is Nico Rosberg's points haul for 2016?,driver_performance
+How has Carlos Sainz fared at Silverstone over the years?,driver_performance
+Number of top-three finishes for Daniel Ricciardo in 2014,driver_performance
+Show me Sebastian Vettel's career numbers,driver_performance
+How many classified finishes did Williams manage in 2019 compared to entries?,constructor_performance
+Points collected by Alpine during 2021,constructor_performance
+How often did Renault's cars break down between 2016 and 2019?,constructor_performance
+Count of victories for Ferrari across 2004,constructor_performance
+What were Aston Martin's main causes of retirement in 2022?,constructor_performance
+In their time together who was faster on Sundays: Button or Hamilton?,head_to_head
+Ricciardo against Verstappen at Red Bull: who beat whom?,head_to_head
+Gasly vs Ocon in qualifying when they were teammates,head_to_head
+Massa and Alonso as teammates: who came out on top in races?,head_to_head
+Who did better in the races of 2019: Leclerc or Vettel?,head_to_head
+Which driver crossed the line first in the 2017 Singapore Grand Prix?,race_facts
+List the top three of the 2020 Turkish Grand Prix,race_facts
+Which city hosts the Circuit of the Americas?,race_facts
+How often has Interlagos been on the calendar?,race_facts
+Who has the most wins at Monza?,race_facts
+"In 1998, how often did Mika Hakkinen line up first on the grid after qualifying?",qualifying_grid
+Who started on pole most often in 2004?,qualifying_grid
+"In 2023, how often did Yuki Tsunoda get through to the final qualifying shootout?",qualifying_grid
+"At the 2023 Las Vegas Grand Prix, who had the biggest climb through the field?",qualifying_grid
+Where did George Russell typically qualify in 2022?,qualifying_grid
+What was the slowest and fastest stop at the 2020 Austrian Grand Prix?,pit_stops
+Which team did the quickest pit stop at the 2024 Bahrain Grand Prix?,pit_stops
+How many stops did drivers average at the 2023 Singapore Grand Prix?,pit_stops
+Lewis Hamilton's pit stops in 2018: how many and how quick?,pit_stops
+How many times did Lando Norris stop in 2024?,pit_stops
+Who led the championship standings in 2005?,season_history
+Which team scored the most in 2008?,season_history
+What was the size of the 2010 driver field?,season_history
+Which drivers switched constructors from 2021 to 2022?,season_history
+Who were the top five scorers of 2012?,season_history
+Which country does Kevin Magnussen represent?,driver_profile
+How old was Max Verstappen when he debuted?,driver_profile
+Which teams did Kimi Raikkonen race for?,driver_profile
+Who is Zhou Guanyu?,driver_profile
+How did Lance Stroll's races usually end?,driver_profile
+Predict whether Hamilton makes the podium at the 2024 Belgian Grand Prix,podium_prediction
+What are the odds of Perez finishing on the podium at the 2024 Mexico City Grand Prix?,podium_prediction
+Would Russell be on the podium at the 2024 Austrian Grand Prix according to your model?,podium_prediction
+Give me a podium forecast for Leclerc at the 2024 Italian Grand Prix,podium_prediction
+Is Norris likely to finish on the podium at the 2024 Singapore Grand Prix?,podium_prediction
+How many laps did Hamilton lead at Silverstone in 2020?,out_of_scope
+Who will win the 2026 championship?,out_of_scope
+What is the capital of Australia?,out_of_scope
+How much horsepower does the Mercedes power unit produce?,out_of_scope
+Which driver has the most Instagram followers?,out_of_scope

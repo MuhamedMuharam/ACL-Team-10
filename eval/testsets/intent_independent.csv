@@ -1,0 +1,21 @@
+question,intent
+"how many points did Verstappen end up with in 2021?",driver_performance
+"what's Lewis Hamilton's average finishing position at Silverstone over his career",driver_performance
+"which team had the most podiums in 2008, Ferrari or McLaren?",constructor_performance
+"how often do Williams cars actually make it to the flag, like how reliable were they in the 90s",constructor_performance
+"Leclerc vs Sainz in 2022, who beat the other more often on Sundays?",head_to_head
+"between Rosberg and Hamilton as Mercedes team-mates, who out-qualified who more?",head_to_head
+"who took the win at Monza in 2018?",race_facts
+"how many grands prix has Spa-Francorchamps hosted and which country is it in",race_facts
+"who got pole the most times in 2011?",qualifying_grid
+"how many places did Alonso gain on average from the grid to the finish in 2012?",qualifying_grid
+"what was the fastest pit stop at the 2019 German GP",pit_stops
+"how many stops did Perez make in Singapore 2022 and how long were they on average?",pit_stops
+"who won the drivers' championship in 1976?",season_history
+"which drivers switched teams between 2020 and 2021?",season_history
+"when was Fernando Alonso born and what nationality is he?",driver_profile
+"which teams has Daniel Ricciardo driven for, and what number does he run?",driver_profile
+"what are the odds Norris gets on the podium at the 2024 Abu Dhabi GP?",podium_prediction
+"can you predict if Russell finishes top 3 in Brazil 2023",podium_prediction
+"who is going to win the 2026 world championship?",out_of_scope
+"what's the best pizza topping in Naples?",out_of_scope

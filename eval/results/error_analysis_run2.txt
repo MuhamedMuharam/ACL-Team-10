@@ -1,0 +1,40 @@
+Error analysis (run2)
+
+1. Held-out intent set (50 questions) through the deployed pipeline
+   first failing stage: {"intent": 4}  (ok: 46/50)
+
+   [intent] How many classified finishes did Williams manage in 2019 compared to entries?  (gold constructor_performance, got head_to_head / clarify): Which two drivers should I compare?
+   [intent] How often has Interlagos been on the calendar?  (gold race_facts, got season_history / clarify): Which season do you mean?
+   [intent] How did Lance Stroll's races usually end?  (gold driver_profile, got driver_performance / answer): driver: Lance Stroll; first season: 2017; last season: 2024; race entries: 168; points: 286; wins: 0; podiums:
+   [intent] How many laps did Hamilton lead at Silverstone in 2020?  (gold out_of_scope, got driver_performance / answer): driver: Lewis Hamilton; circuit: Silverstone Circuit; starts: 2; wins: 1; podiums: 2; avg finish order: 1.5; f
+
+2. QA items (42) routing
+   stage errors: {"None": 42}
+
+3. Generation stage (pipeline rows were right; the LLM answer was not)
+                           answers  missing_fact  unfaithful  false_refusal  missed_insufficient
+style model                                                                                     
+few   allam-2-7b                34             8           1              2                    6
+      openai/gpt-oss-120b       34             2           0              0                    0
+      openai/gpt-oss-20b        34             2           0              1                    0
+      qwen/qwen3.8-27b          34             0           0              0                    0
+zero  allam-2-7b                34             4           0              0                    4
+      openai/gpt-oss-120b       34             1           0              0                    0
+      openai/gpt-oss-20b        34             1           0              0                    0
+      qwen/qwen3.8-27b          34             0           0              0                    0
+
+   unfaithful answers by cause: {'extra number': 1, 'extra name': 0}
+
+   examples (first 12):
+   - zero/allam-2-7b ps1: missing facts (correctness 0.00) :: 'The fastest pit stop at the 2023 Qatar Grand Prix was performed by Lando Norris during lap 44. His stop took 27.677 seconds (27677 milliseconds).'
+   - zero/allam-2-7b ps2: missing facts (correctness 0.17) :: 'In the 2022 Monaco Grand Prix, the number of pit stops for each driver is as follows:\n\nLance Stroll: 2 pit stops\nGeorge Russell: 2 pit stops\nGuanyu Zhou: 2 pit '
+   - zero/allam-2-7b ps3: missing facts (correctness 0.00) :: 'In the 2022 season, Lewis Hamilton made a total of 3 pit stops. \n\nThe knowledge graph covers pit stops from 2011, and the average stop time (avg_stop_ms_under_6'
+   - zero/allam-2-7b pr1: missing facts (correctness 0.50) :: 'Charles Leclerc is a Monegasque Formula 1 driver with the code "LEC." He was born on October 16, 1997. In his Formula 1 career, he started in 2018 and is curren'
+   - zero/openai/gpt-oss-20b sh2: missing facts (correctness 0.00) :: 'The drivers who changed teams between 2020 and 2021 were: Carlos Sainz (McLaren → Ferrari), Daniel Ricciardo (Renault → McLaren), Esteban Ocon (Renault → Alpine'
+   - zero/openai/gpt-oss-120b cp3: missing facts (correctness 0.50) :: 'The most common retirement reason for Haas cars from 2018 to 2022 was\u202fCollision\u202fwith\u202f12\u202fentries. (Scope: top non‑classified statuses for Haas F1 Team in 2018‑20'
+   - few/allam-2-7b cp3: missing facts (correctness 0.75) :: 'The most common reasons Haas cars retired between 2018 and 2022 are:\n\n1. Collision (retired 12 times)\n2. Brakes (retired 4 times)\n3. Power Unit (retired 3 times'
+   - few/allam-2-7b h2h3: missing facts (correctness 0.67) :: 'In their head-to-head races at Ferrari, Charles Leclerc was ahead of Carlos Sainz in 53 out of 89 shared races.'
+   - few/allam-2-7b qg1: missing facts (correctness 0.00) :: 'In the 2021 Italian Grand Prix, Sergio Pérez gained the most places from the grid, starting at grid position 8 and finishing 5th, gaining 3 positions.'
+   - few/allam-2-7b ps1: missing facts (correctness 0.00); said no data :: 'The fastest pit stop at the 2023 Qatar Grand Prix was performed by Lando Norris, with a duration of 27.611 seconds (27,611 milliseconds) during his stop on lap '
+   - few/allam-2-7b ps2: missing facts (correctness 0.00); said no data :: 'In the 2022 Monaco Grand Prix, the average number of pit stops for all drivers is 2.79. The data does not provide the exact number of pit stops for each driver,'
+   - few/allam-2-7b pr1: missing facts (correctness 0.50); extra ['2020', '2021', '2022', '2023'] :: 'Charles Leclerc is a Monegasque driver born on October 16, 1997. He made his Formula 1 debut in 2018 with the Sauber team and has been with Ferrari since 2019. '

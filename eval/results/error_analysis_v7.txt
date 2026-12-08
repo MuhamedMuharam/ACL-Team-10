@@ -1,0 +1,12 @@
+Error analysis (v7)
+
+1. Held-out intent set (50 questions) through the deployed pipeline
+   first failing stage: {"intent": 6}  (ok: 44/50)
+
+   [intent] How often has Interlagos been on the calendar?  (gold race_facts, got season_history / clarify): Which season do you mean?
+   [intent] At the 2023 Las Vegas Grand Prix, who had the biggest climb through the field?  (gold qualifying_grid, got race_facts / answer): race: 2023 Las Vegas Grand Prix; date: 2023-11-19; circuit: Las Vegas Strip Street Circuit; position: 1; drive
+   [intent] What was the size of the 2010 driver field?  (gold season_history, got driver_performance / clarify): Which driver do you mean?
+   [intent] Which country does Kevin Magnussen represent?  (gold driver_profile, got race_facts / clarify): Which race or circuit do you mean? (e.g. 'the 2021 Italian Grand Prix' or 'Monza')
+   [intent] How did Lance Stroll's races usually end?  (gold driver_profile, got driver_performance / answer): driver: Lance Stroll; first season: 2017; last season: 2024; race entries: 168; points: 286; wins: 0; podiums:
+   [intent] How many laps did Hamilton lead at Silverstone in 2020?  (gold out_of_scope, got driver_performance / answer): driver: Lewis Hamilton; circuit: Silverstone Circuit; starts: 2; wins: 1; podiums: 2; avg finish order: 1.5; f
+
