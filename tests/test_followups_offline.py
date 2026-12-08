@@ -109,10 +109,10 @@ def test_total_pit_time_is_not_one_slowest_stop(a, q):
     ("When did Norris debut in F1?", "driver_profile"),
     ("How old was Max Verstappen when he debuted?", "driver_profile"),
     ("When did Lewis Hamilton get his first race win?", "driver_summary"),        # a first win is not the debut
-    ("When did Hamilton win his first race?", "driver_summary"),
-    ("How many points did Hamilton score in his first race?", "driver_summary"),  # the profile has no points
+    ("When did Lewis Hamilton win his first race?", "driver_summary"),
+    ("How many points did Lewis Hamilton score in his first race?", "driver_summary"),  # the profile has no points
     ("How did Hamilton do in the first race of 2021?", "driver_summary"),         # a season's first race, not the debut
-    ("What was Hamilton's first start for Ferrari?", "driver_summary"),           # the profile cannot narrow to a team
+    ("What was Lewis Hamilton's first start for Ferrari?", "driver_summary"),     # the profile cannot narrow to a team
 ])
 def test_debut_questions_get_the_driver_profile(a, q, template):
     t = chat(a, q)[-1]
@@ -120,9 +120,9 @@ def test_debut_questions_get_the_driver_profile(a, q, template):
 
 
 @pytest.mark.parametrize("first, then, template", [
-    ("What was Hamilton's first race?", "How many wins did he get in 2020?", "driver_summary"),
+    ("What was Lewis Hamilton's first race?", "How many wins did he get in 2020?", "driver_summary"),
     ("When did Alonso debut?", "What about in 2010?", "driver_summary"),
-    ("When did Alonso debut?", "And Hamilton?", "driver_profile"),
+    ("When did Alonso debut?", "And Lewis Hamilton?", "driver_profile"),
 ])
 def test_a_followup_takes_the_debut_wording_only_when_it_asks_nothing_else(a, first, then, template):
     t = chat(a, first, then)[-1]
@@ -136,6 +136,30 @@ def test_followup_keeps_the_one_race_driver(a):
 
 
 # ---------------------------------------------------------------- entity fixes (28 Nov)
+@pytest.mark.parametrize("reply, driver", [("Lewis", 1), ("Duncan", 708)])
+def test_shared_surname_requires_a_choice(a, reply, driver):
+    first, answer = chat(a, "How many wins did Hamilton have?", reply)
+    assert first["kind"] == "clarify" and "template" not in first
+    assert "Lewis Hamilton" in first["text"] and "Duncan Hamilton" in first["text"]
+    assert answer["template"] == "driver_summary" and answer["params"]["driverId"] == driver
+    assert answer["llm_question"] == "How many wins did Hamilton have?"
+    assert answer["prompt_entities"]["driver"] == f"{reply} Hamilton"
+
+
+def test_team_or_season_identifies_the_driver(a):
+    for question in ("How many wins did Hamilton have for HWM?", "How many wins did Hamilton have in 1952?"):
+        assert chat(a, question)[0]["params"]["driverId"] == 708
+    conflict = chat(a, "How many wins did Hamilton have for HWM in 2020?")[0]
+    assert conflict["kind"] == "clarify" and "Duncan Hamilton" in conflict["text"]
+
+
+def test_two_ambiguous_surnames_remember_both_choices_in_order(a):
+    first, second, answer = chat(a, "Hamilton vs Rosberg in qualifying", "Lewis", "Nico")
+    assert "Duncan Hamilton" in first["text"] and "Keke Rosberg" in second["text"]
+    assert answer["template"] == "h2h_qualifying"
+    assert (answer["params"]["driverId"], answer["params"]["driverId2"]) == (1, 3)
+
+
 def test_typo_is_suggested_not_guessed(a):
     t = chat(a, "How many podiums did Leclarc get in 2022?", "yes")
     assert t[0]["kind"] == "clarify" and "Did you mean Charles Leclerc" in t[0]["text"]

@@ -97,7 +97,7 @@ def test_relative_year_followups(assistant=None):
     from preprocessing.session import Session
     from retrieval.kg import KG
     a, s = Assistant(KG(), log_path=None), Session()
-    a.handle(s, "How many wins did Hamilton have at Silverstone before 2020?", models=None)
+    a.handle(s, "How many wins did Lewis Hamilton have at Silverstone before 2020?", models=None)
     t = a.handle(s, "what about after?", models=None)
     assert t["kind"] == "answer" and t["template"] == "driver_at_circuit"
     assert (t["params"]["yearFrom"], t["params"]["yearTo"]) == (2020, 2024)

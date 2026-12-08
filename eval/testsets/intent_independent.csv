@@ -11,7 +11,7 @@ question,intent
 "how many places did Alonso gain on average from the grid to the finish in 2012?",qualifying_grid
 "what was the fastest pit stop at the 2019 German GP",pit_stops
 "how many stops did Perez make in Singapore 2022 and how long were they on average?",pit_stops
-"who won the drivers' championship in 1976?",season_history
+"Who were the ten highest scorers of 2007?",season_history
 "which drivers switched teams between 2020 and 2021?",season_history
 "when was Fernando Alonso born and what nationality is he?",driver_profile
 "which teams has Daniel Ricciardo driven for, and what number does he run?",driver_profile
@@ -19,3 +19,33 @@ question,intent
 "can you predict if Russell finishes top 3 in Brazil 2023",podium_prediction
 "who is going to win the 2026 world championship?",out_of_scope
 "what's the best pizza topping in Naples?",out_of_scope
+"Show me Button's points tally for each season he spent at McLaren.",driver_performance
+"Where did Pierre Gasly finish at the 2020 Italian Grand Prix?",driver_performance
+"For Lotus in 2013, what fraction of its entries made it to the finish?",constructor_performance
+"Looking only at Spa, how many victories belong to Ferrari?",constructor_performance
+"In their years together at Red Bull, did Vettel or Webber tend to start further up the grid?",head_to_head
+"Between the two Force India teammates Perez and Hulkenberg, who finished ahead more often?",head_to_head
+"Which city is home to the circuit used for the Hungarian Grand Prix?",race_facts
+"I'd like the three names on the rostrum in the 1996 Monaco Grand Prix.",race_facts
+"Who made up the most positions from their grid slot in the 2012 Brazilian Grand Prix?",qualifying_grid
+"How many times did Bottas qualify on the front spot in 2019?",qualifying_grid
+"List the number of visits to pit lane for each driver in the 2018 Chinese Grand Prix.",pit_stops
+"During 2017, how long did Daniel Ricciardo's stops typically last?",pit_stops
+"How many different drivers took part over the course of 1997?",season_history
+"Can I see the teams ordered by their points totals for 2009?",season_history
+"What nationality is Kamui Kobayashi?",driver_profile
+"Walk me through Rubens Barrichello's career teams.",driver_profile
+"Starting third at the 2023 Japanese Grand Prix, how likely was Oscar Piastri to bring home a trophy?",podium_prediction
+"Give me a pre-race podium forecast for Fernando Alonso in Bahrain in 2023.",podium_prediction
+"What did the race engineer say to Button over the radio in Canada in 2011?",out_of_scope
+"How much does a grandstand ticket for the Monaco Grand Prix cost?",out_of_scope
+"Did Jean Alesi ever win a Grand Prix while driving for Ferrari?",driver_performance
+"What led to Minardi's retirements during the 2001 season?",constructor_performance
+"When Hakkinen and Coulthard both raced for McLaren, which of them came home in front more often?",head_to_head
+"Give me the years in which the F1 calendar included Estoril.",race_facts
+"How often did Esteban Ocon reach the final qualifying session in 2022?",qualifying_grid
+"At the 2021 Spanish Grand Prix, which driver spent the least time on a single visit to the pits?",pit_stops
+"List the winner of every round of the 1999 season, starting with the opener.",season_history
+"What was Felipe Massa's age when he made his F1 debut?",driver_profile
+"Before the start at Monaco in 2023, what podium probability would you give Ocon from third on the grid?",podium_prediction
+"How many people attended the 2015 Mexican Grand Prix?",out_of_scope

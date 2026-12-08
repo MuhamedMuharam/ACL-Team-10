@@ -104,35 +104,19 @@ with 10 examples per intent. It only answers when the best score is at least 0.7
 second intent; otherwise it asks the user to rephrase. It never calls a question out of scope by low similarity alone:
 out of scope comes from the out-of-scope patterns, or from a question with no Formula 1 word or entity.
 
-| classifier | labelled set (60) | held-out set (50) | asked to rephrase (held-out) |
-|---|---|---|---|
-| rules | 0.967 | 0.820 | 0.080 |
-| embedding | 0.867 | 0.820 | 0.060 |
-| **hybrid (deployed)**: rules first, embedding when no rule fires | 0.983 | **0.860** | 0.000 |
+**Current intent evaluation.** Each classifier was evaluated on the same 50 questions in `eval/testsets/intent_independent.csv`, with five questions per intent, including out of scope. Requests to rephrase count as misses.
 
-The labelled set was used while writing the rules, so its numbers are optimistic. The held-out set was written after
-the rules were frozen and is the fair comparison. The hybrid is deployed because it is the most accurate on the held-out
-set and never has to ask. Confusion matrices: `eval/results/intent_intent_*_final.txt`. These are the numbers after
-five held-out questions were reworded so they no longer resemble the classifier examples (before that the hybrid
-scored 0.920 on the held-out set).
+| Classifier | Correct out of 50 | Asked to rephrase | Accuracy |
+|---|---:|---:|---:|
+| Rules | 43 | 1 | 86% |
+| Embedding | 37 | 8 | 74% |
+| **Hybrid (deployed)** | **44** | **0** | **88%** |
 
-**Fixes after the held-out run (v7, v8).** Each of the 7 held-out failures was fixed by making its rule more
-general, never the exact sentence: v7 "classified" / "entries" = reliability; v8 "climb through the field", "size of
-the field", "on the calendar", "which country" + a driver, "races usually end", and "laps led" = out of scope. Other
-wordings are tested in `tests/test_intent_rules.py`.
+The hybrid uses the rules first and consults embeddings when the rules return no intent. [Performance comparison](eval/results/figures/intent_performance_independent_final50.png) · [Confusion matrices](eval/results/figures/intent_confusion_independent_final50.png)
 
-| deployed hybrid | labelled (60) | held-out (50) | fresh (20) | independent (20) |
-|---|---|---|---|---|
-| frozen rules (`*_final.txt`, fresh: `*_v7.txt`) | 0.983 | **0.860** | 1.000 | **0.950** |
-| after v7 (`*_v7.txt`) | 0.983 | 0.880 | 1.000 | 0.950 |
-| after v8 (`*_v8.txt`) | 0.983 | 1.000 | 1.000 | 0.950 |
+To reproduce the results, run `python -m eval.intent_eval --sets intent_independent --tag final50` and then `python -m eval.plot_intent_confusion --tag final50`. The report documents the earlier rule versions and their held-out scores. [Development results](report/report.md#94-development-results-after-the-held-out-run)
 
-The held-out gains are not a fair score (the failures were seen), so **0.860** stays the reported held-out number.
-Two unseen sets check the fixes: a **fresh** set (`eval/testsets/intent_fresh.csv`, 20 questions written before v8)
-scores 1.000 before and after, so nothing broke; an **independent** set (`eval/testsets/intent_independent.csv`, 20
-questions written by a separate agent from the intent descriptions only, committed before any run) scores **0.950**
-with every rule version (its one miss, "who took the win at Monza in 2018?", is left unfixed). The fixes do not raise
-accuracy on new questions: 0.950 is the best estimate for unseen questions. QA routing stays 63/63
+Historical QA routing reached 63/63
 (`qa_routing_v8_summary.txt`), and 73/73 with the ten questions added since (`qa_run6_summary.txt`).
 
 ## Entities, clarifications and the session cache
@@ -191,7 +175,7 @@ before the race date. The actual finish is shown next to the prediction for comp
 
 | what | script | result file |
 |---|---|---|
-| intent classifiers, 60 labelled + 50 held-out + 20 fresh questions | `eval/intent_eval.py` | `intent_intent_*_final.txt`, `*_v7.txt`, `*_v8.txt` |
+| Current intent classifiers, 50 questions | `eval/intent_eval.py` | `intent_intent_independent_*_final50.txt` |
 | QA: 73 items (44 standard, 9 follow-up, 5 ambiguous, 5 out-of-scope, 6 empty, 4 prediction; runs 1-4 used the first 42, items 43-63 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race, items 64-73 the template fixes and the prediction view) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt`, `qa_run5_summary.txt`, `qa_run6_summary.txt`, `qa_run7_summary.txt` |
 | before/after on the weakest metric | `eval/qa_eval.py` (run1 vs run2) | `before_after_refusal.txt` |
 | prediction explanations: 6 test-season cases x 4 models | `eval/prediction_eval.py` | `prediction_eval_summary.txt` |

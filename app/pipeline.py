@@ -70,7 +70,8 @@ class Assistant:
 
     def _clarify_ambiguous(self, session, message, m):
         opts = [self.x.describe(m.type, i) for i in m.candidates]
-        session.pending = {"kind": "ambiguous", "message": message, "mention": m.text, "type": m.type, "candidates": m.candidates}
+        session.pending = {"kind": "ambiguous", "message": message, "mention": m.text, "start": m.start,
+                           "type": m.type, "candidates": m.candidates}
         if m.note.startswith("typo"):                                  # "Leclarc" -> "Did you mean Charles Leclerc?"
             session.pending["typo"] = True
             return f"I couldn't find '{m.text.title()}'. Did you mean " + " or ".join(opts) + "?"
@@ -122,7 +123,8 @@ class Assistant:
         if session.pending:
             pick = self._resolve_pending(session, message)
             if pick is not None:
-                forced[session.pending["mention"]] = pick
+                forced = dict(session.pending.get("choices", {}))
+                forced[session.pending["start"]] = (session.pending["type"], pick)
                 turn["clarification_answer"] = self.x.describe(session.pending["type"], pick)
                 message_to_parse = session.pending["message"]
                 session.pending = None
@@ -133,16 +135,7 @@ class Assistant:
             message_to_parse = message
         turn["parsed_message"] = message_to_parse
 
-        ents = self.x.extract(message_to_parse)
-        for m in list(ents.ambiguous):
-            if m.text in forced:
-                ents.ambiguous.remove(m)
-                if m.type == "driver":
-                    ents.drivers.append(forced[m.text])
-                elif m.type == "constructor":
-                    ents.constructor = forced[m.text]
-                else:
-                    ents.circuit = forced[m.text]
+        ents = self.x.extract(message_to_parse, forced)
         rules = rule_classify(message_to_parse, ents)
         # a reply to "Which race?" continues that question, unless it names a different intent itself (a new question)
         continuing = answering_slot and session.cache.get("intent") not in (None, "out_of_scope") and \
@@ -173,28 +166,24 @@ class Assistant:
             text = (f"My knowledge graph covers {YEAR_MIN}-{YEAR_MAX}, so I have no data for {late.group(1)}. "
                     f"Try a season up to {YEAR_MAX}, for example 'How many podiums did Leclerc get in 2022?'") if late else REFUSAL
             return self._finish(turn, session, "refuse", text, t0)                # cache untouched, no trace
-        if intent is None:
-            reason = c.get("reason")
-            msg = ("I'm not sure what you are asking. Could you rephrase it? For example: 'How many wins did Hamilton "
-                   "have at Silverstone before 2020?'")
-            turn["reason"] = reason
-            return self._finish(turn, session, "clarify", msg, t0)
-        if follow and ents.year_from is None and session.cache.get("yearFrom") is not None:
-            # "What about Verstappen?" after a 2020 question: narrow an ambiguous name with the cached season(s)
-            for m in [m for m in ents.ambiguous if m.type == "driver" and not m.note.startswith("typo")]:
-                left = self.x._resolve_driver(m.text, set(m.candidates), session.cache["yearFrom"], session.cache["yearTo"], ents.notes)
-                if len(left) == 1:
-                    ents.ambiguous.remove(m)
-                    ents.drivers.append(left[0])
-                    ents.notes.append(f"'{m.text}' taken as {self.x.driver_name[left[0]]}, the only one who raced in "
-                                      f"{session.cache['yearFrom']}-{session.cache['yearTo']}.")
+        if follow and ents.ambiguous and ents.year_from is None and session.cache.get("yearFrom") is not None:
+            years = (session.cache["yearFrom"], session.cache["yearTo"])
+            ents = self.x.extract(message_to_parse, forced, cached_years=years)
+            turn.update(entity_notes=ents.notes, entities_named=sorted(ents.named_slots()))
         if ents.unknown_race and intent not in ("out_of_scope",):
             return self._finish(turn, session, "no_data", f"The knowledge graph has no race called the '{ents.unknown_race.title()}'.", t0)
         if ents.ambiguous:
             ask = self._clarify_ambiguous(session, message_to_parse, ents.ambiguous[0])
+            session.pending["choices"] = forced
             if intent == "podium_prediction":
                 session.pending["given"] = {**carried, **self.prediction_given(message_to_parse)}
             return self._finish(turn, session, "clarify", ask, t0)
+
+        if intent is None:
+            turn["reason"] = c.get("reason")
+            msg = ("I'm not sure what you are asking. Could you rephrase it? For example: 'How many wins did Lewis "
+                   "Hamilton have at Silverstone before 2020?'")
+            return self._finish(turn, session, "clarify", msg, t0)
 
         slots, replaced = session.merge(ents, intent, follow)
         if ents.pronoun and not ents.drivers and not slots.get("driver") and intent not in ("constructor_performance",):
@@ -273,12 +262,12 @@ class Assistant:
             return self._finish(turn, session, "no_data", NO_DATA, t0)
         turn["fallback"] = direct_reading(rows, scope)
         turn["prompt_entities"] = self._prompt_entities(turn["entities"], r["params"], set(replaced))
-        question = message
+        question = message_to_parse  # a reply such as "Duncan" completes the original question
         prev = getattr(session, "last_question", None)
         if turn.get("followup") and prev:           # "And in 2018?" alone does not say what is asked
             # the quoted question may name an earlier driver or year, so also say what the rows are about now
             now = ", ".join(f"{k} {v}" for k, v in turn["prompt_entities"].items())
-            question = f'{message} (follow-up to the previous question: "{prev}"' + (f"; now about {now})" if now else ")")
+            question = f'{message_to_parse} (follow-up to the previous question: "{prev}"' + (f"; now about {now})" if now else ")")
         session.last_question = asked_for if asked_for else (question if not turn.get("followup") else prev)
         turn["llm_question"] = question
         prompt = build_answer_prompt(question, intent, turn["prompt_entities"], rows, scope, few_shot=few_shot)
