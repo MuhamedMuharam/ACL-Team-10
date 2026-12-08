@@ -264,13 +264,18 @@ def extract_given(text: str, teams=()) -> tuple[dict, str]:
     return given, remaining
 
 
-def reconcile_grid(values, given, unknown=()):
+def reconcile_grid(values, given, unknown=(), sprint=None):
     """Keep grid slot - qualifying position = grid change when the user typed some of the three.
 
     The grid change is applied after qualifying, so a typed change moves the grid slot (or, when the grid slot was
     typed, the qualifying position); a typed grid slot or qualifying position recomputes the change. Changes `values`
     in place and returns an error message when all three were typed and do not add up, otherwise None.
+
+    sprint: {"position": sprint finish or None} on a weekend where the sprint set the grid (2021-22, M1 D15). The
+    change is then grid slot - sprint finish, and the qualifying position plays no part.
     """
+    if sprint is not None:
+        return _reconcile_sprint_grid(values, given, unknown, sprint.get("position"))
     grid, quali, change = (f in given for f in ("grid_pos", "quali_position", "grid_penalty"))
     g, q, c = values.get("grid_pos"), values.get("quali_position"), values.get("grid_penalty")
     quali_known = q is not None and "quali_position" not in unknown
@@ -286,4 +291,20 @@ def reconcile_grid(values, given, unknown=()):
             values["grid_pos"] = q + c
     elif (grid or quali) and "grid_penalty" not in unknown and g is not None and quali_known:
         values["grid_penalty"] = g - q
+    return None
+
+
+def _reconcile_sprint_grid(values, given, unknown, finish):
+    grid, change = "grid_pos" in given, "grid_penalty" in given
+    g, c = values.get("grid_pos"), values.get("grid_penalty")
+    if finish is None:                          # no sprint finish on record: there is nothing to recompute from
+        return None
+    if change and c is not None:
+        if not grid:
+            values["grid_pos"] = finish + c
+        elif g is not None and g - finish != c:
+            return (f"Grid change ({c:+g}) must equal grid slot ({g}) minus sprint finish ({finish}), which is "
+                    f"{g - finish:+g}: the sprint set the grid of this race.")
+    elif grid and g is not None and "grid_penalty" not in unknown:
+        values["grid_penalty"] = g - finish
     return None

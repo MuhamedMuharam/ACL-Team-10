@@ -60,7 +60,7 @@ def run(models, few_shot=True, force=False):
             info = svc.info(req["driverId"], req["raceId"])
             vals = {**info["defaults"], **req.get("given", {})}
             unknown = [k for k in info["unknown_defaults"] if k not in req.get("given", {})]
-            reconcile_grid(vals, req.get("given", {}), unknown)             # same grid rule as the prediction view
+            reconcile_grid(vals, req.get("given", {}), unknown, info.get("sprint"))           # same grid rule as the prediction view
             res = svc.run(info, vals, unknown, models=[])
             for mdl in models:
                 if res["kind"] != "predict":

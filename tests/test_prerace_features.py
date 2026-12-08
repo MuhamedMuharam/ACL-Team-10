@@ -113,3 +113,21 @@ def test_changing_scored_race_podium_does_not_change_features(df):
     res.loc[m, "positionOrder"] = 20
     b = PreRaceFeatureBuilder(cut).build(VER, SPA23)["features"]
     assert a == b
+
+
+def test_every_driver_on_the_grid_list_can_be_built():
+    b = PreRaceFeatureBuilder()
+    r = b.df["races"]
+    san_marino_2002 = int(r[(r["year"] == 2002) & (r["name"] == "San Marino Grand Prix")]["raceId"].iloc[0])
+    d = b.df["drivers"]
+    yoong = int(d[d["surname"] == "Yoong"]["driverId"].iloc[0])            # failed to qualify (D6)
+    ids = b.grid_drivers(san_marino_2002)
+    assert yoong not in ids and len(ids) > 15
+    for i in ids:
+        b.build(i, san_marino_2002)
+
+
+def test_sprint_weekend_finish_is_reported_only_where_the_sprint_set_the_grid():
+    b = PreRaceFeatureBuilder()
+    assert b.build(830, 1061)["sprint"] == {"position": 1}                 # 2021 British GP, Verstappen won the sprint
+    assert b.build(830, 1110)["sprint"] is None                            # 2023 Belgian GP: the sprint did not set the grid

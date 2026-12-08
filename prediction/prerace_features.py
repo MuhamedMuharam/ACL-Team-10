@@ -13,9 +13,12 @@ place strictly BEFORE the scored race:
                                        -> the driver's / team's previous races only (the M1 shift(1), D14)
   context     driver_age (on race day), experience (number of earlier races on the grid)
 
-From the scored race itself only the pre-race columns are read: who is on the grid, the grid slot, the
-qualifying row, the sprint result (2021-22) and the constructor entry. Its finishing order, points,
-status and the standings published after it are never read; tests/test_prerace_features.py checks this.
+From the scored race itself the features are: the grid slot, the qualifying row, the sprint result (2021-22)
+and the constructor entry. Its finishing order, points and the standings published after it are never read;
+tests/test_prerace_features.py checks this.
+Known limitation (Milestone 1 D6/D7): the cleaning that decides who was on the grid also looks at the scored
+race's laps, positionText and status, because the CSVs have no pre-race entry list. For a car with raw grid 0
+this changes its computed starting slot (report section 6.2).
 
 Usage:
     b = PreRaceFeatureBuilder()
@@ -51,7 +54,20 @@ class PreRaceFeatureBuilder:
             self._st_cache[k] = standings_before(self.df, self.races.reset_index(), table, key, prefix, bool(exclusions))
         return self._st_cache[k]
 
-    # ---------- scored race: pre-race columns only ----------
+    # ---------- scored race ----------
+    def grid_drivers(self, race_id):
+        """The drivers build() can score: the cleaned grid (D6), in starting order."""
+        rows = self.clean[self.clean["raceId"] == race_id]
+        return [int(d) for d in rows.sort_values(["grid_clean", "driverId"])["driverId"]]
+
+    def _sprint(self, driver_id, race_id, year):
+        """None unless a sprint set this race's grid (2021-22, D15); then {"position": sprint finish or None}."""
+        if race_id not in self.sprint_races or not 2021 <= year <= 2022:
+            return None
+        sp = self.df["sprint_results"]
+        s = sp[(sp["raceId"] == race_id) & (sp["driverId"] == driver_id)]["positionOrder"]
+        return {"position": int(s.iloc[0]) if len(s) else None}
+
     def _grid_entry(self, driver_id, race_id):
         rows = self.clean[self.clean["raceId"] == race_id]
         me = rows[rows["driverId"] == driver_id]
@@ -72,10 +88,9 @@ class PreRaceFeatureBuilder:
         out["quali_position"] = float(mine["position"].iloc[0])
         out["quali_gap_pct"] = None if pd.isna(gap) or gap > 20 else float(gap)
         reference = out["quali_position"]
-        if race_id in self.sprint_races and 2021 <= year <= 2022:          # D15: the sprint set the grid
-            sp = self.df["sprint_results"]
-            s = sp[(sp["raceId"] == race_id) & (sp["driverId"] == driver_id)]["positionOrder"]
-            reference = float(s.iloc[0]) if len(s) else None
+        sprint = self._sprint(driver_id, race_id, year)
+        if sprint is not None:                                             # D15: the sprint set the grid
+            reference = sprint["position"]
         if grid_pos is not None and reference is not None:
             out["grid_penalty"] = float(grid_pos - reference)
         return out
@@ -149,6 +164,7 @@ class PreRaceFeatureBuilder:
         return {"driverId": int(driver_id), "raceId": int(race_id), "constructorId": int(constructor_id),
                 "race_date": str(race["date"].date()), "field_size": field_size, "on_grid": entry is not None,
                 "pit_lane_start": entry["pit_lane_start"] if entry else 0, "features": feats,
+                "sprint": self._sprint(driver_id, race_id, int(race["year"])),
                 "provenance": {"standings_from_raceId": prev,
                                "standings_from_date": str(self.races.loc[prev, "date"].date()) if prev else None,
                                **form_prov}}

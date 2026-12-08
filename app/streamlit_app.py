@@ -237,9 +237,7 @@ def race_table():
 
 @st.cache_data(show_spinner=False)
 def grid_drivers(race_id):
-    res = PRED.b.df["results"]
-    ids = res[res["raceId"] == race_id].sort_values("grid")["driverId"].tolist()
-    return [(int(d), PRED.driver_name(d)) for d in ids]
+    return [(d, PRED.driver_name(d)) for d in PRED.b.grid_drivers(race_id)]   # the grid the feature builder uses
 
 
 def input_widget(f, default, given, manual, key):
@@ -292,6 +290,9 @@ def prediction_view():
     given = req.get("given", {}) if req.get("driverId") == did and req.get("raceId") == rid else {}
     st.caption(f"{info['driver']} · {info['constructor']} · {info['race']} · race date {info['race_date']}. Standings from raceId "
                f"{info['provenance']['standings_from_raceId']}; form from the driver's previous races only.")
+    if info.get("sprint"):
+        st.caption("A sprint set the grid of this race, so the grid change is counted from the sprint finish "
+                   f"(P{info['sprint']['position'] or '?'}), not from qualifying.")
     values, unknown = {}, []
     groups = {}
     for f, s in FEATURE_SPEC.items():
@@ -309,7 +310,7 @@ def prediction_view():
         lime = st.checkbox("Also compute LIME (about 5 s)")
         go = st.form_submit_button("Predict", type="primary")
     if go:
-        problem = None if manual else reconcile_grid(values, given, unknown)   # grid slot - qualifying = grid change
+        problem = None if manual else reconcile_grid(values, given, unknown, info.get("sprint"))   # grid change
         if problem:
             st.error("No prediction: fix these inputs first.\n\n- " + problem)
             return
@@ -372,6 +373,8 @@ def show_prediction(info, res):
                                f"{' · ⚠ causal wording' if fd.get('causal_language') else ''}")
         st.subheader("Pre-race facts from the knowledge graph")
         st.caption(f"Every query is filtered to races strictly before {info['race_date']}.")
+        if not res["facts"]:
+            st.info("The knowledge graph could not be reached, so the explanation uses no graph facts.")
         for f in res["facts"]:
             st.markdown(f"`{f['template']}`")
             st.dataframe(pd.DataFrame(f["rows"]).map(plain), hide_index=True, use_container_width=True)

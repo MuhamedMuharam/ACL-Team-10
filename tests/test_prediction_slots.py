@@ -108,3 +108,30 @@ def test_reconcile_grid_leaves_an_unknown_qualifying_position_alone():
     values = {"grid_pos": 7, "quali_position": None, "grid_penalty": None}
     assert reconcile_grid(values, {"grid_pos": 7}, unknown=["quali_position", "grid_penalty"]) is None
     assert values == {"grid_pos": 7, "quali_position": None, "grid_penalty": None}
+
+
+# 2021 British GP, Verstappen: qualified 2nd, won the sprint, started 1st (the sprint set the grid)
+SPRINT = {"grid_pos": 1, "quali_position": 2, "grid_penalty": 0}
+
+
+@pytest.mark.parametrize("typed, expected", [
+    ({"grid_pos": 2}, {"grid_pos": 2, "quali_position": 2, "grid_penalty": 1}),
+    ({"grid_penalty": 3}, {"grid_pos": 4, "quali_position": 2, "grid_penalty": 3}),
+    ({"grid_pos": 5, "grid_penalty": 4}, {"grid_pos": 5, "quali_position": 2, "grid_penalty": 4}),
+    ({"quali_position": 6}, {"grid_pos": 1, "quali_position": 6, "grid_penalty": 0}),
+])
+def test_reconcile_grid_on_a_sprint_weekend_uses_the_sprint_finish(typed, expected):
+    values = {**SPRINT, **typed}
+    assert reconcile_grid(values, typed, sprint={"position": 1}) is None
+    assert values == expected
+
+
+def test_reconcile_grid_on_a_sprint_weekend_rejects_a_change_that_does_not_match_the_sprint():
+    typed = {"grid_pos": 5, "grid_penalty": 1}
+    assert "sprint finish" in reconcile_grid({**SPRINT, **typed}, typed, sprint={"position": 1})
+
+
+def test_reconcile_grid_on_a_sprint_weekend_without_a_sprint_finish_changes_nothing():
+    values = {**SPRINT, "grid_pos": 5}
+    assert reconcile_grid(values, {"grid_pos": 5}, sprint={"position": None}) is None
+    assert values == {**SPRINT, "grid_pos": 5}

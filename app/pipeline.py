@@ -99,6 +99,13 @@ class Assistant:
         ids = [i for i in ids if i in p["candidates"]]
         return ids[0] if len(ids) == 1 else None
 
+    @staticmethod
+    def _only_names_a_race(text, ents):
+        """"the 2024 Monaco Grand Prix" on its own: the words "Grand Prix" are not a question about that race."""
+        return bool(ents.race_name) and not re.search(
+            r"\?|\b(who|what|where|when|which|why|how|did|does|was|were|is|are|show|list|tell|give|results?|winners?|won|podium)\b",
+            text, re.I)
+
     # ------------------------------------------------------------------ main
     def handle(self, session: Session, message, models=None, few_shot=True, call_llm=True):
         t0 = time.perf_counter()
@@ -107,6 +114,8 @@ class Assistant:
         answering_slot = bool(session.pending and session.pending.get("kind") == "missing")
         asked_for = session.pending.get("message") if answering_slot else None
         asked_before = session.pending.get("question") if answering_slot else None
+        pending_given = session.pending.get("given", {}) if session.pending else {}   # values typed before we asked
+        pick = None
         if session.pending:
             pick = self._resolve_pending(session, message)
             if pick is not None:
@@ -134,10 +143,14 @@ class Assistant:
         rules = rule_classify(message_to_parse, ents)
         # a reply to "Which race?" continues that question, unless it names a different intent itself (a new question)
         continuing = answering_slot and session.cache.get("intent") not in (None, "out_of_scope") and \
-            rules["intent"] != "out_of_scope" and (rules["intent"] in (None, session.cache.get("intent")) or not rules["matched"])
+            rules["intent"] != "out_of_scope" and (rules["intent"] in (None, session.cache.get("intent")) or not rules["matched"]
+                                                   or self._only_names_a_race(message_to_parse, ents))
         if not continuing:
             asked_for = asked_before = None
         self._asked_before = asked_before
+        # values typed earlier belong to this request only if the reply continues it and names no other driver
+        other_driver = bool(ents.drivers) and session.cache.get("driver") not in (None, ents.drivers[0])
+        carried = pending_given if pick is not None or (continuing and not other_driver) else {}
         follow = is_followup(message_to_parse, ents, rules["intent"], session.cache) or continuing
         if follow and ents.year_from is None:
             self._relative_years(message_to_parse, ents, session.cache)
@@ -175,7 +188,10 @@ class Assistant:
         if ents.unknown_race and intent not in ("out_of_scope",):
             return self._finish(turn, session, "no_data", f"The knowledge graph has no race called the '{ents.unknown_race.title()}'.", t0)
         if ents.ambiguous:
-            return self._finish(turn, session, "clarify", self._clarify_ambiguous(session, message_to_parse, ents.ambiguous[0]), t0)
+            ask = self._clarify_ambiguous(session, message_to_parse, ents.ambiguous[0])
+            if intent == "podium_prediction":
+                session.pending["given"] = {**carried, **self.prediction_given(message_to_parse)}
+            return self._finish(turn, session, "clarify", ask, t0)
 
         slots, replaced = session.merge(ents, intent, follow)
         if ents.pronoun and not ents.drivers and not slots.get("driver") and intent not in ("constructor_performance",):
@@ -187,7 +203,12 @@ class Assistant:
                                              None if slots.get("race_name") else slots.get("circuit"))
             if rid is None and len(cands) > 1:
                 opts = ", ".join(f"{c_['year']} {c_['name']}" for c_ in cands)
-                return self._finish(turn, session, "clarify", f"There were {len(cands)} races there that season: {opts}. Which one?", t0)
+                ask = f"There were {len(cands)} races there that season: {opts}. Which one?"
+                if intent == "podium_prediction":          # remember the request, so the reply completes it
+                    session.commit(slots)
+                    return self._ask_missing(turn, session, message_to_parse, ask, t0,
+                                             {**carried, **self.prediction_given(message_to_parse)})
+                return self._finish(turn, session, "clarify", ask, t0)
             if rid is None and slots.get("race_name") and not cands:
                 # renamed race: "2021 Brazilian GP" was the Sao Paulo GP at the same circuit (note shown in the trace)
                 rid, note = self.x.resolve_renamed_race(slots["race_name"], slots["yearFrom"])
@@ -206,10 +227,10 @@ class Assistant:
 
         if intent == "podium_prediction":
             session.commit(slots)
-            req = self.prediction_request(message_to_parse, slots)
+            req = self.prediction_request(message_to_parse, slots, carried)
             turn["prediction_request"] = req
             if req.get("missing"):
-                return self._ask_missing(turn, session, asked_for or message_to_parse, req["missing"], t0)
+                return self._ask_missing(turn, session, asked_for or message_to_parse, req["missing"], t0, req["given"])
             return self._finish(turn, session, "predict", "Opening the prediction view with the details from your message.", t0)
 
         route_text = message_to_parse
@@ -286,12 +307,19 @@ class Assistant:
             return
         ents.notes.append(f"'{text.strip()}' read as {ents.year_from}-{ents.year_to}, relative to the previous question.")
 
-    def prediction_request(self, text, slots):
-        """Driver + race for the prediction view, plus any pre-race values the user gave in the message."""
+    def prediction_request(self, text, slots, carried=None):
+        """Driver + race for the prediction view, plus any pre-race values the user gave in this message or in the
+        earlier messages of the same request (`carried`; a value typed again replaces the earlier one)."""
+        given = {**(carried or {}), **self.prediction_given(text)}
         if not slots.get("driver"):
-            return {"missing": "Which driver should I predict?"}
+            return {"missing": "Which driver should I predict?", "given": given}
         if slots.get("raceId") is None:
-            return {"missing": "Which race? Please give the Grand Prix and the year, e.g. 'the 2024 Miami Grand Prix'."}
+            return {"missing": "Which race? Please give the Grand Prix and the year, e.g. 'the 2024 Miami Grand Prix'.",
+                    "given": given}
+        return {"driverId": slots["driver"], "raceId": slots["raceId"], "given": given}
+
+    def prediction_given(self, text):
+        """The pre-race values typed in one message."""
         if not hasattr(self, "_team_words"):     # team names and aliases, so "Ferrari leading the championship" is a team rank
             self._team_words = tuple(sorted({p for p, ids in self.x.phrases.items() if any(t == "constructor" for t, _ in ids)},
                                             key=len, reverse=True))
@@ -307,16 +335,16 @@ class Assistant:
         m = re.search(r"\bqualif\w*\s*(?:p|in\s*)?(\d{1,2})(?:st|nd|rd|th)?\b", t)
         if m and "quali_position" not in given:
             given["quali_position"] = int(m.group(1))
-        return {"driverId": slots["driver"], "raceId": slots["raceId"], "given": given}
+        return given
 
-    def _ask_missing(self, turn, session, question_text, ask, t0):
+    def _ask_missing(self, turn, session, question_text, ask, t0, given=None):
         """Ask for a missing entity. If the reply to the same question still does not give it ("no specific driver"),
         do not ask a third time: say what kind of question can be answered instead."""
         if getattr(self, "_asked_before", None) == ask:
             # keep the question pending: a later reply that gives the entity still continues it
-            session.pending = {"kind": "missing", "message": question_text, "question": ask}
+            session.pending = {"kind": "missing", "message": question_text, "question": ask, "given": given or {}}
             return self._finish(turn, session, "clarify", STILL_MISSING.format(ask=ask), t0)
-        session.pending = {"kind": "missing", "message": question_text, "question": ask}
+        session.pending = {"kind": "missing", "message": question_text, "question": ask, "given": given or {}}
         return self._finish(turn, session, "clarify", ask, t0)
 
     def _finish(self, turn, session, kind, text, t0):

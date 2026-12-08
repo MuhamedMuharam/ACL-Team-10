@@ -245,11 +245,13 @@ class PredictionService:
                 "race_date": str(pd.Timestamp(r["date"]).date()), "circuitId": int(r["circuitId"]),
                 "constructor": None if cid is None else self.cons.loc[cid, "name"],
                 "defaults": vals, "unknown_defaults": [k for k, v in vals.items() if v is None],
-                "on_grid": built.get("on_grid"), "provenance": built.get("provenance"),
+                "on_grid": built.get("on_grid"), "provenance": built.get("provenance"), "sprint": built.get("sprint"),
                 "actual": self.b.actual_finish(driver_id, race_id)}
 
     def graph_facts(self, info):
-        """Pre-race facts from the knowledge graph, every one filtered to races strictly before the race date."""
+        """Pre-race facts from the knowledge graph, every one filtered to races strictly before the race date.
+        [] when the graph cannot be reached: the brief uses the facts "when they are available"."""
+        from neo4j.exceptions import DriverError, Neo4jError
         from retrieval.templates import T
         if self.kg is None:
             return []
@@ -260,7 +262,10 @@ class PredictionService:
                                                                  "beforeDate": info["race_date"]}))
         out = []
         for name, params in calls:
-            rows, _, ms = self.kg.run(T[name].cypher, params)
+            try:
+                rows, _, ms = self.kg.run(T[name].cypher, params)
+            except (DriverError, Neo4jError):
+                return []
             out.append({"template": name, "params": params, "cypher": T[name].cypher.strip(), "rows": rows, "scope": T[name].scope})
         return out
 

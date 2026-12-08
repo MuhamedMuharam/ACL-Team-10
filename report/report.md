@@ -277,7 +277,10 @@ the sidebar, and few-shot can be switched on.
 
 * **Chat mode**: a message routed to `podium_prediction` opens the prediction view automatically. Driver and race come
   from the message; the 18 features are computed from the data before that race and shown in gray; values typed in
-  the chat ("from P6", "qualified 3rd") replace them. Every value can be edited before pressing Predict.
+  the chat ("from P6", "qualified 3rd") replace them. Every value can be edited before pressing Predict. Values typed
+  before the assistant had to ask for the driver or race are kept for that request. The driver list is the cleaned
+  grid the features are built from (M1 D6). Edited grid values are kept consistent: grid change = grid slot −
+  qualifying position, or − **sprint finish** on the 2021–22 weekends where the sprint set the grid (M1 D15).
 * **Manual mode**: every feature must be entered. Each has a type, unit, help text and a valid range justified from the
   data (the 1950–2024 minimum and maximum in `models/model_meta.json`, for example grid slot 1–34); "unknown" is
   allowed only where M1 allowed a missing value. A missing or out-of-range value is refused with a message and **no
@@ -290,7 +293,19 @@ race's own grid and qualifying session; championship standings **after the previ
 previous season's final table); form (podium rate and average finish over the last 5 races, team mechanical failure
 rate over the last 10) only from races with a lower sequence number; age and experience up to race day. Tests show the
 features match the M1 modelling table on about 300 rows, and that scrambling the scored race's result or deleting
-every later race changes nothing; a deliberate leak (`<=` instead of `<`) makes 5 tests fail.
+every later race changes nothing; a deliberate leak (`<=` instead of `<`) makes 5 tests fail. Those tests scramble the
+finishing order and points; they do not change laps or status, which the limitation below is about.
+
+**Known leakage limitation, inherited from Milestone 1 (D6, D7).** The CSVs have no pre-race entry list or official
+starting-grid sheet, so the M1 cleaning uses the scored race's `laps`, `positionText` and `status` to decide who was
+on the grid, and what a raw grid of 0 means: a car that took the start from the pit lane is placed last, a car that did
+not start keeps its qualifying position. Example: changing only Aguri Suzuki's recorded lap count at the 1995 Japanese
+GP (0 → 10) moves his computed starting slot from P13 to P24. The slot depends on this for 82 of the 24,715 rows of the
+cleaned grid (73 pit-lane starts, 9 non-starters), all from 1994 on, 40 of them in the 2022–2024 test seasons. We keep
+the M1 rule so that the application builds features the way the saved model was trained. The only pre-race alternative
+in the data is qualifying (and the 2021–22 sprint), which cannot tell where a car with raw grid 0 started. A user who
+has the official grid can type the grid slot, which overrides the computed one. A real fix needs a published
+starting-grid source, then rebuilding the modelling table and retraining.
 
 ### 6.3 Prediction and explanation
 
@@ -557,24 +572,30 @@ same text for every model and get the same score. Rater 2 hides rater 1's column
 
 ### 11.2 Results
 
-| model | rater 1 mean fluency | rater 1 distribution (2/3/4/5) | rater 2 mean fluency | causal "yes" (rater 1) | auto-flagged unfaithful |
-|---|---|---|---|---|---|
-| qwen3.8-27b | **4.40** | 0 / 0 / 24 / 16 | *pending* | 0 / 40 | 1 / 32 |
-| gpt-oss-120b | 4.00 | 0 / 0 / 40 / 0 | *pending* | 0 / 40 | 1 / 32 |
-| gpt-oss-20b | 3.92 | 0 / 3 / 37 / 0 | *pending* | 0 / 40 | 1 / 32 |
-| allam-2-7b | 3.70 | 5 / 12 / 13 / 10 | *pending* | 1 / 40 | 6 / 32 |
+| model | rater 1 mean fluency | rater 1 distribution (2/3/4/5) | rater 2 mean fluency | rater 2 distribution (1/2/3/4/5) | causal "yes" (rater 1 / rater 2) | auto-flagged unfaithful |
+|---|---|---|---|---|---|---|
+| qwen3.8-27b | **4.43** | 0 / 0 / 23 / 17 | **4.78** | 1 / 0 / 0 / 5 / 34 | 0 / 0 of 40 | 1 / 32 |
+| gpt-oss-120b | 4.03 | 0 / 0 / 39 / 1 | 4.55 | 1 / 0 / 1 / 12 / 26 | 0 / 0 of 40 | 1 / 32 |
+| gpt-oss-20b | 3.95 | 0 / 3 / 36 / 1 | 4.75 | 1 / 0 / 0 / 6 / 33 | 0 / 0 of 40 | 1 / 32 |
+| allam-2-7b | 3.73 | 5 / 12 / 12 / 11 | 4.58 | 1 / 0 / 3 / 7 / 29 | 1 / 0 of 40 | 6 / 32 |
 
-Rater 1 mean fluency per intent: qualifying_grid 4.31, driver_profile 4.19, constructor_performance 4.12,
-race_facts 4.12, season_history 4.06, driver_performance 4.00, out_of_scope 4.00, head_to_head 3.88,
-pit_stops 3.69, podium_prediction 3.69.
+For 11 rows with the same answer ("The knowledge graph does not have the data to answer that.") rater 2 scored after
+the others, by reviewing a suggested score of 5 and confirming it, so those 11 scores are not fully independent.
 
-Findings: the ranking matches the automatic metrics (qwen best, ALLaM weakest and most variable). The one causal
-answer (ALLaM, "Would Russell be on the podium at the 2024 Austrian Grand Prix…", which lists "a good starting position
-for a podium finish") was **not** flagged by the automatic causal check, which shows why the hand rating is needed.
+**Agreement** (160 rows): same fluency score on 50 (31%), within one point on 142 (89%); rater 2 is higher on 103 rows
+and lower on 7 (means 4.66 vs 4.03). Causal flag: same on 159 of 160 rows (99%).
 
-> **To complete before submission**: rater 2 fills `rater2_fluency_1to5` and `rater2_causal_yes_no` independently;
-> then add rater 2's means to the table above and the agreement between raters (share of rows with the same fluency
-> score and with |difference| ≤ 1, and the causal-flag agreement).
+Mean fluency per intent (rater 1 / rater 2): qualifying_grid 4.31 / 4.75, out_of_scope 4.25 / 3.75, driver_profile
+4.19 / 4.69, constructor_performance 4.12 / 5.00, race_facts 4.12 / 4.81, season_history 4.06 / 4.88,
+driver_performance 4.00 / 4.81, head_to_head 3.88 / 4.81, pit_stops 3.69 / 4.94, podium_prediction 3.69 / 4.19.
+
+Findings: both raters put qwen first (for rater 2 by only 0.03 over gpt-oss-20b). Rater 1 puts ALLaM last, matching the
+automatic metrics; rater 2 uses the top of the scale much more and separates the models less (4.55 to 4.78, with
+gpt-oss-120b lowest), so the order below first place is not stable between raters.
+The largest disagreement is the "2026" refusal (item 38): 5 from rater 1 and 1 from
+rater 2 for the same fixed text. The one causal answer found (rater 1; ALLaM, "Would Russell be on the podium at the
+2024 Austrian Grand Prix…", which lists "a good starting position for a podium finish") was **not** flagged by the
+automatic causal check, nor by rater 2.
 
 ---
 
@@ -707,6 +728,14 @@ unseen questions (independent 0.950 before and after), no regressions (fresh 1.0
     longer.
 17. **Questions about 2025 and later** now get "My knowledge graph covers 1950–2024 …" with an example question instead
     of a generic refusal; a prediction request in the chat switches to the prediction view automatically.
+18. **The prediction view offered drivers it could not score.** The driver list came from the raw results, so a driver
+    who failed to qualify (Alex Yoong, 2002 San Marino GP) crashed the view. The list is now the cleaned grid.
+19. **A clarification dropped typed values.** "Predict Leclerc from P6" then "at the 2024 Monaco GP" lost P6, and
+    "the 2024 Monaco Grand Prix" alone was read as a new question. Both now continue the request with its values.
+20. **Wrong grid change on sprint weekends.** Moving Verstappen from P1 to P2 at the 2021 British GP left the change
+    at 0. It is now counted from the sprint finish (+1) on 2021–22 sprint weekends.
+21. **Predict failed without the graph.** An unreachable Neo4j raised an error in the prediction view. The model now
+    predicts and explains without graph facts, and the view says so.
 
 ---
 
@@ -731,7 +760,9 @@ unseen questions (independent 0.950 before and after), no regressions (fresh 1.0
 * **Free-tier limits.** 200,000 tokens per day for qwen3.8-27b (reached while generating the qualitative sheet); after
   that the column shows "API connection error" and the direct reading.
 * **Live SHAP** differs from the M1 batch values by about ±0.004 (random background draws); the top-3 order is the same.
-* **Qualitative sheet**: one rater so far (section 11).
+* **Qualitative sheet**: the two raters give the same fluency score on only 31% of rows, and 11 of rater 2's scores
+  were confirmed from a suggested value (section 11).
+* **Grid leakage edge case**: for a car with raw grid 0 the starting slot depends on post-race columns (section 6.2).
 * **Further work**: an LLM-based intent classifier as a third option with the same "ask when unsure" rule; a larger,
   externally written test set; official standings data; a learned faithfulness check (entailment) instead of number
   and name matching.
@@ -783,7 +814,7 @@ python -m pytest -q                   # graph tests need Neo4j; followups/routin
 | Architecture diagram | §2 |
 | Question-type table with entities, example and template result | §4 |
 | LLM metrics: correctness, faithfulness, OOS refusal, explanation fidelity, latency, input/output tokens | §10 |
-| Qualitative sheet: rubric, two raters, causal flag, 40 questions × every model | §11 (rater 2 pending) |
+| Qualitative sheet: rubric, two raters, causal flag, 40 questions × every model | §11 |
 | Error analysis by stage with examples | §12 |
 | Before-and-after (zero vs few-shot; weakest metric improved) | §13 |
 | Improvements, remaining limitations | §14, §15 |

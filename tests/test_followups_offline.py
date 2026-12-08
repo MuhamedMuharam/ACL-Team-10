@@ -196,3 +196,44 @@ def test_stale_cache_entities_are_not_sent_to_the_llm(a):
     assert t["template"] == "team_changes" and "driver" not in t["prompt_entities"] and "Leclerc" not in t["prompt"][1]["content"]
     t = chat(a, "How many podiums did Leclerc get in 2022?", "And in 2020?")[-1]
     assert t["prompt_entities"] == {"driver": "Charles Leclerc", "seasons": "2020"}          # a follow-up keeps what it uses
+
+
+def test_values_typed_before_the_race_clarification_are_kept(a):
+    t = chat(a, "Predict Leclerc from P6", "at the 2024 Monaco GP")
+    assert t[1]["prediction_request"]["given"] == {"grid_pos": 6}
+
+
+def test_values_are_kept_over_several_clarification_turns(a):
+    t = chat(a, "Predict the podium from P6", "Leclerc, aged 26", "at the 2024 Monaco GP")
+    assert t[-1]["prediction_request"]["given"] == {"grid_pos": 6, "driver_age": 26.0}
+
+
+def test_a_later_reply_overrides_an_earlier_value(a):
+    t = chat(a, "Predict Leclerc from P6", "at the 2024 Monaco GP from P3")
+    assert t[-1]["prediction_request"]["given"] == {"grid_pos": 3}
+
+
+def test_values_are_kept_when_the_season_had_two_races_at_the_circuit(a):
+    t = chat(a, "Predict Leclerc from P6 at Silverstone in 2020", "the 70th Anniversary Grand Prix")
+    assert t[0]["kind"] == "clarify" and t[1]["kind"] == "predict"
+    assert t[1]["prediction_request"]["given"] == {"grid_pos": 6}
+
+
+def test_another_driver_does_not_inherit_the_pending_values(a):
+    t = chat(a, "Predict Leclerc from P6", "Predict Norris at the 2024 Miami GP")
+    assert t[-1]["prediction_request"]["given"] == {}
+
+
+def test_a_new_question_drops_the_pending_values(a):
+    t = chat(a, "Predict Leclerc from P6", "Who won the 2019 German Grand Prix?", "Predict Leclerc at the 2024 Monaco GP")
+    assert t[-1]["prediction_request"]["given"] == {}
+
+
+def test_a_full_race_name_alone_answers_which_race(a):
+    t = chat(a, "Predict Leclerc from P6", "the 2024 Monaco Grand Prix")
+    assert t[1]["kind"] == "predict" and t[1]["prediction_request"]["given"] == {"grid_pos": 6}
+
+
+def test_a_question_about_a_race_is_still_a_new_question(a):
+    t = chat(a, "Predict Leclerc from P6", "Who won the 2019 German Grand Prix?")
+    assert t[1]["intent"] == "race_facts"

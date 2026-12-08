@@ -162,6 +162,10 @@ The tests show it matches the M1 modeling table on about 300 rows, and that scra
 or deleting every later race does not change any feature. A deliberate leak (`<=` instead of `<`) makes 5 of the
 tests fail.
 
+One known exception, inherited from Milestone 1 (D6/D7): the CSVs have no pre-race entry list, so who was on the grid,
+and the starting slot of a car with raw grid 0, are decided with the scored race's laps and status (report section
+6.2).
+
 ## What the assistant refuses
 
 * Out of scope: anything that is not Formula 1 results data (weather, salaries, tyres, car specs, the future, general

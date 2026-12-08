@@ -85,3 +85,16 @@ def test_causal_flag_ignores_negation():
     from prediction.explainer import CAUSAL
     assert not CAUSAL.search("These are what the model relies on, not causes.")
     assert CAUSAL.search("His grid slot caused the podium.")
+
+
+def test_prediction_still_runs_when_the_graph_is_unreachable():
+    from neo4j.exceptions import ServiceUnavailable
+
+    class DownKG:
+        def run(self, cypher, params):
+            raise ServiceUnavailable("down")
+
+    svc = PredictionService(kg=DownKG())
+    info = svc.info(830, 1110)
+    res = svc.run(info, info["defaults"], info["unknown_defaults"], models=[])
+    assert res["kind"] == "predict" and res["facts"] == []
