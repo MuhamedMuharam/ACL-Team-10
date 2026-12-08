@@ -10,7 +10,7 @@ Sources:
   held-out     intent_heldout.csv     (50 questions through the deployed pipeline; no gold parameters, so only
                                        intent, entities and query)
 
-Run:  .venv/bin/python -m eval.error_analysis [--tags run5,run6]
+Run:  .venv/bin/python -m eval.error_analysis [--tags run7]
 Writes eval/results/error_analysis_stages.txt
 """
 import argparse
@@ -230,5 +230,5 @@ def run(tags):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tags", default="run5,run6")
+    ap.add_argument("--tags", default="run7")
     run(ap.parse_args().tags.split(","))

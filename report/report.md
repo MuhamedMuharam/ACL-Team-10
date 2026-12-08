@@ -483,7 +483,7 @@ in every version, "who took the win at Monza in 2018?" → driver_performance, l
 ## 10. LLM comparison
 
 Same prompt and same retrieved rows for every model (`eval/qa_eval.py`). 34 answerable items and 8
-insufficient-context probes in run2 (the first 42 QA items), 20 probes in run4, 60 items in the final run5.
+insufficient-context probes in run2 (the first 42 QA items), 20 probes in run4, 73 items in the final run7.
 
 **Metrics** (`eval/metrics.py`):
 * **Correctness**: share of the gold facts (numbers and names from the template output) that appear in the answer.
@@ -514,7 +514,7 @@ its hidden reasoning tokens, so they are not directly comparable with qwen and A
 (≈ 520 → 1,200), adds latency, and lowers correctness for ALLaM and both gpt-oss models; ALLaM few-shot also starts
 refusing answerable questions (false "no data" 0.059). qwen is equally good in both styles.
 
-### 10.2 More probes (run4) and the deployed setup (run5)
+### 10.2 More probes (run4) and the deployed setup (run7)
 
 Insufficient-context refusal on 20 probes (`qa_run4_probes_summary.txt`):
 
@@ -525,13 +525,21 @@ Insufficient-context refusal on 20 probes (`qa_run4_probes_summary.txt`):
 | qwen3.8-27b | 1.00 | 1.00 |
 | gpt-oss-120b | 1.00 | 1.00 |
 
-Final check of the two deployed models, zero-shot, on 60 QA items (51 answerable + 4 out of scope + 5 empty) and the 20
-probes (`qa_run5_summary.txt`; routing 60/60):
+Final check of the two deployed models, zero-shot, on all 73 QA items (58 reach a model; 5 out of scope, 6 empty and 4
+prediction requests do not) and the 20 probes, with the current templates and prompt (`qa_run7_summary.txt`; routing
+73/73):
 
 | model | correctness | faithfulness | insufficient refusal | false "no data" | latency (ms) | input tokens | output tokens |
 |---|---|---|---|---|---|---|---|
-| qwen3.8-27b | 1.000 | 1.000 | 1.000 (20/20) | 0.000 | 467 | 552 | 41 |
-| gpt-oss-120b | 1.000 | 1.000 | 1.000 (20/20) | 0.000 | 385 | 567 | 83 |
+| qwen3.8-27b | 0.983 | 1.000 | 1.000 (20/20) | 0.017 | 631 | 560 | 41 |
+| gpt-oss-120b | 0.974 | 1.000 | 1.000 (20/20) | 0.000 | 829 | 574 | 85 |
+
+Four answers lose correctness. qwen says "no data" for "Leclerc's retirements at Monaco" although the rows hold them.
+gpt-oss-120b leaves out the driver of the fastest stop (2023 Qatar GP) and Bottas's 30 in a head-to-head (it says
+Hamilton was ahead 70 of 100). Its fourth is a fault in our test item, not in the answer: it correctly reports three
+retirements at Monaco, but the gold fact was read from the first row, which counts classified finishes. We report the
+scores as run. The earlier final run (run5: 60 items, before the template and prompt changes) scored 1.000 for both
+(`qa_run5_summary.txt`); the question sets differ, so the two runs are not directly comparable.
 
 **Deployed**: qwen3.8-27b + gpt-oss-120b, zero-shot: best correctness and refusal, at less than half the input tokens of
 few-shot.
@@ -613,19 +621,17 @@ All numbers below are from `error_analysis_stages.txt`.
 
 ### 12.1 Counts
 
-| stage | QA set, run5 + run6 | rating sheet | held-out replay |
+| stage | QA set, run7 | rating sheet | held-out replay |
 |---|---|---|---|
 | intent | 0 | – | 0 |
 | entities | 0 | – | 0 |
 | query (template) | 0 | 4 questions | 0 |
-| the language model misread the facts | 1 | 4 answers | – |
+| the language model misread the facts | 4 | 4 answers | – |
 | the language model invented something | 0 | 3 answers | – |
 
-* **QA set:** the 73 questions of run6 (run5's 60 plus 13 new), routed; 150 answers from the two app models
-  (qwen3.8-27b, gpt-oss-120b, zero-shot), including 40 insufficient-context probe answers. run5 alone: 142 answers,
-  no failures; run6 alone: 8 answers (only 4 of its new questions reach a model, and no probes were run), 1 misread.
-  The two runs ask different questions, so run6's model numbers are not comparable with run5's; run5 stays the
-  reported model result (section 10.2).
+* **QA set:** the 73 questions of run7, routed; 156 answers from the two app models (qwen3.8-27b, gpt-oss-120b,
+  zero-shot), including 40 insufficient-context probe answers. The 4 misreads are the four answers of section 10.2;
+  read by hand, one of them (gpt-oss-120b on Leclerc's retirements) is right and was marked down by the test item.
 * **Rating sheet:** 160 rows (40 held-out questions × 4 models, section 11), answered **before** the template fixes
   of section 14. The 4 query questions are rows whose template could not hold the fact asked for; all four are fixed
   now. Outside those four questions, six rows were flagged by the automatic faithfulness check; read against their
@@ -654,9 +660,14 @@ All numbers below are from `error_analysis_stages.txt`.
   constructor, so three of four models said "no data" (rows now name the constructor).
 
 **The language model misread the facts**:
+* qwen3.8-27b (run7), "Leclerc's retirements at Monaco": "The knowledge graph does not have the data to answer that.",
+  although the rows list two collisions and one driveshaft failure.
+* gpt-oss-120b (run7), "What was the fastest pit stop at the 2023 Qatar Grand Prix?": gives 27.489 seconds without
+  naming the driver (Piastri).
 * qwen3.8-27b (run6), "Which team made the fastest pit stop at the 2022 Monaco Grand Prix?": "The knowledge graph
   does not have the data to answer that.", although the rows name Red Bull. The rows also carried an empty `team`
-  column beside `constructor`; columns with no value are now left out of the prompt (section 5.1), after run6.
+  column beside `constructor`; columns with no value are now left out of the prompt (section 5.1), after run6. In run7 qwen answers it
+  correctly (Red Bull, 24.409 s).
 * ALLaM (rating sheet), "Did Jenson Button pick up any wins in 2011?": "1 win", while the rows say 3.
 
 **The language model invented something**:
@@ -794,7 +805,7 @@ now, with no model call, and the test that pins it.
 |---|---|---|
 | **No data for every template** | 4 of the 32 templates had a test that a missing fact returns no rows. `team_changes` returned "0 drivers changed" when one season was not in the graph; users never saw it, because a question about a year after 2024 is refused before any template runs | All 33 templates have a case that must return no rows (`test_template_returns_no_rows_when_data_is_missing`), and a new template cannot be added without one (`test_every_template_has_a_no_data_case`). `team_changes` returns no row for a missing season and keeps a true zero for two real seasons (`test_template_matches_pandas[team_changes]`, 1986 → 1997); "between 2024 and 2025" is refused, never answered as a zero (`test_season_after_2024_is_refused_not_answered_as_zero`) |
 | **Size of the field** (item 27, "What was the size of the 2010 driver field?") | routed to `season_points_table`; three models said "no data", ALLaM said "6 drivers" | routed to `season_overview`: 2010, 19 races, **27 drivers**, 12 constructors (routing: `test_size_of_the_field_gets_the_season_overview`, three wordings; values: `test_template_matches_pandas[season_overview]`) |
-| **The constructor in pit-stop answers** (item 22, "Which team did the quickest pit stop at the 2024 Bahrain Grand Prix?") | the rows had no constructor; three models said "no data", ALLaM named Leclerc's 24.069 s stop, the second quickest | each row names the constructor on the driver's result in that race: **Carlos Sainz, Ferrari, 23.866 s** (`test_template_matches_pandas[race_fastest_stops]`). In run6, gpt-oss-120b names Red Bull for the 2022 Monaco GP; qwen still said "no data" (section 12) |
+| **The constructor in pit-stop answers** (item 22, "Which team did the quickest pit stop at the 2024 Bahrain Grand Prix?") | the rows had no constructor; three models said "no data", ALLaM named Leclerc's 24.069 s stop, the second quickest | each row names the constructor on the driver's result in that race: **Carlos Sainz, Ferrari, 23.866 s** (`test_template_matches_pandas[race_fastest_stops]`). In run6, gpt-oss-120b names Red Bull for the 2022 Monaco GP; qwen still said "no data" (section 12). In run7, after the prompt change, both name Red Bull |
 | **Fastest and slowest stop** (item 21, "What was the slowest and fastest stop at the 2020 Austrian Grand Prix?") | only the 5 fastest stops; three models called the slowest of those five (Norris, 18.163 s) the slowest stop, and ALLaM also gave the wrong fastest (Pérez, 16.546 s); qwen said "no data" | new template `race_stop_extremes`: fastest **Hamilton, 16.365 s** (Mercedes), slowest regular stop **Sainz, 23.827 s** (McLaren); stops over 60 s (red flags, repairs) are counted, not ranked (`test_template_matches_pandas[race_stop_extremes]`, `test_stops_over_the_limit_are_counted_not_ranked`, `test_a_tied_slowest_stop_goes_to_the_earlier_lap`) |
 | **The debut in the driver profile** (item 30, "How old was Max Verstappen when he debuted?") | the profile had the first season only, so the models did date arithmetic: ALLaM 18, qwen 17, two said "no data" | the profile gives the first start, its date and the age then: **2015 Australian Grand Prix, 2015-03-15, 17** (`test_debut_is_the_first_start`, including Damon Hill, whose first entry was a non-qualification). In run6 both app models give Alonso's debut, the 2001 Australian Grand Prix |
 
@@ -842,10 +853,10 @@ python -m eval.intent_eval --sets intent_independent --tag indep_v8
 python -m eval.plot_intent_confusion --tag final
 python -m eval.qa_eval --tag routing_v8 --no-llm                    # QA routing only, no API calls
 python -m eval.qa_eval --tag run2 --styles zero,few                   # all models, zero- and few-shot
-python -m eval.qa_eval --tag run5 --models qwen/qwen3.8-27b,openai/gpt-oss-120b --styles zero
+python -m eval.qa_eval --tag run7 --models qwen/qwen3.8-27b,openai/gpt-oss-120b --styles zero
 python -m eval.qa_eval --tag run2 --rescore                           # re-score saved answers, no new LLM calls
 python -m eval.prediction_eval        # 6 explanation cases x 4 models
-python -m eval.error_analysis           # five error stages from run5, run6 and the rating sheet (Neo4j, no LLM)
+python -m eval.error_analysis           # five error stages from run7 and the rating sheet (Neo4j, no LLM)
 python -m eval.qualitative_sheet      # prints the 40 items and writes the sheet
 python -m pytest -q                   # graph tests need Neo4j; followups/routing/intent_rules tests do not
 ```

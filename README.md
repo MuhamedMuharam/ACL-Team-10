@@ -192,10 +192,10 @@ before the race date. The actual finish is shown next to the prediction for comp
 | what | script | result file |
 |---|---|---|
 | intent classifiers, 60 labelled + 50 held-out + 20 fresh questions | `eval/intent_eval.py` | `intent_intent_*_final.txt`, `*_v7.txt`, `*_v8.txt` |
-| QA: 73 items (44 standard, 9 follow-up, 5 ambiguous, 5 out-of-scope, 6 empty, 4 prediction; runs 1-4 used the first 42, items 43-63 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race, items 64-73 the template fixes and the prediction view) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt`, `qa_run5_summary.txt`, `qa_run6_summary.txt` |
+| QA: 73 items (44 standard, 9 follow-up, 5 ambiguous, 5 out-of-scope, 6 empty, 4 prediction; runs 1-4 used the first 42, items 43-63 cover the one-race / one-circuit / whole-season templates, the circuit and team filters, a typo and a renamed race, items 64-73 the template fixes and the prediction view) + 8 insufficient-context probes (20 in run4), 4 models x zero/few-shot | `eval/qa_eval.py` | `qa_run2_summary.txt`, `qa_run4_probes_summary.txt`, `qa_run5_summary.txt`, `qa_run6_summary.txt`, `qa_run7_summary.txt` |
 | before/after on the weakest metric | `eval/qa_eval.py` (run1 vs run2) | `before_after_refusal.txt` |
 | prediction explanations: 6 test-season cases x 4 models | `eval/prediction_eval.py` | `prediction_eval_summary.txt` |
-| error analysis by the five error stages (run5, run6, rating sheet) | `eval/error_analysis.py` | `error_analysis_stages.txt` (earlier: `error_analysis_run2.txt`) |
+| error analysis by the five error stages (run7, rating sheet) | `eval/error_analysis.py` | `error_analysis_stages.txt` (earlier: `error_analysis_run2.txt`) |
 | qualitative sheet: 4 questions x 10 intents x every model, rated by two people | `eval/qualitative_sheet.py` | `qualitative_sheet.md` / `.csv` |
 
 Gold facts are never typed by hand: each QA item names the correct template and parameters, and the gold values are
@@ -233,15 +233,19 @@ dropped by one or two partial answers. Full table: `before_after_refusal.txt`.
 with the deployed prompt (`qa_run4_probes_summary.txt`). Zero-shot: qwen, gpt-oss-120b and gpt-oss-20b refuse 20/20,
 ALLaM 10/20. Few-shot: qwen and gpt-oss-120b 20/20, gpt-oss-20b 19/20, ALLaM 6/20. The ranking is the same as with 8.
 
-**Final check with the deployed setup (run5).** After the retrieval and follow-up changes, the two deployed models
-(zero-shot) were run on 60 QA items (51 answerable + 4 out-of-scope + 5 empty) and the 20 probes (`qa_run5_summary.txt`):
+**Final check with the deployed setup (run7).** With the current templates and prompt, the two deployed models
+(zero-shot) were run on all 73 QA items (58 reach a model) and the 20 probes (`qa_run7_summary.txt`; routing 73/73):
 
 | model | correctness | faithfulness | refuses when rows lack the answer | false "no data" | latency | input tokens |
 |---|---|---|---|---|---|---|
-| qwen3.8-27b | 1.000 | 1.000 | 1.000 (20/20) | 0.000 | 467 ms | 552 |
-| gpt-oss-120b | 1.000 | 1.000 | 1.000 (20/20) | 0.000 | 385 ms | 567 |
+| qwen3.8-27b | 0.983 | 1.000 | 1.000 (20/20) | 0.017 | 631 ms | 560 |
+| gpt-oss-120b | 0.974 | 1.000 | 1.000 (20/20) | 0.000 | 829 ms | 574 |
 
-Routing was 60/60. Two items (`dp5`, `sh5`) first scored 0.98 because their gold fields asked for more than the
+One of gpt-oss-120b's three marked-down answers is a fault in the test item (report section 10.2).
+
+**Earlier final run (run5).** 60 QA items (51 answerable + 4 out-of-scope + 5 empty) and the 20 probes
+(`qa_run5_summary.txt`): both models scored 1.000 on correctness and faithfulness and refused 20/20.
+Routing in run5 was 60/60. Two items (`dp5`, `sh5`) first scored 0.98 because their gold fields asked for more than the
 question (the grid slot for "where did Norris finish?", the winning drivers for "which races did Ferrari win?").
 The test set was corrected and the saved answers re-scored without new LLM calls; the summary as run is kept in
 `qa_run5_summary_as_run.txt`.
