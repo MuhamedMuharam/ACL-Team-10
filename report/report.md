@@ -494,7 +494,7 @@ insufficient-context probes in run2 (the first 42 QA items), 20 probes in run4, 
 * **Explanation fidelity**: share of the 3 largest |SHAP| features that the explanation names (section 10.3).
 * **Mean latency, mean input and output tokens** per answer.
 
-### 10.1 Zero-shot vs few-shot, all four models (run2, deployed prompt; `qa_run2_summary.txt`)
+### 10.1 Zero-shot vs few-shot, all four models (run2 prompt; `qa_run2_summary.txt`)
 
 | model | style | correctness | faithfulness | insufficient refusal | false "no data" | latency (ms) | input tokens | output tokens |
 |---|---|---|---|---|---|---|---|---|
@@ -859,7 +859,7 @@ python -m eval.qa_eval --tag run7 --models qwen/qwen3.8-27b,openai/gpt-oss-120b 
 python -m eval.qa_eval --tag run2 --rescore                           # re-score saved answers, no new LLM calls
 python -m eval.prediction_eval        # 6 explanation cases x 4 models
 python -m eval.error_analysis           # five error stages from run7 and the rating sheet (Neo4j, no LLM)
-python -m eval.qualitative_sheet      # prints the 40 items and writes the sheet
+python -m eval.qualitative_sheet --zero-shot   # prints the 40 items and writes the sheet
 python -m pytest -q                   # graph tests need Neo4j; followups/routing/intent_rules tests do not
 ```
 

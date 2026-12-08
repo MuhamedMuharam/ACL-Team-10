@@ -230,7 +230,7 @@ models stayed at 1.000 except ALLaM (0.500); ALLaM few-shot got worse (0.500 →
 dropped by one or two partial answers. Full table: `before_after_refusal.txt`.
 
 **More probes (run4).** 8 probes were few (one wrong refusal moved the rate by 0.125), so we added 12 and ran all 20
-with the deployed prompt (`qa_run4_probes_summary.txt`). Zero-shot: qwen, gpt-oss-120b and gpt-oss-20b refuse 20/20,
+with the run2 prompt (`qa_run4_probes_summary.txt`). Zero-shot: qwen, gpt-oss-120b and gpt-oss-20b refuse 20/20,
 ALLaM 10/20. Few-shot: qwen and gpt-oss-120b 20/20, gpt-oss-20b 19/20, ALLaM 6/20. The ranking is the same as with 8.
 
 **Final check with the deployed setup (run7).** With the current templates and prompt, the two deployed models

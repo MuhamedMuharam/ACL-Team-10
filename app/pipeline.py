@@ -110,7 +110,7 @@ class Assistant:
             text, re.I)
 
     # ------------------------------------------------------------------ main
-    def handle(self, session: Session, message, models=None, few_shot=True, call_llm=True):
+    def handle(self, session: Session, message, models=None, few_shot=False, call_llm=True):
         t0 = time.perf_counter()
         turn = {"time": datetime.now().isoformat(timespec="seconds"), "message": message, "cache_before": self.cache_view(session)}
         forced = {}
