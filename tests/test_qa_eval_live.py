@@ -38,8 +38,8 @@ BEARMAN = "Can Bearman get a podium at the 2024 Saudi Arabian Grand Prix?"
     (NORRIS, {"driverId": 846, "raceId": 1134, "given": {"grid_pos": 1}}, False),          # wrong race
     (BEARMAN, {"driverId": 860, "raceId": 1122, "given": {}, "inputs": {"experience": 0}}, True),
     (BEARMAN, {"driverId": 860, "raceId": 1122, "given": {}, "inputs": {"experience": 3}}, False),
-    ("Will Hamilton get a podium?", {"missing": "Which race?"}, True),
-    ("Will Hamilton get a podium?", {"missing": "Which driver"}, False),
+    ("Will Lewis Hamilton get a podium?", {"missing": "Which race?"}, True),
+    ("Will Lewis Hamilton get a podium?", {"missing": "Which driver"}, False),
     (BEARMAN, {"missing": "Which race?"}, False),                                          # answered, did not ask
     ("Who won the 2019 German Grand Prix?", {"driverId": 1, "raceId": 1020, "given": {}}, False),  # not a prediction
 ])

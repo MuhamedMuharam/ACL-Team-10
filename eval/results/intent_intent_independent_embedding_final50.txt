@@ -1,0 +1,43 @@
+embedding classifier on intent_independent (final50)
+n = 50 | accuracy = 0.740 | asked to rephrase = 0.160
+
+confusion matrix (rows = true intent, columns = predicted; ASK = asked the user to rephrase)
+      DP  CP  H2H  RF  QG  PS  SH  PROF  PRED  OOS  ASK
+DP     2   0    1   1   0   0   0     0     0    0    1
+CP     0   4    0   0   0   0   0     0     0    0    1
+H2H    0   0    4   0   0   0   0     0     0    0    1
+RF     0   0    0   3   0   0   0     0     0    0    2
+QG     1   0    0   0   3   0   0     0     0    0    1
+PS     0   0    0   0   0   4   0     0     0    0    1
+SH     0   1    0   0   0   0   3     0     0    0    1
+PROF   0   0    0   0   0   0   0     5     0    0    0
+PRED   0   0    0   0   0   0   0     0     5    0    0
+OOS    0   0    0   0   0   0   1     0     0    4    0
+
+per-intent accuracy
+intent
+driver_performance         0.4
+constructor_performance    0.8
+head_to_head               0.8
+race_facts                 0.6
+qualifying_grid            0.6
+pit_stops                  0.8
+season_history             0.6
+driver_profile             1.0
+podium_prediction          1.0
+out_of_scope               0.8
+
+errors:
+  [driver_performance -> nan] what's Lewis Hamilton's average finishing position at Silverstone over his career
+  [race_facts -> nan] who took the win at Monza in 2018?
+  [qualifying_grid -> driver_performance] how many places did Alonso gain on average from the grid to the finish in 2012?
+  [pit_stops -> nan] how many stops did Perez make in Singapore 2022 and how long were they on average?
+  [driver_performance -> race_facts] Where did Pierre Gasly finish at the 2020 Italian Grand Prix?
+  [constructor_performance -> nan] Looking only at Spa, how many victories belong to Ferrari?
+  [head_to_head -> nan] In their years together at Red Bull, did Vettel or Webber tend to start further up the grid?
+  [race_facts -> nan] I'd like the three names on the rostrum in the 1996 Monaco Grand Prix.
+  [qualifying_grid -> nan] How many times did Bottas qualify on the front spot in 2019?
+  [season_history -> constructor_performance] Can I see the teams ordered by their points totals for 2009?
+  [driver_performance -> head_to_head] Did Jean Alesi ever win a Grand Prix while driving for Ferrari?
+  [season_history -> nan] List the winner of every round of the 1999 season, starting with the opener.
+  [out_of_scope -> season_history] How many people attended the 2015 Mexican Grand Prix?

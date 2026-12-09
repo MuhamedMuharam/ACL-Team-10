@@ -10,9 +10,7 @@ carries the graph id (driverId, constructorId, circuitId, raceId).
   years         "in 2021", "2014-2021", "between 2014 and 2021", "from 2014 to 2021", "before 2020", "since 2015"
 
 Ambiguity (e.g. "Schumacher" = Michael, Ralf or Mick): candidates are first narrowed to drivers who raced
-in the question's year range; if more than one is left the mention is returned as ambiguous and the app asks.
-One exception, documented in the README: if one candidate has at least 10x the race entries of every other
-(e.g. Lewis vs. Duncan Hamilton, 356 vs. 5), that driver is taken and the assumption is shown in the trace.
+in the question's year range and for the named team. If these facts do not identify one driver, the app asks.
 """
 import difflib
 import os
@@ -25,7 +23,6 @@ import pandas as pd
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(REPO, "data")
 YEAR_MIN, YEAR_MAX = 1950, 2024
-DOMINANCE = 10
 
 CONSTRUCTOR_ALIASES = {
     "mercedes amg": 131, "mercedes-amg": 131, "amg": 131, "merc": 131, "silver arrows": 131,
@@ -126,7 +123,10 @@ class EntityExtractor:
         self.constructor_entries = ry.groupby("constructorId").size().to_dict()
         span = ry.groupby("driverId")["year"].agg(["min", "max"])
         self.driver_years = {i: (int(r["min"]), int(r["max"])) for i, r in span.iterrows()}
-        self.driver_teams = ry.groupby("driverId")["constructorId"].agg(set).to_dict()
+        self.driver_seasons = {
+            driver: list(zip(entries.year, entries.constructorId))
+            for driver, entries in ry[["driverId", "year", "constructorId"]].drop_duplicates().groupby("driverId")
+        }
         cspan = ry.groupby("constructorId")["year"].agg(["min", "max"])
         self.constructor_years = {i: (int(r["min"]), int(r["max"])) for i, r in cspan.iterrows()}
         self.driver_name = {r.driverId: f"{r.forename} {r.surname}" for r in d.itertuples()}
@@ -263,27 +263,27 @@ class EntityExtractor:
                 out.append("YEAR" if re.fullmatch(r"(19|20)\d{2}", toks[i]) else toks[i]); i += 1
         return " ".join(out)
 
-    def _resolve_driver(self, p, ids, yf, yt, notes):
+    def driver_candidates(self, ids, yf, yt, constructor=None):
+        """Keep names supported by actual entries in the supplied season(s) and team."""
         ids = sorted(ids)
-        if len(ids) > 1 and yf is not None:
-            act = [i for i in ids if self.driver_years.get(i, (0, 0))[1] >= yf and self.driver_years.get(i, (9999, 0))[0] <= yt]
-            ids = act or ids
-        if len(ids) > 1:
-            n = sorted(((self.entries.get(i, 0), i) for i in ids), reverse=True)
-            if n[0][0] >= DOMINANCE * max(n[1][0], 1):
-                notes.append(f"'{p}' read as {self.driver_name[n[0][1]]} ({n[0][0]} race entries; "
-                             f"other {p.title()}s have at most {n[1][0]}). Use the full name for another driver.")
-                ids = [n[0][1]]
-        return ids
+        if len(ids) <= 1 or (yf is None and constructor is None):
+            return ids
+        matches = [i for i in ids if any((yf is None or yf <= year <= yt)
+                   and (constructor is None or team == constructor)
+                   for year, team in self.driver_seasons.get(i, ()))]
+        return matches or ids  # Conflicting context: let the user identify the driver.
 
-    def extract(self, text):
+    def extract(self, text, choices=None, cached_years=None):
         e = Entities()
         e.year_from, e.year_to, e.years = self.years(text)
         e.pronoun = bool(re.search(r"\b(he|his|him|himself|she|her|they|their|them)\b", text.lower()))
-        seen_drivers, seen_pos = [], {}
+        choices = choices or {}  # explicit clarification choices by word position in the original question
+        drivers = []
         found = self.mentions(text)
         covered = {pos + k for p, _, pos in found for k in range(len(p.split()))}
         for p, cands, pos in found:
+            if pos in choices:
+                cands = {choices[pos]}
             types = {t for t, _ in cands}
             if "race_name" in types:
                 e.race_name = next(i for t, i in cands if t == "race_name")
@@ -322,31 +322,37 @@ class EntityExtractor:
                 else:
                     e.ambiguous.append(Mention(p, "circuit", ids, pos))
             elif "driver" in types:
-                ids = self._resolve_driver(p, {i for t, i in cands if t == "driver"}, e.year_from, e.year_to, e.notes)
-                if len(ids) == 1:
-                    if ids[0] not in seen_drivers:
-                        seen_drivers.append(ids[0]); seen_pos[ids[0]] = pos
-                else:
-                    e.ambiguous.append(Mention(p, "driver", ids, pos))
-        if e.constructor is not None:
-            # second narrowing: a named team keeps only the candidates who drove for it ("Verstappen at Red Bull" = Max)
-            for m in [m for m in e.ambiguous if m.type == "driver"]:
-                left = [i for i in m.candidates if e.constructor in self.driver_teams.get(i, set())]
-                if len(left) == 1:
-                    e.ambiguous.remove(m)
-                    if left[0] not in seen_drivers:
-                        seen_drivers.append(left[0]); seen_pos[left[0]] = m.start
-                    e.notes.append(f"'{m.text}' taken as {self.driver_name[left[0]]}, the only one who drove for "
-                                   f"{self.constructor_name[e.constructor]}.")
-            seen_drivers.sort(key=lambda i: seen_pos[i])
-        e.drivers = seen_drivers
+                drivers.append(Mention(p, "driver", [i for t, i in cands if t == "driver"], pos))
         for w, name, pos in self.typo_mentions(text, covered):
             cands = self.phrases[name]
             typ = "driver" if any(t == "driver" for t, _ in cands) else ("constructor" if any(t == "constructor" for t, _ in cands) else "circuit")
             ids = sorted({i for t, i in cands if t == typ})
-            if typ == "driver":
-                ids = self._resolve_driver(name, set(ids), e.year_from, e.year_to, [])   # years narrow it, no dominance note
-            e.ambiguous.append(Mention(w, typ, ids, pos, note=f"typo:{name}"))
+            if pos in choices:
+                typ, chosen = choices[pos]
+                if typ == "driver":
+                    drivers.append(Mention(w, typ, [chosen], pos))
+                elif typ == "constructor":
+                    e.constructor = chosen
+                elif typ == "circuit":
+                    e.circuit = chosen
+            elif typ == "driver":
+                drivers.append(Mention(w, typ, ids, pos, note=f"typo:{name}"))
+            else:
+                e.ambiguous.append(Mention(w, typ, ids, pos, note=f"typo:{name}"))
+        year_from, year_to = (e.year_from, e.year_to)
+        if year_from is None and cached_years:
+            year_from, year_to = cached_years
+        for m in sorted(drivers, key=lambda mention: mention.start):
+            candidates = self.driver_candidates(m.candidates, year_from, year_to, e.constructor)
+            if len(candidates) == 1 and not m.note:
+                driver = candidates[0]
+                if driver not in e.drivers:
+                    e.drivers.append(driver)
+                if len(m.candidates) > 1:
+                    e.notes.append(f"'{m.text}' matched {self.driver_name[driver]} using the team or season context.")
+            else:
+                m.candidates = candidates
+                e.ambiguous.append(m)
         if not e.race_name:
             m = re.search(r"\b([a-z]+(?: [a-z]+)?) grand prix\b", norm(text))
             if m:

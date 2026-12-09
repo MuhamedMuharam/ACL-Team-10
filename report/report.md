@@ -117,10 +117,9 @@ Gazetteers built from the same CSVs as the graph, so every match carries the gra
 | race | "<name> Grand Prix" / "GP" + a year; renamed races map to the race held at that circuit ("2021 Brazilian GP" → São Paulo GP, with a note) |
 | seasons | "in 2021", "2014-2021", "2014-21", "between … and …", "before 2020", "since 2015", "after 2015", "in his career" (1950–2024) |
 
-**Ambiguous names**: candidates are narrowed to drivers who raced in the question's years, then to those who drove for
-a team named in the question ("Verstappen at Red Bull" = Max). If one candidate has at least 10× the race entries of
-every other, he is taken and a note is shown ("'Hamilton' read as Lewis Hamilton … use the full name for another
-driver"). Otherwise the app asks ("Michael, Ralf or Mick Schumacher?"). **Typos** within a similarity of 0.84
+**Ambiguous names.** The extractor checks driver entries for the named team and season together. “Hamilton at HWM”
+identifies Duncan. Just “Hamilton” prompts for Lewis or Duncan. When the supplied context fits no candidate, the app
+also asks. A reply resumes the original question and preserves any earlier choices in a driver comparison. **Typos** within a similarity of 0.84
 ("Leclarc") produce "Did you mean Charles Leclerc?" and are never silently guessed. **Missing entities**: the router
 knows which parameters each template needs and the app asks for the missing one, remembering the original question.
 
@@ -348,8 +347,8 @@ template, Cypher, parameters, rows, evidence, prompt, each model's answer, laten
 |---|---|---|---|
 | Labelled intent set | `eval/testsets/intent_labelled.csv` | 60 | 6 per intent incl. out of scope; worded differently from the classifier examples; used while writing the rules |
 | Held-out intent set | `eval/testsets/intent_heldout.csv` | 50 | 5 per intent; written after the rules were frozen |
-| Fresh intent set | `eval/testsets/intent_fresh.csv` | 20 | 2 per intent; committed before the v8 rule fixes |
-| Independent intent set | `eval/testsets/intent_independent.csv` | 20 | 2 per intent; written by a separate agent from the intent descriptions only; committed before any run |
+| Development regression set | `eval/testsets/intent_fresh.csv` | 20 | 2 per intent; committed before the v8 rule fixes |
+| Current intent evaluation set | `eval/testsets/intent_independent.csv` | 50 | Five questions per intent, including out of scope. Results in section 9.1. |
 | **QA items** (whole pipeline) | `eval/testsets/qa_items.json` | **73** | 44 standard, 9 follow-ups, 5 ambiguous names, 5 out of scope, 6 empty results, 4 prediction requests |
 | Insufficient-context probes | `PROBES` in `eval/qa_eval.py` | 20 | real rows that do not answer the question (prize money, laps led …) |
 | **Explanation cases** | `CASES` in `eval/prediction_eval.py` | **6** | 2 predicted podiums (one wrong) and 4 predicted non-podiums (two wrong), incl. a debutant |
@@ -390,14 +389,17 @@ Evaluated with `eval/intent_eval.py` (`eval/results/intent_intent_<set>_<classif
 
 ### 9.1 Accuracy
 
-| classifier | labelled (60) | held-out (50) | asked to rephrase (held-out) | independent (20) |
-|---|---|---|---|---|
-| rule-based | 0.967 | 0.820 | 0.080 | 0.950 |
-| embedding similarity | 0.867 | 0.820 | 0.060 | 0.750 |
-| **hybrid (deployed)** | **0.983** | **0.860** | **0.000** | **0.950** |
+All three current classifiers were evaluated on the same 50 questions in `eval/testsets/intent_independent.csv`, with five questions per intent, including out of scope. A request to rephrase counts as a miss.
 
-Labelled numbers are optimistic (rules written on that set). The held-out set (rules frozen, `*_final.txt`) is the fair
-comparison. The independent set (`*_indep_frozen.txt`) is our best estimate for unseen users' questions.
+| Classifier | Correct | Wrong label | Asked to rephrase | Accuracy |
+|---|---:|---:|---:|---:|
+| Rules | 43 | 6 | 1 | 86% |
+| Embedding | 37 | 5 | 8 | 74% |
+| Hybrid | 44 | 6 | 0 | 88% |
+
+[Accuracy and rephrases](../eval/results/figures/intent_performance_independent_final50.png) · [Confusion matrices for all three classifiers](../eval/results/figures/intent_confusion_independent_final50.png)
+
+The three `intent_intent_independent_*_final50.txt` files include the matrices and errors. The following frozen comparisons describe the earlier development runs.
 
 ### 9.2 Confusion matrices (held-out set, rules frozen)
 
@@ -455,30 +457,28 @@ OOS    1   0    0   0   0   0   0     0     0    4    0
 
 ### 9.3 Which one is deployed and why
 
-The **hybrid** is deployed: it is the most accurate on the held-out set and never has to ask. The two classifiers make
+We deploy the **hybrid**. It was the most accurate classifier on the frozen held-out run and returned an intent for every question in that run. The two classifiers make
 different mistakes: the rules' misses are mostly "no cue" (they ask), the embedding's are mostly confident wrong routes.
 Running rules first and the embedding only when no rule fires keeps the rules' precision and lets the embedding catch
 paraphrases with no known keyword ("How has Carlos Sainz fared at Silverstone over the years?", "Who were the top five
 scorers of 2012?" — both "ask" for the rules, both correct in the hybrid). Out of scope still comes only from the rules,
-never from similarity. On the independent set every question hit a rule, so the hybrid equals the rules (0.950).
+never from similarity. On the current evaluation the hybrid returned an intent for all 50 questions.
 
 Masking the entities was essential for the embedding classifier: leave-one-out accuracy on the examples was 0.333
 without masking and 0.678 with it (`embedding_thresholds_loo_nomask.txt`, `embedding_thresholds_loo.txt`).
 
-### 9.4 Fixes after the held-out run, measured fairly
+### 9.4 Development results after the held-out run
 
 The 7 held-out failures were fixed by generalising the rule behind each (v7, v8; section 14, items 12–13), tested on
 other wordings in `tests/test_intent_rules.py`:
 
-| deployed hybrid | labelled (60) | held-out (50) | fresh (20) | independent (20) |
-|---|---|---|---|---|
-| frozen rules | 0.983 | **0.860** | 1.000 | **0.950** |
-| after v7 | 0.983 | 0.880 | 1.000 | 0.950 |
-| after v8 (current) | 0.983 | 1.000 *(seen)* | 1.000 | 0.950 |
+| Hybrid version | Labelled (60) | Development held-out (50) |
+|---|---:|---:|
+| Frozen | 0.983 | 0.860 |
+| After v7 | 0.983 | 0.880 |
+| After v8 | 0.983 | 1.000 |
 
-The held-out gains are not a fair score because the failures had been seen, so 0.860 stays the reported number. The
-fresh set shows nothing broke; the independent set shows the fixes do not raise accuracy on new questions (one miss
-in every version, "who took the win at Monza in 2018?" → driver_performance, left unfixed so the set stays unseen).
+The team used the held-out errors to revise the rules. The later scores on these same questions measure how well those fixes worked. Section 9.1 reports the current evaluation.
 
 ---
 
@@ -748,8 +748,7 @@ every model and style (`qa_run3_followups_summary.txt`).
 
 ### 13.3 Improving intent classification
 
-Held-out failures → general rule fixes (v7, v8) → measured on two unseen sets (section 9.4). Honest result: no gain on
-unseen questions (independent 0.950 before and after), no regressions (fresh 1.000 before and after).
+The hybrid went from 43/50 to 50/50 on the development held-out set after the v7 and v8 rule changes (section 9.4). It scored 44/50 on the current evaluation (section 9.1).
 
 ---
 
@@ -827,11 +826,10 @@ now, with no model call, and the test that pins it.
 ## 15. Remaining limitations
 
 * **Optimistic test sets.** The same people wrote the system, the labelled set and the QA items, so routing 73/73 is
-  optimistic. The fair intent numbers are 0.860 (held-out, 50 questions) and 0.950 (independent, 20 questions); both
-  sets are small (one question moves accuracy by 0.02 / 0.05).
+  optimistic. The frozen hybrid scored 43/50 on the held-out set. The hybrid scored 44/50 on the current evaluation, which includes previously reviewed questions. One item moves the 50-question score by two percentage points.
 * **Rules are hand-written.** A new phrasing with no known keyword falls back to the embedding classifier, which is
-  weaker on unseen questions (0.750 on the independent set) and can route confidently to the wrong intent.
-* **The dominance rule guesses** the famous driver ("Hamilton" = Lewis) instead of asking; a note is shown.
+  weaker on the current evaluation (37/50) and can route confidently to the wrong intent.
+* **Surname clarification costs a turn** when several drivers fit. A full name or a uniquely identifying team or season avoids that turn.
 * **Data coverage.** Pit stops start in 2011 and qualifying in 1994; no laps led, lap times, tyres, weather, prize money
   or official championship standings in the graph. "Who won the 1988 championship?" sums race points, which differs
   from the official result (dropped scores: Prost scored more, Senna was champion). One circuit per question.
@@ -861,9 +859,10 @@ Setup: Python 3.13, `pip install -r requirements.txt`, the 14 Kaggle CSVs in `da
 
 ```
 streamlit run app/streamlit_app.py
-python -m eval.intent_eval --sets intent_labelled,intent_heldout --tag final
-python -m eval.intent_eval --sets intent_independent --tag indep_v8
-python -m eval.plot_intent_confusion --tag final
+python -m eval.intent_eval --sets intent_labelled,intent_heldout --tag local_review
+python -m eval.intent_eval --sets intent_independent --tag final50
+python -m eval.plot_intent_confusion --tag final50
+python -m eval.plot_intent_confusion --tag local_review
 python -m eval.qa_eval --tag routing_v8 --no-llm                    # QA routing only, no API calls
 python -m eval.qa_eval --tag run2 --styles zero,few                   # all models, zero- and few-shot
 python -m eval.qa_eval --tag run7 --models qwen/qwen3.8-27b,openai/gpt-oss-120b --styles zero

@@ -1,7 +1,7 @@
 [
  {"id": "dp1", "type": "standard", "turns": ["How many podiums did Leclerc get in 2022?"],
   "gold": {"template": "driver_summary", "params": {"driverId": 844, "yearFrom": 2022, "yearTo": 2022}, "fields": ["podiums"], "rows": 1}},
- {"id": "dp2", "type": "standard", "turns": ["How many wins did Hamilton have at Silverstone before 2020?"],
+ {"id": "dp2", "type": "standard", "turns": ["How many wins did Hamilton have at Silverstone before 2020?", "Lewis"],
   "gold": {"template": "driver_at_circuit", "params": {"driverId": 1, "circuitId": 9, "yearFrom": 1950, "yearTo": 2019}, "fields": ["wins"], "rows": 1}},
  {"id": "dp3", "type": "standard", "turns": ["What was Sebastian Vettel's points total in 2013?"],
   "gold": {"template": "driver_summary", "params": {"driverId": 20, "yearFrom": 2013, "yearTo": 2013}, "fields": ["points"], "rows": 1}},
@@ -15,7 +15,7 @@
   "gold": {"template": "constructor_retirements", "params": {"constructorId": 210, "yearFrom": 2018, "yearTo": 2022}, "fields": ["status", "entries"], "rows": 2}},
  {"id": "h2h1", "type": "standard", "turns": ["Who finished ahead more often, Norris or Ricciardo at McLaren?"],
   "gold": {"template": "h2h_race", "params": {"driverId": 846, "driverId2": 817, "constructorId": 1}, "fields": ["a_ahead", "b_ahead"], "rows": 1}},
- {"id": "h2h2", "type": "standard", "turns": ["Hamilton vs Bottas in qualifying as teammates"],
+ {"id": "h2h2", "type": "standard", "turns": ["Hamilton vs Bottas in qualifying as teammates", "Lewis"],
   "gold": {"template": "h2h_qualifying", "params": {"driverId": 1, "driverId2": 822}, "fields": ["a_ahead", "b_ahead"], "rows": 1}},
  {"id": "h2h3", "type": "standard", "turns": ["Leclerc against Sainz in races at Ferrari"],
   "gold": {"template": "h2h_race", "params": {"driverId": 844, "driverId2": 832, "constructorId": 6}, "fields": ["shared_races", "a_ahead", "b_ahead"], "rows": 1}},
@@ -137,5 +137,5 @@
   "gold": {"driverId": 846, "raceId": 1135, "given": {"grid_pos": 1}}},
  {"id": "pd3", "type": "prediction", "turns": ["Can Bearman get a podium at the 2024 Saudi Arabian Grand Prix?"],
   "gold": {"driverId": 860, "raceId": 1122, "given": {}, "inputs": {"experience": 0}}},
- {"id": "pd4", "type": "prediction", "turns": ["Will Hamilton get a podium?"], "gold": {"missing": "Which race?"}}
+ {"id": "pd4", "type": "prediction", "turns": ["Will Hamilton get a podium?", "Lewis"], "gold": {"missing": "Which race?"}}
 ]
