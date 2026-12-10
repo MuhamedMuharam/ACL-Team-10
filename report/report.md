@@ -129,9 +129,9 @@ Two approaches, compared on the same labelled set (section 9):
 
 * **Rule-based** (`preprocessing/intent_rules.py`): weighted regex patterns per intent, several paraphrases per idea
   ("how reliable", "finish rate", "dependable", "reached the chequered flag"), plus entity evidence (two drivers →
-  head-to-head; a team and no driver → constructor question; an explicit prediction cue wins). Out-of-scope patterns
-  (weather, salary, tyres, lap times, car specs, laps led, 2025+, non-F1) and "no F1 word or entity" give
-  `out_of_scope`.
+  head-to-head; a team and no driver → constructor question; an explicit prediction cue wins, except over an
+  out-of-scope topic). Out-of-scope patterns (weather, salary, tyres, lap times, car specs, laps led, the next race,
+  2025+, before 1950, non-F1) and "no F1 word or entity" give `out_of_scope`.
 * **Embedding similarity** (`preprocessing/intent_embed.py`): `BAAI/bge-small-en-v1.5`; entities are masked first
   ("who won the YEAR RACE"); 10 example phrasings per in-domain intent are embedded once; the score of an intent is the
   mean cosine similarity of its top-3 examples. If the best score is below **0.72** or less than **0.01** ahead of the
@@ -805,6 +805,12 @@ The hybrid went from 43/50 to 50/50 on the development held-out set after the v7
     question still said Leclerc and 2022. Changing only the quoted year made qwen answer. Every follow-up now also says
     what the rows are about (`test_followup_tells_the_model_what_the_rows_are_about_now`); both deployed models answer
     the chain, and the 9 follow-up items stay correct (`qa_run8_followups_summary.txt`).
+25. **A prediction word outvoted an out-of-scope topic.** "What are the chances of rain at Silverstone?" and "What are
+    the odds Leclerc gets a podium at the 2026 Monaco GP?" opened a prediction request ("Which driver should I
+    predict?", "no Monaco Grand Prix in 2026") because "chances"/"odds" beat the weather and 2025+ patterns. An
+    out-of-scope topic now always wins; a post-2024 prediction request is told the model can predict races from
+    1950–2024. "The next race", "how many tyres", "how fast is the car" and years before 1950 are also refused now.
+    None of the 263 questions in the test sets changed intent (`tests/test_intent_rules.py`).
 
 ### 14.1 What the rating sheet showed, before and after
 
@@ -833,6 +839,9 @@ now, with no model call, and the test that pins it.
 * **Data coverage.** Pit stops start in 2011 and qualifying in 1994; no laps led, lap times, tyres, weather, prize money
   or official championship standings in the graph. "Who won the 1988 championship?" sums race points, which differs
   from the official result (dropped scores: Prost scored more, Senna was champion). One circuit per question.
+* **No all-time leaderboard.** "Which driver has the most wins?" with no season, circuit or team gets "Which driver do
+  you mean?". Leaderboards exist per season ("Who led the points in 2023?"), per circuit ("Who has won the most at
+  Monza?") and per race; a ranking over all 75 seasons is not one of the templates.
 * **Metric limits.** Faithfulness only checks numbers and driver/team names; a wrong claim without a number ("his best
   season") is not caught, and a real number in the wrong place is missed (ALLaM said Jenson Button won once in 2011; he
   won 3 times, but 1, 2 and 3 are always allowed for wording like "top 3"). Only correctness catches that. The refusal

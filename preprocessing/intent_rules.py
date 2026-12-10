@@ -101,6 +101,10 @@ P = {
 OOS = [
     r"\b(weather|rain\w*|temperature|forecast for the weekend|sunny|wet race)\b", r"\b(salary|salaries|paid|contract|net worth|money|sponsor\w*|budget|cost|earn\w*|wages?)\b",
     r"\b(tyres?|tires?|compound|soft|medium|hard) (choice|strategy|used|compound)\b", r"\bwhich (tyres?|tires?)\b",
+    r"\bhow many (sets of )?(tyres?|tires?)\b|\b(tyres?|tires?) did\b",                    # no tyre data
+    r"\bhow fast (is|are|was|were|can|does|do)\b.*\bcars?\b|\b(max\w*|top) speed\b",       # car specs, not pit stops
+    r"\bnext (race|grand prix|gp|weekend|round)\b|\bthis weekend\b|\bupcoming\b",          # the future
+    r"\b(18\d\d|19[0-4]\d)\b",                                                              # before the first season
     r"\blap times?\b|\bfastest lap\b|\blap[- ]by[- ]lap\b|\bsector times?\b|\btop speed\b",
     r"\b(girlfriend|wife|married|instagram|twitter|social media|tickets?|merch\w*|movie|netflix|drive to survive)\b",
     r"\b(best|greatest|goat|favou?rite|overrated|underrated) (driver|team|ever)\b|\bof all time\b",
@@ -163,7 +167,9 @@ def classify(text, ents=None):
     # in v2 a Grand Prix name added enough race-fact evidence to outvote it (4 of 5 held-out prediction errors).
     if scores["podium_prediction"] >= 2.5 and not oos_or_strong_other(t):
         best = "podium_prediction"
-    if oos_hit and scores["podium_prediction"] < 2.5:
+    # an out-of-scope topic wins over a prediction word: "the chances of rain at Silverstone" is about the weather, and
+    # "the odds Leclerc podiums at the 2026 Monaco GP" is about a season after 2024, which the model cannot predict
+    if oos_hit:
         return {"intent": "out_of_scope", "score": 1.0, "scores": scores, "matched": [("out_of_scope", p) for p in oos_hit]}
     if scores[best] == 0:
         if not has_f1 and ents is not None and ents.year_from is None and not ents.pronoun:

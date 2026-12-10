@@ -26,3 +26,21 @@ def test_v8_general_patterns():
              ("Who led the most laps at Monza in 2019?", "out_of_scope")]
     for q, want in cases:
         assert classify(q)["intent"] == want, q
+
+
+def test_out_of_scope_topic_wins_over_a_prediction_word():
+    # "chances" / "odds" used to outvote the weather and post-2024 patterns and open the prediction form
+    for q in ["What are the chances of rain at Silverstone?",
+              "How likely is a wet race at Spa?",
+              "What are the odds Leclerc gets a podium at the 2026 Monaco GP?",
+              "Predict Leclerc at the 2025 Monaco Grand Prix",
+              "What is the probability Hamilton wins in 2027?",
+              "Who will win the next race?",
+              "How many tyres did Ferrari use in 2023?",
+              "How fast is a Ferrari F1 car?",
+              "Who won the 1949 British Grand Prix?"]:
+        assert classify(q)["intent"] == "out_of_scope", q
+    for q in ["What are the odds Leclerc gets a podium at the 2024 Monaco GP?",
+              "Predict Norris at the 2024 Miami Grand Prix starting from P3",
+              "How fast was Hamilton's quickest pit stop at the 2023 Qatar Grand Prix?"]:
+        assert classify(q)["intent"] != "out_of_scope", q

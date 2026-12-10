@@ -162,9 +162,15 @@ class Assistant:
                      "entities_named": sorted(ents.named_slots())})
 
         if intent == "out_of_scope":
-            late = re.search(r"\b(202[5-9]|2030)\b", message_to_parse)
+            late = re.search(r"\b(202[5-9]|2030|18\d\d|19[0-4]\d)\b", message_to_parse)
+            # "2026" as the reply to "Which race?" of a prediction request is a prediction request too
+            asks_prediction = re.search(r"\b(predict\w*|chances?|odds|probability|likel\w*|forecast)\b", message_to_parse, re.I) \
+                or (answering_slot and session.cache.get("intent") == "podium_prediction")
+            example = (f"I can predict a podium for a race from {YEAR_MIN} to {YEAR_MAX}, for example 'Predict Leclerc at the 2024 "
+                       "Monaco Grand Prix'.") if asks_prediction else \
+                f"Try a season from {YEAR_MIN} to {YEAR_MAX}, for example 'How many podiums did Leclerc get in 2022?'"
             text = (f"My knowledge graph covers {YEAR_MIN}-{YEAR_MAX}, so I have no data for {late.group(1)}. "
-                    f"Try a season up to {YEAR_MAX}, for example 'How many podiums did Leclerc get in 2022?'") if late else REFUSAL
+                    + example) if late else REFUSAL
             return self._finish(turn, session, "refuse", text, t0)                # cache untouched, no trace
         if follow and ents.ambiguous and ents.year_from is None and session.cache.get("yearFrom") is not None:
             years = (session.cache["yearFrom"], session.cache["yearTo"])

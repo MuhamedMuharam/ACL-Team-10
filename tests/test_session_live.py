@@ -76,6 +76,16 @@ def test_season_after_2024_is_refused_not_answered_as_zero(assistant):
     assert "template" not in t[0] and "prompt" not in t[0]          # no query ran and no prompt was built
 
 
+def test_prediction_after_2024_or_about_weather_is_refused(assistant):
+    t, _ = run(assistant, ["What are the odds Leclerc gets a podium at the 2026 Monaco GP?"])
+    assert t[0]["kind"] == "refuse" and "no data for 2026" in t[0]["text"] and "predict a podium" in t[0]["text"]
+    assert t[0]["cache"]["intent"] is None                          # the refusal leaves the cache untouched
+    t, _ = run(assistant, ["Predict Leclerc at Monaco", "2026"])             # the reply to "Which race?"
+    assert t[1]["kind"] == "refuse" and "predict a podium" in t[1]["text"]
+    t, _ = run(assistant, ["What are the chances of rain at Silverstone?"])
+    assert t[0]["kind"] == "refuse" and "prediction_request" not in t[0]
+
+
 def test_prediction_routes_to_prediction_view(assistant):
     t, _ = run(assistant, ["Predict Norris at the 2024 Miami Grand Prix starting from P3"])
     assert t[0]["kind"] == "predict"
