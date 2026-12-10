@@ -25,6 +25,7 @@ import re
 
 import numpy as np
 
+from preprocessing.entities import season_outside_coverage
 from preprocessing.intent_examples import EXAMPLES
 from preprocessing.intent_rules import F1_WORDS, OOS
 
@@ -82,6 +83,8 @@ class EmbeddingIntentClassifier:
     def classify(self, text, ents=None):
         t = text.lower()
         sc = self.scores(text)
+        if season_outside_coverage(t, ents) is not None:
+            return {"intent": "out_of_scope", "reason": "season outside coverage", "scores": sc}
         oos_hit = [p for p in OOS if re.search(p, t)]
         has_f1 = bool(re.search(F1_WORDS, t)) or (ents is not None and (ents.drivers or ents.constructor is not None or
                                                                         ents.circuit is not None or ents.race_name or ents.ambiguous))

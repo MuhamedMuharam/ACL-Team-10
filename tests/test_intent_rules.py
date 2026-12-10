@@ -44,3 +44,10 @@ def test_out_of_scope_topic_wins_over_a_prediction_word():
               "Predict Norris at the 2024 Miami Grand Prix starting from P3",
               "How fast was Hamilton's quickest pit stop at the 2023 Qatar Grand Prix?"]:
         assert classify(q)["intent"] != "out_of_scope", q
+
+
+def test_future_seasons_have_no_fixed_upper_cutoff():
+    for year in (2025, 2030, 2031, 2100, 9999):
+        assert classify(f"What are the odds Leclerc podiums at the {year} Monaco GP?")["intent"] == "out_of_scope"
+    assert classify("Who topped the standings in 2024-25?")["intent"] == "out_of_scope"
+    assert classify("Did Ferrari score more than 3000 points before 2024?")["intent"] != "out_of_scope"

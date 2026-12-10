@@ -10,6 +10,8 @@ intent None means "no intent cue": the pipeline then keeps the cached intent (fo
 """
 import re
 
+from preprocessing.entities import season_outside_coverage
+
 P = {
     "podium_prediction": [
         (r"\bpredict(ion|ed|s)?\b", 3), (r"\b(chance|chances|probability|likelihood|odds)\b", 2.5),
@@ -104,13 +106,12 @@ OOS = [
     r"\bhow many (sets of )?(tyres?|tires?)\b|\b(tyres?|tires?) did\b",                    # no tyre data
     r"\bhow fast (is|are|was|were|can|does|do)\b.*\bcars?\b|\b(max\w*|top) speed\b",       # car specs, not pit stops
     r"\bnext (race|grand prix|gp|weekend|round)\b|\bthis weekend\b|\bupcoming\b",          # the future
-    r"\b(18\d\d|19[0-4]\d)\b",                                                              # before the first season
     r"\blap times?\b|\bfastest lap\b|\blap[- ]by[- ]lap\b|\bsector times?\b|\btop speed\b",
     r"\b(girlfriend|wife|married|instagram|twitter|social media|tickets?|merch\w*|movie|netflix|drive to survive)\b",
     r"\b(best|greatest|goat|favou?rite|overrated|underrated) (driver|team|ever)\b|\bof all time\b",
     r"\b(recipe|cook\w*|football|soccer|basketball|nba|tennis|stock|bitcoin|crypto|capital of|president|homework|python code|poem|joke)\b",
     r"\b(engine (mode|map|supplier)|downforce|aero|setup|telemetry|horsepower|fuel load)\b",
-    r"\b(2025|2026|2027|2028|2029|2030|next season|next year)\b", r"\bpenalt(y|ies) (points|on (his|the) (super)?licen[cs]e)\b",
+    r"\b(next season|next year)\b", r"\bpenalt(y|ies) (points|on (his|the) (super)?licen[cs]e)\b",
     r"\b(overtakes?|overtaking moves|crash(es)? on lap|safety cars?|red flags?|radio)\b",
     r"\blaps? (led|in the lead)\b|\b(lead|led) (the most |\d+ |many )?laps\b|\blaps did .* lead\b",  # v8: no laps-led data
 ]
@@ -160,6 +161,9 @@ def classify(text, ents=None):
         if ents.drivers and not ents.circuit and not ents.race_name:
             scores["driver_performance"] += 0.5
     oos_hit = [p for p in OOS if re.search(p, t)]
+    year = season_outside_coverage(t, ents)
+    if year is not None:
+        oos_hit.append(f"season outside coverage: {year}")
     has_f1 = bool(re.search(F1_WORDS, t)) or (ents is not None and (ents.drivers or ents.constructor is not None or
                                                                     ents.circuit is not None or ents.race_name or ents.ambiguous))
     best = max(scores, key=lambda k: scores[k])

@@ -24,6 +24,61 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(REPO, "data")
 YEAR_MIN, YEAR_MAX = 1950, 2024
 
+
+_RACING_CONTEXT = re.compile(
+    r"\b(seasons?|championships?|standings|grand prix|gp|"
+    r"rac(?:e[ds]?|ing)|rounds?|wins?|won|victories|podiums?|points|qualif\w*|poles?|grid|"
+    r"pit stops?|finish\w*|entries|competed|drove|predict\w*)\b", re.I)
+_YEAR_FOLLOWUP = re.compile(
+    r"\s*(?:(?:and|what about|how about)\s+)?(?:(?:in|before|after|since|until|from|between)\s+)?"
+    r"\d{4}(?:\s*(?:[-–—]|to|and)\s*\d{2,4})?\s*[?.!]?\s*", re.I)
+_BIRTH_DATE = re.compile(
+    r"\b(?:born|birth(?:day| date| year)?|date of birth|year of birth)\s*[:=]?\s*"
+    r"(?:(?:was|is|in|on|before|after|between|from|the)\s+)*(?:\d{1,2}[- /,.]+)?"
+    r"(?:[a-z]+[ ,./-]+)?(?:\d{1,2}[ ,./-]+)?\d{4}\b(?:\s*(?:and|to|[-–—])\s*\d{4}\b)?"
+    r"|\b\d{4}[- ]born\b", re.I)
+
+
+def _season_mentions(text, named_subject=False):
+    """Recognise year mentions that can supply a racing time filter."""
+    birth_question = re.search(r"\b(born|birth\w*|age|how old)\b", text, re.I)
+    subject = named_subject or re.search(r"\b(f1|formula (?:one|1)|circuits?|tracks?|drivers?|teams?|constructors?)\b", text, re.I)
+    race_scope = _RACING_CONTEXT.search(text) or _YEAR_FOLLOWUP.fullmatch(text) or (subject and not birth_question)
+    for match in re.finditer(r"\b(\d{4})\b(?:\s*[-–—]\s*(\d{2})\b)?", text):
+        # A four-digit quantity can occur in an otherwise valid historical question.
+        year = int(match[1])
+        unit = re.match(r"\s+(?:points|laps|wins|podiums|entries|milliseconds)\b(?![- ](?:table|standings|leaderboard|wise)\b)",
+                        text[match.end():], re.I)
+        if unit and (not YEAR_MIN <= year <= YEAR_MAX or re.search(
+                r"\b(?:scored?|over|under|than|total of|earned|have|had|reached|completed|with)\s*$",
+                text[:match.start()], re.I)):
+            continue
+        if year >= YEAR_MIN or race_scope:
+            yield match
+
+
+def season_outside_coverage(text, ents=None):
+    """Check the requested race years, accounting for exclusive before/after bounds."""
+    named_subject = ents and (ents.drivers or ents.ambiguous or ents.constructor is not None or
+                              ents.circuit is not None or ents.race_name)
+    for match in _season_mentions(_BIRTH_DATE.sub(" ", text), named_subject):
+        year = int(match[1])
+        if year > YEAR_MAX:
+            return year
+        prefix = match.string[:match.start()]
+        if re.search(r"\b(?:before|prior to|earlier than)\s+(?:the\s+)?$", prefix, re.I):
+            year -= 1
+        elif re.search(r"\bafter\s+(?:the\s+)?$", prefix, re.I):
+            year += 1
+        if year < YEAR_MIN:
+            return year
+        if match[2]:
+            end = int(match[1][:2] + match[2])
+            if end > YEAR_MAX:
+                return end
+    return None
+
+
 CONSTRUCTOR_ALIASES = {
     "mercedes amg": 131, "mercedes-amg": 131, "amg": 131, "merc": 131, "silver arrows": 131,
     "scuderia ferrari": 6, "red bull racing": 9, "rbr": 9, "aston": 117, "alpine": 214, "haas": 210,
@@ -180,12 +235,13 @@ class EntityExtractor:
                                    and any(t in ("driver", "constructor", "circuit") for t, _ in c))
 
     # ------------------------------------------------------------------ years
-    def years(self, text):
-        t = text.lower().replace("–", "-").replace("—", "-")
-        yrs = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", t)]
+    def years(self, text, named_subject=False):
+        t = _BIRTH_DATE.sub(" ", text.lower()).replace("–", "-").replace("—", "-")
+        mentions = list(_season_mentions(t, named_subject))
+        yrs = [int(m[1]) for m in mentions]
         # short range "2014-21"
-        m = re.search(r"\b(19[5-9]\d|20[0-2]\d)\s*-\s*(\d{2})\b(?!\d)", t)
-        if m and not re.search(r"\b(19[5-9]\d|20[0-2]\d)\s*-\s*(19|20)\d{2}", t):
+        if len(mentions) == 1 and mentions[0][2]:
+            m = mentions[0]
             y1 = int(m.group(1)); y2 = int(str(y1)[:2] + m.group(2))
             return y1, y2, [y1, y2]
         if not yrs:
@@ -275,11 +331,11 @@ class EntityExtractor:
 
     def extract(self, text, choices=None, cached_years=None):
         e = Entities()
-        e.year_from, e.year_to, e.years = self.years(text)
+        found = self.mentions(text)
+        e.year_from, e.year_to, e.years = self.years(text, named_subject=bool(found))
         e.pronoun = bool(re.search(r"\b(he|his|him|himself|she|her|they|their|them)\b", text.lower()))
         choices = choices or {}  # explicit clarification choices by word position in the original question
         drivers = []
-        found = self.mentions(text)
         covered = {pos + k for p, _, pos in found for k in range(len(p.split()))}
         for p, cands, pos in found:
             if pos in choices:

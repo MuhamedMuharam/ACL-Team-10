@@ -18,7 +18,7 @@ from app.prediction_slots import extract_given
 from llm import providers
 from llm.fallback import NO_DATA, direct_reading
 from llm.prompts import build_answer_prompt
-from preprocessing.entities import YEAR_MAX, YEAR_MIN, EntityExtractor
+from preprocessing.entities import YEAR_MAX, YEAR_MIN, EntityExtractor, season_outside_coverage
 from preprocessing.intent import IntentClassifier
 from preprocessing.intent_rules import classify as rule_classify
 from preprocessing.session import Session, is_followup
@@ -120,13 +120,15 @@ class Assistant:
         asked_before = session.pending.get("question") if answering_slot else None
         pending_given = session.pending.get("given", {}) if session.pending else {}   # values typed before we asked
         pick = None
-        if session.pending:
+        ents = self.x.extract(message)
+        if session.pending and season_outside_coverage(message, ents) is None:
             pick = self._resolve_pending(session, message)
             if pick is not None:
                 forced = dict(session.pending.get("choices", {}))
                 forced[session.pending["start"]] = (session.pending["type"], pick)
                 turn["clarification_answer"] = self.x.describe(session.pending["type"], pick)
                 message_to_parse = session.pending["message"]
+                ents = self.x.extract(message_to_parse, forced)
                 session.pending = None
             else:
                 session.pending = None
@@ -135,7 +137,6 @@ class Assistant:
             message_to_parse = message
         turn["parsed_message"] = message_to_parse
 
-        ents = self.x.extract(message_to_parse, forced)
         rules = rule_classify(message_to_parse, ents)
         # a reply to "Which race?" continues that question, unless it names a different intent itself (a new question)
         continuing = answering_slot and session.cache.get("intent") not in (None, "out_of_scope") and \
@@ -162,15 +163,15 @@ class Assistant:
                      "entities_named": sorted(ents.named_slots())})
 
         if intent == "out_of_scope":
-            late = re.search(r"\b(202[5-9]|2030|18\d\d|19[0-4]\d)\b", message_to_parse)
+            year = season_outside_coverage(message_to_parse, ents)
             # "2026" as the reply to "Which race?" of a prediction request is a prediction request too
             asks_prediction = re.search(r"\b(predict\w*|chances?|odds|probability|likel\w*|forecast)\b", message_to_parse, re.I) \
                 or (answering_slot and session.cache.get("intent") == "podium_prediction")
             example = (f"I can predict a podium for a race from {YEAR_MIN} to {YEAR_MAX}, for example 'Predict Leclerc at the 2024 "
                        "Monaco Grand Prix'.") if asks_prediction else \
                 f"Try a season from {YEAR_MIN} to {YEAR_MAX}, for example 'How many podiums did Leclerc get in 2022?'"
-            text = (f"My knowledge graph covers {YEAR_MIN}-{YEAR_MAX}, so I have no data for {late.group(1)}. "
-                    + example) if late else REFUSAL
+            text = (f"My knowledge graph covers {YEAR_MIN}-{YEAR_MAX}, so I have no data for {year}. "
+                    + example) if year is not None else REFUSAL
             return self._finish(turn, session, "refuse", text, t0)                # cache untouched, no trace
         if follow and ents.ambiguous and ents.year_from is None and session.cache.get("yearFrom") is not None:
             years = (session.cache["yearFrom"], session.cache["yearTo"])

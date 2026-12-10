@@ -45,6 +45,40 @@ def test_reply_to_missing_race_continues_the_prediction(a):
     assert t[0]["kind"] == "clarify" and t[1]["kind"] == "predict"
 
 
+def test_future_year_reply_refuses_and_keeps_the_pending_prediction(a):
+    _, refused, corrected = chat(a, "Predict Leclerc from P6", "2031?", "2024 Monaco GP")
+    assert (refused["intent"], refused["kind"]) == ("out_of_scope", "refuse")
+    assert "no data for 2031" in refused["text"]
+    assert corrected["kind"] == "predict" and corrected["prediction_request"]["given"] == {"grid_pos": 6}
+
+
+@pytest.mark.parametrize("year", [1799, 1949])
+def test_race_season_below_coverage_is_refused(a, year):
+    turn, = chat(a, f"Who won the {year} British GP?")
+    assert (turn["kind"], turn["intent"]) == ("refuse", "out_of_scope")
+    assert f"no data for {year}" in turn["text"]
+
+
+def test_first_supported_season_and_birth_year(a):
+    race, = chat(a, "Who won the 1950 British GP?")
+    assert race["template"] == "race_podium" and race["entities"]["race"] == "1950 British Grand Prix"
+    profile, = chat(a, "Was Niki Lauda born in 1949?")
+    assert profile["template"] == "driver_profile" and profile["params"]["driverId"] == 182
+    assert "seasons" not in profile["entities"]
+    mixed = a.x.extract("How many wins did Niki Lauda, born in 1949, have in 1975?")
+    assert mixed.years == [1975]
+
+
+def test_pre_1950_followup_and_exclusive_bounds(a):
+    _, refused, accepted = chat(a, "Who won the 1951 British GP?", "And in 1949?", "1950?")
+    assert refused["kind"] == "refuse" and "1949" in refused["text"]
+    assert accepted["template"] == "race_podium"
+    before, = chat(a, "How many races were held at Silverstone before 1950?")
+    assert before["kind"] == "refuse" and "1949" in before["text"]
+    after, = chat(a, "How many races were held at Silverstone after 1949?")
+    assert (after["params"]["yearFrom"], after["params"]["yearTo"]) == (1950, 2024)
+
+
 def test_reply_to_missing_years_keeps_the_question(a):
     t = chat(a, "Who changed teams in 2021?", "between 2020 and 2021")
     assert t[1]["template"] == "team_changes"
