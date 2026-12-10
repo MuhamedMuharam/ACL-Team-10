@@ -23,3 +23,6 @@ __pycache__/
 
 # personal notes (not part of the submission)
 docs/
+
+# intermediate file of report/build.py
+report/report.html
